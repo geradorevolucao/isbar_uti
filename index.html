@@ -354,6 +354,10 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 .ex-sir.s{background:#2E7D32}.ex-sir.i{background:#C99A00}.ex-sir.r{background:#B71C1C}.ex-sir.x{background:var(--muted)}
 .ex-and{display:flex;align-items:center;gap:6px;margin:6px 0 0;color:var(--ex-and);font-size:.84rem;font-weight:700}
 .ex-and::before{content:"";width:9px;height:9px;border-radius:50%;background:#C99A00;flex:none}
+.ex-cult-raw{margin-top:8px;font-size:.78rem;color:var(--muted)}
+.ex-cult-raw summary{cursor:pointer}
+.ex-cult-raw ul{margin:4px 0 0;padding-left:18px}
+.ex-cult-raw li{overflow-wrap:anywhere}
 .ex-leg{margin:6px 2px 0;font-size:.74rem;color:var(--muted)}
 #exAll[hidden],#exTodosBox[hidden],#exUmBox[hidden]{display:none}
 /* colar do MV (pedido do autor, 27/11/2026) */
@@ -1157,7 +1161,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-11-27h";
+const APP_VERSAO = "2026-11-29a";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -1383,7 +1387,9 @@ const CTI = [
   { title: "Gastrointestinal / nutrição", rows: [
    [F("dieta_tipo","Dieta","cond",{opts:["Suspensa","VO","SNE"],sub:{ "Suspensa": [F("dieta_mot","Motivo","text",{w:"l"})], "VO": [F("dieta_vo","Tipo","text",{w:"l"})], "SNE": [F("vazao","Vazão","num",{w:"s",u:"mL/h"})] }})],
    [F("evac","Última evacuação","date",{w:"auto"}), F("evac_aspecto","Aspecto da evacuação","radio",{opts:["Diarreia","Melena","Consistente"]})],
-   [F("glic_ctrl","Controle glicêmico","radio",{opts:["Adequado","Inadequado"]})]
+   [F("glic_ctrl","Controle glicêmico","radio",{opts:["Adequado","Inadequado"]})],
+   // pedido do autor (29/11/2026): as glicemias capilares do dia, que também vão para a linha do balanço hídrico
+   [F("hgt","Glicemias capilares","text",{w:"full",ph:"Ex.: 142 / 180 / 210 mg/dL"})]
   ]},
   { title: "Extremidades", rows: [   // pedido do autor (16/11/2026), usado também no texto de admissão
    [F("extrem","Extremidades","area",{rows:2,tl:""})]
@@ -2244,7 +2250,8 @@ function diaDe(iso){
 /* balanço hídrico → "Evolução da internação" do dia (pedido do autor, 09/11/2026; formato e faixas do autor):
    "DE 12h: Balanço hídrico: ___ mL | Ganhos: ___ mL | Perdas: ___ mL | Diurese: ___ mL (___ mL/kg/h) | Afebril | Euglicêmico"
    Tmáx: até 37,1 °C afebril; 37,2 a 38,0 °C subfebril; acima de 38,0 °C febril.
-   Controle glicêmico: adequado = euglicêmico; inadequado = disglicêmico. Campos vazios ficam de fora. */
+   Controle glicêmico: adequado = euglicêmico; inadequado = disglicêmico. Campos vazios ficam de fora.
+   Glicemias capilares (29/11/2026) entram junto, entre parênteses: "Euglicêmico (glicemias capilares: 142 / 180)". */
 function febreDe(t){ const v = num(t); if (!isFinite(v)) return ""; return v > 38 ? "Febril" : v >= 37.2 ? "Subfebril" : "Afebril"; }
 function bhTexto(d){
   const ml = v => String(v == null ? "" : v).trim();
@@ -2254,7 +2261,8 @@ function bhTexto(d){
   if (ml(d.bh_perdas)) partes.push(`Perdas: ${ml(d.bh_perdas)} mL`);
   if (ml(d.diurese)){ const k = CALC.dkgh(d); partes.push(`Diurese: ${ml(d.diurese)} mL` + (k ? ` (${k} mL/kg/h)` : "")); }
   const f = febreDe(d.tmax); if (f) partes.push(f);
-  if (d.glic_ctrl === "Adequado") partes.push("Euglicêmico"); else if (d.glic_ctrl === "Inadequado") partes.push("Disglicêmico");
+  const hgt = ml(d.hgt), gl = d.glic_ctrl === "Adequado" ? "Euglicêmico" : d.glic_ctrl === "Inadequado" ? "Disglicêmico" : "";
+  if (gl || hgt) partes.push(gl ? gl + (hgt ? ` (glicemias capilares: ${hgt})` : "") : `Glicemias capilares: ${hgt}`);
   return partes.length ? `DE ${d.bh_per}: ` + partes.join(" | ") : "";
 }
 function bhParaEvolucao(){
@@ -4249,11 +4257,12 @@ function scLabs(id){
     const ord = dt.getTime() + ki * 1000 + li, data = pad2(dt.getDate()) + "/" + pad2(dt.getMonth() + 1), dia = scDia(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
     let venosa = false;
     m[4].split(" | ").forEach(item => {
-      let mm = item.match(/^(Gaso[AV]?)\s+pH:\s*(.+)$/);
-      if (mm){ venosa = mm[1] === "GasoV"; if (!venosa) put("pH", mm[2], ord, data, dia); return; }
+      let mm = item.match(/^(Gaso[AV]?)\s+(\S+):\s*(.+)$/);
+      if (mm){ venosa = mm[1] === "GasoV"; if (!venosa && SC_GASO.has(mm[2])) put(mm[2], mm[3], ord, data, dia); return; }
       mm = item.match(/^([A-Za-zÀ-ú0-9%\-]+):\s*(.+)$/); if (!mm) return;
       const [, sig, resto] = mm;
-      if (SC_GASO.has(sig) && venosa) return;
+      // pH só vem com "GasoA/Gaso pH:"; um "pH:" solto é de urina ou de outro líquido (pedido do autor, 29/11/2026)
+      if ((SC_GASO.has(sig) && venosa) || sig === "pH") return;
       put(sig, resto.replace(/\s*\(.*$/, ""), ord, data, dia);
       const par = resto.match(/\(([^)]*)\)/);   // diferencial: "(Neut 3696; Linf 1788; Mono 532)"
       if (par) par[1].split(/;\s*/).forEach(x => { const q = x.match(/^(\S+)\s+(.+)$/); if (q) put(q[1], q[2], ord, data, dia); });
@@ -5299,16 +5308,16 @@ const BIO = (() => {
       if (lido && lido.erro){ avisos.push(`Pedido ${solicitacao} (${data.br}): ${lido.erro}`); return; }
       const linhas = lido && lido.linhas || [];
       if (!linhas.length){ avisos.push(`Pedido ${solicitacao} (${data.br}): nenhum resultado liberado.`); return; }
-      let grupo = "";
+      let grupo = "", laudo = "";   // laudo = título "COD - NOME" (o grupo muda nas subseções, como "EXAME QUÍMICO" da urina)
       linhas.forEach((linha, ordemLinha) => {
         let parametro = linha.Parametro || "";
         const valor = linha.Result || "", calculado = linha.Calcu || "", unidadeMed = linha.Unidmed || "";
         if (!parametro || RUIDO.test(normalizar(parametro))) return;
         const titulo = CABECALHO.exec(parametro);
         if (titulo && !VALOR_NUMERICO.test(valor)){
-          grupo = stripChars(titulo[1].replace(STATUS_LAUDO, "").trim(), " -");
-          if (/em andamento/i.test(titulo[1])) resultados.push({ data: data.br, solicitacao, grupo, exame: grupo, resultado: "pendente", calculado: "", unidade: "",
-            alterado: false, flag: "", pendente: true, peso: PESO_PADRAO, _ord: [-data.ord, PESO_PADRAO, ordemPedido, ordemLinha] });
+          grupo = laudo = stripChars(titulo[1].replace(STATUS_LAUDO, "").trim(), " -");
+          if (/em andamento/i.test(titulo[1])) resultados.push({ data: data.br, solicitacao, grupo, laudo, exame: grupo, resultado: "pendente", calculado: "", unidade: "",
+            alterado: false, flag: "", pendente: true, peso: PESO_PADRAO, seq: ordemPedido * 1e4 + ordemLinha, _ord: [-data.ord, PESO_PADRAO, ordemPedido, ordemLinha] });
           return;
         }
         if (/^resultados?$/.test(stripChars(normalizar(parametro), " :.")) && grupo) parametro = grupo;
@@ -5318,8 +5327,8 @@ const BIO = (() => {
         if (vistos.has(chave)) return;
         vistos.add(chave);
         let peso = pesoClinico(parametro); if (peso === PESO_PADRAO) peso = pesoClinico(grupo);
-        resultados.push({ data: data.br, solicitacao, grupo, exame: parametro, resultado: valor || calculado, calculado: valor ? calculado : "",
-          unidade: unidadeMed, alterado: !!linha.Flegui, flag: linha.Flegui || "", pendente: false, peso, _ord: [-data.ord, peso, ordemPedido, ordemLinha] });
+        resultados.push({ data: data.br, solicitacao, grupo, laudo, exame: parametro, resultado: valor || calculado, calculado: valor ? calculado : "",
+          unidade: unidadeMed, alterado: !!linha.Flegui, flag: linha.Flegui || "", pendente: false, peso, seq: ordemPedido * 1e4 + ordemLinha, _ord: [-data.ord, peso, ordemPedido, ordemLinha] });
       });
     });
     if (!pedidos.length) avisos.push(`Nenhum pedido encontrado para este prontuário nos últimos ${dias} dias.`);
@@ -5360,7 +5369,10 @@ const BIO = (() => {
   }
 
   /* ---------------- formato_prontuario.py ---------------- */
-  const ORDEM = ["Hb", "Ht", "GL", "Plt", "Ur", "Cr", "Na", "K", "Cl", "Mg", "Ca", "Cai", "P", "pH", "pCO2", "pO2", "SatO2", "HCO3", "BE", "Lac", "PCR"];
+  // gasometria venosa (" V") e lactato pedido à parte ("Lactato") têm siglas próprias (pedido do autor, 29/11/2026: o pH da urina
+  // e o lactato venoso apareciam dentro da gasometria arterial)
+  const GASO_V = ["pH V", "pCO2 V", "pO2 V", "SatO2 V", "HCO3 V", "BE V", "Lac V"];
+  const ORDEM = ["Hb", "Ht", "GL", "Plt", "Ur", "Cr", "Na", "K", "Cl", "Mg", "Ca", "Cai", "P", "pH", "pCO2", "pO2", "SatO2", "HCO3", "BE", "Lac", ...GASO_V, "PCR", "Lactato"];
   const ORDEM_OUTROS = ["TGO", "TGP", "GGT", "FA", "BT", "BD", "BI", "Alb", "RNI", "TTpA"];
   const GASO = new Set(["pH", "pCO2", "pO2", "SatO2", "HCO3", "BE", "Lac"]);
   const UNIDADE_MANTIDA = new Set(["Ht"]);
@@ -5429,13 +5441,31 @@ const BIO = (() => {
   ];
   const norm = t => asciiLower(t).replace(/[^a-z0-9%]+/g, " ").replace(/\s+/g, " ").trim();
   function procura(regras, ...textos){ for (const t of textos){ if (!t) continue; for (const [re, sigla] of regras) if (re.test(t)) return { achou: true, sigla }; } return { achou: false, sigla: null }; }
-  function classificar(grupo, exame){
-    const g = norm(grupo), e = norm(exame), combinado = `${g} ${e}`.trim();
+  function classificar(grupo, exame, laudo = ""){
+    const g = norm(grupo), e = norm(exame), l = norm(laudo), combinado = `${l} ${g} ${e}`.trim();
     if (FLUIDO_NAO_SANGUE.test(combinado)) return null;
-    if (GRUPO_GASO.test(g) || /\bp ?c?o2\b/.test(e)){ const r = procura(REGRAS_GASO, e); return r.achou ? r.sigla : IGNORAR; }
+    if (GRUPO_GASO.test(g) || GRUPO_GASO.test(l) || /\bp ?c?o2\b/.test(e)){ const r = procura(REGRAS_GASO, e); return r.achou ? r.sigla : IGNORAR; }
     let r = procura(REGRAS, e); if (r.achou) return r.sigla;
     if (NOME_GENERICO.test(e)){ r = procura(REGRAS, combinado); if (r.achou) return r.sigla; }
     return null;
+  }
+  // sigla de um resultado, separando o que não é da gasometria arterial: gasometria venosa (" V"), lactato pedido
+  // fora da gasometria ("Lactato") e exames de urina/líquidos com a mesma sigla dos do sangue ("pH urina", "Glic pleural")
+  const FLUIDO_TAG = [[/pleural/, "pleural"], [/ascit|peritone/, "ascítico"], [/liquor|\blcr\b|cefalorraq/, "liquor"], [/sinovial/, "sinovial"],
+    [/fezes/, "fezes"], [/urin|\beas\b|sumario|24 ?h|24 horas|clearance|depuracao|amostra isolada/, "urina"], [/liquido/, "líquido"]];
+  const ctxDe = r => norm(`${r.laudo || ""} ${r.grupo || ""}`);
+  function siglaDe(r){
+    const s = classificar(r.grupo || "", r.exame, r.laudo || "");
+    if (s === null || s === IGNORAR || !GASO.has(s)) return s;
+    const ctx = ctxDe(r);
+    if (s === "Lac" && !GRUPO_GASO.test(ctx)) return "Lactato";
+    return /venos/.test(ctx) ? s + " V" : s;
+  }
+  function demaisDe(r){
+    const ab = abreviarDemais(r.exame); if (ab === IGNORAR) return ab;
+    const ctx = `${ctxDe(r)} ${norm(r.exame)}`, t = FLUIDO_NAO_SANGUE.test(ctx) && FLUIDO_TAG.find(([re]) => re.test(ctx));
+    if (t && !/urin|pleural|ascit|liquor|sinovial|fezes|liquido/.test(norm(ab))) return ab + " " + t[1];
+    return ab === "pH" ? "pH urina" : ab;   // pH fora da gasometria
   }
   function abreviarDemais(exame){
     const r = procura(ABREVIACOES_DEMAIS, norm(exame)); if (r.achou) return r.sigla;
@@ -5489,15 +5519,15 @@ const BIO = (() => {
           const L = laudos.get(chave).itens; if (item && !L.includes(item)) L.push(item);
           continue;
         }
-        const sigla = classificar(r.grupo || "", r.exame);
+        const sigla = siglaDe(r);
         if (sigla === IGNORAR) continue;
         let texto = formatarValor(valorDoResultado(r, sigla), sigla);
         if (!VALOR_NUMERICO.test(texto)) texto = encurtarTexto(texto);
         const unidade = (r.unidade || "").trim();
         if (UNIDADE_MANTIDA.has(sigla) && unidade && !texto.includes(unidade)) texto += unidade === "%" ? unidade : ` ${unidade}`;
         if (marcar && r.alterado) texto += "*";
-        if (sigla === null){ const ab = abreviarDemais(r.exame); if (ab !== IGNORAR) outros.push([r.grupo || "", ab, texto]); continue; }
-        if (GASO.has(sigla)) rg = rg || rotuloGaso(r.grupo || "");
+        if (sigla === null){ const ab = abreviarDemais(r.exame); if (ab !== IGNORAR) outros.push([r.grupo || "", ab, texto, demaisDe(r)]); continue; }
+        if (GASO.has(sigla)) rg = rg || rotuloGaso((r.laudo || "") + " " + (r.grupo || ""));
         const prioridade = /\bquant/.test(norm(r.exame)) ? 0 : (!(r.unidade || "").includes("%") || UNIDADE_MANTIDA.has(sigla)) ? 1 : 2;
         if (!valores.has(sigla)) valores.set(sigla, new Map());
         const porSol = valores.get(sigla), atual = porSol.get(r.solicitacao);
@@ -5507,10 +5537,11 @@ const BIO = (() => {
         }
       }
       const val = s => valores.has(s) ? [...valores.get(s).values()].map(v => v[0]).join("/") : null;
-      const itens = [];
+      const itens = [], v1 = GASO_V.find(x => valores.has(x));
       for (const s of [...ORDEM, ...ORDEM_OUTROS.filter(x => valores.has(x))]){
         const v = val(s); if (v === null) continue;
-        let item = `${s === "pH" && rg ? rg + " " : ""}${s}: ${v}`;
+        // venosa: "GasoV pH: … | pCO2: …", depois da arterial (os escores ignoram o que vem depois de "GasoV")
+        let item = s === v1 ? `GasoV ${s.slice(0, -2)}: ${v}` : GASO_V.includes(s) ? `${s.slice(0, -2)}: ${v}` : `${s === "pH" && rg ? rg + " " : ""}${s}: ${v}`;
         if (CONDICIONAIS[s] && mostraDiferencial(s, brutos, sexo)){
           const det = CONDICIONAIS[s].filter(x => val(x) !== null).map(x => `${x} ${val(x)}`);
           if (det.length) item += ` (${det.join("; ")})`;
@@ -5519,11 +5550,11 @@ const BIO = (() => {
       }
       const contagem = new Map(); outros.forEach(([g]) => contagem.set(g, (contagem.get(g) || 0) + 1));
       const agrupados = new Set();
-      for (const [g, s, t] of outros){
+      for (const [g, s, t, st] of outros){
         if (g && contagem.get(g) > 1){
           if (agrupados.has(g)) continue; agrupados.add(g);
           itens.push(`${isUpper(g) ? pyTitle(g) : g}: ` + outros.filter(o => o[0] === g).map(o => `${o[1]} ${o[2]}`).join("; "));
-        } else itens.push(`${s}: ${t}`);
+        } else itens.push(`${st || s}: ${t}`);
       }
       if (itens.length) linhas.push(`(${data.slice(0, 5)}) - ` + itens.join(" | "));
     }
@@ -5541,9 +5572,9 @@ const BIO = (() => {
     const m = new Map();
     for (const r of resultados){
       if (r.pendente) continue;
-      let sigla = classificar(r.grupo || "", r.exame);
+      let sigla = siglaDe(r);
       if (sigla === IGNORAR) continue;
-      if (sigla === null){ sigla = abreviarDemais(r.exame); if (sigla === IGNORAR) continue; }
+      if (sigla === null){ sigla = demaisDe(r); if (sigla === IGNORAR) continue; }
       const texto = formatarValor(valorDoResultado(r, sigla), sigla), valor = numero(texto);
       if (valor === null) continue;
       const d = parseData(r.data); if (!d) continue;
@@ -6022,7 +6053,7 @@ const EX_GRUPOS = [
   ["Ur", "Cr"],
   ["Na", "K", "Cl", "Mg", "Ca", "Cai", "P"],
   ["TGO", "TGP", "GGT", "FA", "BT", "BD", "BI", "Alb", "RNI", "TTpA"],
-  ["pH", "pCO2", "pO2", "SatO2", "HCO3", "BE", "Lac"],
+  ["pH", "pCO2", "pO2", "SatO2", "HCO3", "BE", "Lac", "pH V", "pCO2 V", "pO2 V", "SatO2 V", "HCO3 V", "BE V", "Lac V"],
   ["PCR"]];
 const EX_POS = new Map(EX_GRUPOS.flat().map((x, i) => [x, i]));
 const EX_GRUPO_NOMES = ["Hemograma", "Função renal", "Eletrólitos / íons", "Função hepática", "Gasometria", "Demais exames"];
@@ -6064,7 +6095,10 @@ const EX_MICRO = [
   [/cocos?\s+gram[\s-]*negativ/, { f: "coco", g: "-" }]];
 const EX_NEGA = /negativ|ausencia de crescimento|nao houve crescimento|sem crescimento|nao (foram |foi )?(isolad|evidenciad|observad)|ausencia de (micro|bacter)/;
 const EX_POSI = /positiv|isolad|crescimento de|crescimento bacteriano|\bufc\b/;
-const exMicro = txt => { const n = normTxt(txt); if (EX_NEGA.test(n)) return null; const m = EX_MICRO.find(([re]) => re.test(n)); if (!m) return null;
+// só um resultado curto que nomeia o microrganismo conta (correção de 29/11/2026: a "Nota" do laudo lista a microbiota normal,
+// com Staphylococcus, Streptococcus etc., e não é o que cresceu; "ausentes" na bacterioscopia também não)
+const EX_NAO_MICRO = /microbiota|valores? de referencia|compoem|\bnota\b|sugerir|contaminac|\bausentes?\b|\bnao (houve|foram|foi)\b|\bmetodo\b/;
+const exMicro = txt => { const n = normTxt(txt); if (EX_NEGA.test(n) || EX_NAO_MICRO.test(n) || n.length > 90 || n.split(/[,;]/).length > 3) return null; const m = EX_MICRO.find(([re]) => re.test(n)); if (!m) return null;
   // coco sem gênero (bacterioscopia): o arranjo vem do texto, se houver
   return m[1].f === "coco" && !m[1].a ? { ...m[1], a: /cadeia/.test(n) ? "cadeias" : /cacho/.test(n) ? "cachos" : /pares|diplococ/.test(n) ? "pares" : "" } : m[1]; };
 const exMicroTxt = m => m.f === "levedura" ? "Levedura (fungo)" : (m.f === "coco" ? "Coco" : m.f === "bacilo" ? "Bacilo" : "Cocobacilo") +
@@ -6147,11 +6181,14 @@ function exCultCards(linhas){
   });
   // 2ª passada: antibiograma em texto vai para a cultura do mesmo microrganismo (mesma data), senão do mesmo material
   const genero = t => normTxt(t).replace(/[^a-z ]/g, " ").trim().split(/\s+/)[0] || "";
-  const MAT = [[/urina/, /urocult|urina/], [/sangue|hemo/, /hemocult|sangue/], [/secrec|aspirad|lavado|traque|pulmon|escarro|bronq/, /secrec|aspirad|lavado|traque|pulmon|escarro|bronq/], [/cateter/, /cateter/], [/liquor|lcr/, /liquor|lcr/]];
+  const RESP = /aspirad|lavado|traque|pulmon|escarro|bronq|respirat/;
+  const MAT = [[/urina/, /urocult|urina/], [/sangue|hemo/, /hemocult|sangue/], [RESP, RESP], [/cateter/, /cateter/], [/liquor|lcr/, /liquor|lcr/], [/ferida|abscess|tecido|swab/, /ferida|abscess|tecido|swab/]];
   soltos.forEach(({ c, at }) => {
     const gen = genero(at.org), mat = normTxt(at.material), mesmoDia = cards.filter(x => x.data === c.data);
-    const alvo = (gen && mesmoDia.find(x => x.micros.some(mm => normTxt(mm.txt).includes(gen))))
-      || mesmoDia.find(x => MAT.some(([a, b]) => a.test(mat) && b.test(normTxt(x.nome)))) || c;
+    const doMesmo = gen && mesmoDia.find(x => x.micros.some(mm => genero(mm.txt) === gen));
+    // pelo material, só no mesmo pedido e numa cultura sem microrganismo próprio (nunca junta microrganismos de culturas diferentes)
+    const peloMat = !doMesmo && !(gen && c.micros.length) && mesmoDia.find(x => x !== c && x.ped === c.ped && !x.micros.length && MAT.some(([a, b]) => a.test(mat) && b.test(normTxt(x.nome))));
+    const alvo = doMesmo || peloMat || c;
     if (at.org && !alvo.micros.some(mm => genero(mm.txt) === gen)){ const m = exMicro(at.org); if (m) alvo.micros.push({ m, txt: at.org }); }
     alvo.tabelas.push({ titulo: "Antibiograma", material: at.material, org: at.org, painel: at.painel, linhas: at.linhas.map(l => ({ ...l, cim: "" })) });
   });
@@ -6182,7 +6219,9 @@ function exCultCards(linhas){
             el("td", { text: l.atb.replace(/\//g, "/​") }), cim ? el("td", { text: l.cim }) : null,
             el("td", {}, el("span", { class: "ex-sir " + (l.sir && l.sir !== "N" ? l.sir.toLowerCase() : "x"), text: l.sir && l.sir !== "N" ? l.sir : "–" }),
               document.createTextNode(l.sir && l.v.replace(/\W/g, "").length <= 3 ? EX_SIR_NOME[l.sir] : l.v))))))); }),
-        ...andam.map(t => el("p", { class: "ex-and", text: t }))));
+        ...andam.map(t => el("p", { class: "ex-and", text: t })),
+        el("details", { class: "ex-cult-raw ex-noprint" }, el("summary", { text: "Linhas do laudo (como vieram do Biomega)" }),
+          el("ul", {}, ...[...rs, ...pend].map(r => el("li", {}, el("b", { text: exNomeGrupo(r.exame || r.grupo) + ": " }), document.createTextNode(r.pendente ? "em andamento" : exTxt(String(r.resultado)) + (r.unidade ? " " + r.unidade : ""))))))));
   });
 }
 // legenda dos desenhos (só aparece quando há microrganismo)
@@ -6250,7 +6289,9 @@ function exTabelas(u, lim){
   return { nos, ordem };
 }
 // culturas liberadas, culturas/antibiogramas em andamento e os demais pendentes
-const exCultLinhas = u => u.resultados.filter(r => exEhCultura(r) && (r.pendente || String(r.resultado).trim()));
+const exDOrd = br => { const [d, m, a] = String(br).slice(0, 10).split("/").map(Number); return Date.UTC(a, m - 1, d) || 0; };
+const exCultLinhas = u => u.resultados.filter(r => exEhCultura(r) && (r.pendente || String(r.resultado).trim()))
+  .map((r, i) => [r, i]).sort((a, b) => exDOrd(b[0].data) - exDOrd(a[0].data) || (a[0].seq ?? a[1]) - (b[0].seq ?? b[1])).map(x => x[0]);
 const exCultNos = u => { const c = exCultCards(exCultLinhas(u)); return c.length ? [el("div", { class: "ex-cults" }, ...c), c.some(a => a.querySelector(".ex-micro, .ex-atb")) ? exLegenda() : null].filter(Boolean) : []; };
 const exQuando = d => d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 function exMostra(){
@@ -6540,7 +6581,7 @@ function admCtiText(d){
   const dieta = d.dieta_tipo === "Suspensa" ? "Dieta suspensa" + (v("dieta_mot") ? ` (${v("dieta_mot")})` : "")
     : d.dieta_tipo === "VO" ? "Dieta VO" + (v("dieta_vo") ? `: ${v("dieta_vo")}` : "")
     : d.dieta_tipo === "SNE" ? "Dieta por SNE" + (v("vazao") ? ` a ${v("vazao")} mL/h` : "") : "";
-  const gi = admJ([dieta, v("evac") && "Última evacuação: " + brDate(v("evac")), d.evac_aspecto && "Aspecto da evacuação: " + d.evac_aspecto, d.glic_ctrl && "Controle glicêmico: " + d.glic_ctrl]);
+  const gi = admJ([dieta, v("evac") && "Última evacuação: " + brDate(v("evac")), d.evac_aspecto && "Aspecto da evacuação: " + d.evac_aspecto, d.glic_ctrl && "Controle glicêmico: " + d.glic_ctrl, v("hgt") && "Glicemias capilares: " + v("hgt")]);
   bloco("Ao exame", ["» Dados vitais: " + vitais, "» Neurológico: " + neuro, "» Respiratório: " + resp, "» Cardiovascular: " + cardio,
     "» Gastrointestinal / nutrição: " + gi, "» Extremidades: " + admUmaLinha(v("extrem"))]); out.push("");
   // exames complementares: nos laboratoriais, cada linha "(dd/mm) - …" do Biomega ganha "- " na frente
