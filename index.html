@@ -1161,7 +1161,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-11-29a";
+const APP_VERSAO = "2026-11-29b";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -5312,11 +5312,18 @@ const BIO = (() => {
       linhas.forEach((linha, ordemLinha) => {
         let parametro = linha.Parametro || "";
         const valor = linha.Result || "", calculado = linha.Calcu || "", unidadeMed = linha.Unidmed || "";
+        // "Observação: TESTE DE SENSIBILIDADE EM ANDAMENTO" de uma cultura (foto do portal, 29/11/2026): antibiograma pendente
+        if (parametro && grupo && /^observac/.test(normalizar(parametro)) && /(sensibilidade|antibiograma|\btsa\b).*andamento/.test(normalizar(`${valor} ${calculado}`))){
+          resultados.push({ data: data.br, solicitacao, grupo, laudo, exame: "Teste de sensibilidade", resultado: "pendente", calculado: "", unidade: "",
+            alterado: false, flag: "", pendente: true, peso: PESO_PADRAO, seq: ordemPedido * 1e4 + ordemLinha, _ord: [-data.ord, PESO_PADRAO, ordemPedido, ordemLinha] });
+          return;
+        }
         if (!parametro || RUIDO.test(normalizar(parametro))) return;
         const titulo = CABECALHO.exec(parametro);
         if (titulo && !VALOR_NUMERICO.test(valor)){
           grupo = laudo = stripChars(titulo[1].replace(STATUS_LAUDO, "").trim(), " -");
-          if (/em andamento/i.test(titulo[1])) resultados.push({ data: data.br, solicitacao, grupo, laudo, exame: grupo, resultado: "pendente", calculado: "", unidade: "",
+          // a situação do laudo vem numa coluna à parte ("UROBH - UROCULTURA | PAD | EM ANDAMENTO")
+          if (/em andamento/i.test(`${titulo[1]} ${valor} ${calculado}`)) resultados.push({ data: data.br, solicitacao, grupo, laudo, exame: grupo, resultado: "pendente", calculado: "", unidade: "",
             alterado: false, flag: "", pendente: true, peso: PESO_PADRAO, seq: ordemPedido * 1e4 + ordemLinha, _ord: [-data.ord, PESO_PADRAO, ordemPedido, ordemLinha] });
           return;
         }
@@ -6152,7 +6159,7 @@ const EX_SIR_NOME = { S: "Sensível", I: "Sensível aumentando a exposição", R
 // com o antibiograma da mesma cultura (pelo microrganismo ou pelo material) ou o que vem logo depois dela
 function exCultCards(linhas){
   const cards = []; let atual = null;
-  const novo = (r, nome) => { atual = { ped: r.data.slice(0, 10) + "|" + (r.solicitacao || ""), g: r.grupo || r.exame, nome: nome || r.grupo || r.exame, data: r.data.slice(0, 5), rs: [], pend: [] }; cards.push(atual); };
+  const novo = (r, nome) => { atual = { ped: r.data.slice(0, 10) + "|" + (r.solicitacao || ""), sol: r.solicitacao && r.solicitacao !== "?" ? r.solicitacao : "", g: r.grupo || r.exame, nome: nome || r.grupo || r.exame, data: r.data.slice(0, 5), rs: [], pend: [] }; cards.push(atual); };
   linhas.forEach(r => {
     const g = r.grupo || r.exame, ng = normTxt(g), ped = r.data.slice(0, 10) + "|" + (r.solicitacao || "");
     if (/^flag$/.test(normTxt(r.exame)) && /^ok$/i.test(String(r.resultado).trim())) return;
@@ -6202,7 +6209,7 @@ function exCultCards(linhas){
       : !rs.length || pend.some(r => !exAbgPend(r)) ? ["and", "Em andamento"] : ["res", "Resultado"];
     const andam = [...new Set(pend.map(r => exAbgPend(r) ? "Antibiograma em andamento" : (rs.length ? exNomeGrupo(r.exame || r.grupo) + " em andamento" : "Aguardando resultado")))];
     return el("article", { class: "ex-cult " + st[0] + (tabelas.length ? " atb" : "") },
-      el("div", { class: "ex-cult-h" }, el("span", { class: "nm", text: nome }), el("span", { class: "ex-st " + st[0], text: st[1] }), el("span", { class: "dt", text: c.data })),
+      el("div", { class: "ex-cult-h" }, el("span", { class: "nm", text: nome }), el("span", { class: "ex-st " + st[0], text: st[1] }), el("span", { class: "dt", text: c.data, title: c.sol ? "Pedido " + c.sol + " no Biomega" : null })),
       el("div", { class: "ex-cult-b" },
         ...micros.map(({ m, txt }) => el("div", { class: "ex-micro" }, exMicroSvg(m), el("div", {}, el("strong", { text: exOrg(txt) }), el("small", { text: exMicroTxt(m) })))),
         ...textos.map(({ v, r, rot }) => el("p", {}, rot ? el("strong", { text: rot + ": " }) : null, document.createTextNode(v + (r.unidade && !normTxt(v).includes(normTxt(r.unidade)) ? " " + r.unidade : "")))),
@@ -6220,7 +6227,7 @@ function exCultCards(linhas){
             el("td", {}, el("span", { class: "ex-sir " + (l.sir && l.sir !== "N" ? l.sir.toLowerCase() : "x"), text: l.sir && l.sir !== "N" ? l.sir : "–" }),
               document.createTextNode(l.sir && l.v.replace(/\W/g, "").length <= 3 ? EX_SIR_NOME[l.sir] : l.v))))))); }),
         ...andam.map(t => el("p", { class: "ex-and", text: t })),
-        el("details", { class: "ex-cult-raw ex-noprint" }, el("summary", { text: "Linhas do laudo (como vieram do Biomega)" }),
+        el("details", { class: "ex-cult-raw ex-noprint" }, el("summary", { text: "Linhas do laudo (como vieram do Biomega)" + (c.sol ? " · pedido " + c.sol : "") }),
           el("ul", {}, ...[...rs, ...pend].map(r => el("li", {}, el("b", { text: exNomeGrupo(r.exame || r.grupo) + ": " }), document.createTextNode(r.pendente ? "em andamento" : exTxt(String(r.resultado)) + (r.unidade ? " " + r.unidade : ""))))))));
   });
 }
