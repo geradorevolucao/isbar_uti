@@ -73,6 +73,7 @@ details.menu .menu-list button:hover{background:var(--band)}
 .ol-item[hidden],.ol-sub[hidden],.ol-addsub[hidden]{display:none!important}
 .ol-delsub{height:36px;width:36px;flex:0 0 36px!important;font-size:1.2rem;line-height:1;color:var(--muted)}
 .ol-addsub{height:34px;padding:0 10px;font-size:.8rem;flex:0 0 auto;align-self:center}
+.ol-delitem{align-self:center}
 .listrow .n{width:1.6rem;text-align:right;color:var(--muted);font-weight:600;font-size:.9rem;flex:0 0 auto}
 .listrow .inp{flex:1}
 .prob{border:1px solid var(--line);border-radius:var(--radius);padding:10px;margin-bottom:10px;background:color-mix(in srgb,var(--band) 35%,transparent)}
@@ -144,7 +145,7 @@ body.locked #lock{display:block;max-width:460px;margin:24px auto;background:var(
 .vtabs{display:flex;gap:4px;max-width:var(--wmax);margin:8px auto 0;background:var(--band);padding:3px;border-radius:var(--radius)}
 .vtabs button{flex:1;border:0;background:transparent;color:var(--accent);font-weight:600;padding:8px;border-radius:var(--radius);cursor:pointer}
 .vtabs button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
-@media (max-width:600px){.vtabs button{min-width:0;font-size:.72rem;padding:7px 2px;line-height:1.2}}
+@media (max-width:600px){.vtabs button{min-width:0;font-size:.72rem;padding:7px 2px;line-height:1.2;hyphens:manual}}
 body:not([data-view="chart"]) nav.jump{margin-bottom:8px}
 body[data-view="list"] header.top,body[data-view="rx"] header.top{padding-bottom:8px}
 .filters{display:flex;gap:6px;overflow-x:auto;margin:12px 0;scrollbar-width:none}
@@ -464,6 +465,15 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 .rxp-n{font-weight:600}
 .rxp-p{font-size:.88rem}
 .rxp-o{font-size:.8rem;color:var(--muted)}
+/* doses de referência (01/12/2026) */
+.rx-dose{margin:-2px 0 10px;border:1px dashed var(--line);border-radius:var(--radius);padding:6px 12px;font-size:.82rem;background:var(--field)}
+.rx-dose summary{cursor:pointer;color:var(--accent);font-weight:600}
+.rx-dose dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:8px 0 4px}
+.rx-dose dt{font-weight:700;color:var(--ink)}
+.rx-dose dd{margin:0;overflow-wrap:anywhere}
+.rx-dose-f{margin:4px 0 2px;color:var(--muted);font-size:.76rem}
+.rxi .rx-dose{margin:8px 0 0}
+@media (max-width:520px){.rx-dose dl{grid-template-columns:1fr}.rx-dose dt{margin-top:4px}}
 .rxp-refs{margin-top:14px;font-size:.8rem;color:var(--muted)}
 .rxp-refs summary{cursor:pointer;font-weight:600}
 .rxp-refs ol{padding-left:1.2rem}
@@ -504,6 +514,11 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 .ps-nota{margin:10px 2px;color:var(--muted);font-size:.85rem}
 @media (max-width:640px){.ps-grid{grid-template-columns:1fr}.ps-c,.ps-c.s2,.ps-c.s3,.ps-c.s4,.ps-c.s6{grid-column:auto;border-right:0}}
 body[data-view="ps"] #jump{display:none}
+/* interconsultas da enfermaria (01/12/2026) */
+#interc{max-width:var(--wmax);margin:0 auto}
+.ic-card .sec-h .ic-acts{display:flex;gap:6px}
+.ic-card .sec-h .btn{min-height:36px;padding:0 12px;font-size:.85rem}
+.ic-card textarea{resize:vertical;overflow-y:auto}
 /* sumário de alta (27/11/2026) */
 #alta{max-width:var(--wmax);margin:0 auto}
 .sa-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;justify-content:space-between}
@@ -714,6 +729,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   body[data-view="rx"] #rxPrint{display:block}
   body[data-view="ps"] main,body[data-view="ps"] footer.refs{display:none!important}
   body[data-view="alta"] .sa-top,body[data-view="alta"] .sa-copy{display:none!important}
+  body[data-view="interc"] .ic-acts,body[data-view="interc"] .ic-top{display:none!important}
   body[data-view="ps"] #psPrint{display:block;page:passometro}
   body[data-view="ps"]{padding:0;margin:0;width:auto;min-width:0}
   #psPrint *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -790,17 +806,17 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <button type="button" class="syncst" id="syncStatus" aria-live="polite"></button>
   </div>
   <div class="pt-row">
-    <button class="btn back" id="btnBack" type="button" data-views="chart rx ps alta ck">← Pacientes</button>
+    <button class="btn back" id="btnBack" type="button" data-views="chart rx ps alta interc ck">← Pacientes</button>
     <div class="search" data-views="list"><input id="search" type="search" placeholder="Buscar por nome ou leito" aria-label="Buscar paciente" autocomplete="off"></div>
-    <div class="ptname" id="ptName" data-views="chart rx ps alta"></div>
+    <div class="ptname" id="ptName" data-views="chart rx ps alta interc"></div>
     <select id="ptSelect" hidden aria-hidden="true" tabindex="-1"></select>
     <button id="btnNew" type="button" hidden tabindex="-1"></button>
     <details class="menu" id="menu">
       <summary class="btn" role="button" aria-label="Mais opções">⋯</summary>
       <div class="menu-list">
-        <button type="button" data-act="account" data-views="list chart rx ps alta ck">Conta e sincronização</button>
+        <button type="button" data-act="account" data-views="list chart rx ps alta interc ck">Conta e sincronização</button>
         <button type="button" data-act="opencode" data-views="list">Abrir texto por código</button>
-        <button type="button" data-act="edit" data-views="chart rx ps alta">Editar dados do paciente</button>
+        <button type="button" data-act="edit" data-views="chart rx ps alta interc">Editar dados do paciente</button>
         <button type="button" data-act="newday" hidden></button>
         <button type="button" data-act="std" hidden>Preencher com o texto padrão</button>
         <button type="button" data-act="rx-newday" data-views="rx">Nova proposta do dia</button>
@@ -810,22 +826,23 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
         <button type="button" data-act="ia-contexto" hidden>IA: atualizar o contexto</button>
         <button type="button" data-act="ia-escrita" hidden>IA: melhorar a escrita da evolução do dia</button>
         <button type="button" data-act="ia-condutas" hidden>IA: sugerir recomendações (com referências)</button>
-        <button type="button" data-act="print" data-views="chart rx ps alta">Imprimir / salvar PDF</button>
+        <button type="button" data-act="print" data-views="chart rx ps alta interc">Imprimir / salvar PDF</button>
         <button type="button" data-act="expand">Expandir todos os grupos</button>
         <button type="button" data-act="collapse">Recolher todos os grupos</button>
         <button type="button" data-act="export" data-views="list">Exportar backup (.json)</button>
         <button type="button" data-act="import" data-views="list">Importar backup (.json)</button>
         <button type="button" data-act="clear" class="danger" data-views="chart">Limpar campos do prontuário (mantém nome e leito)</button>
         <button type="button" data-act="rx-clear" class="danger" data-views="rx">Apagar proposta de prescrição</button>
-        <button type="button" data-act="delete" class="danger" data-views="chart rx ps alta">Excluir este paciente</button>
+        <button type="button" data-act="delete" class="danger" data-views="chart rx ps alta interc">Excluir este paciente</button>
       </div>
     </details>
     <input type="file" id="importFile" accept="application/json,.json" hidden>
   </div>
-  <div class="vtabs" id="vtabs" data-views="chart rx ps alta" role="group" aria-label="Seção do paciente">
+  <div class="vtabs" id="vtabs" data-views="chart rx ps alta interc" role="group" aria-label="Seção do paciente">
     <button type="button" data-go="chart" aria-pressed="true">Prontuário</button>
     <button type="button" data-go="rx" aria-pressed="false">Prescrição</button>
     <button type="button" data-go="ps" aria-pressed="false" hidden>Passômetro</button>
+    <button type="button" data-go="interc" aria-pressed="false" hidden>Inter&shy;consultas</button>
     <button type="button" data-go="alta" aria-pressed="false">Sumário de alta</button>
   </div>
   <nav class="jump" id="jump" aria-label="Seções" data-views="chart"></nav>
@@ -842,6 +859,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   <div id="rx" data-views="rx"></div>
   <section id="ps" data-views="ps" aria-label="Passômetro do leito"></section>
   <section id="alta" data-views="alta" aria-label="Sumário de alta"></section>
+  <section id="interc" data-views="interc" aria-label="Interconsultas"></section>
   <section id="ck" data-views="ck" aria-label="Checklist do CTI"></section>
   <section id="ex" data-views="ex" aria-label="Extração e análise de exames">
     <div class="ex-form">
@@ -942,6 +960,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <button class="btn" type="button" id="btnPsUm" data-views="ps">Imprimir este leito</button>
     <button class="btn primary" type="button" id="btnPsTodos" data-views="ps">Imprimir passômetro (todos os leitos)</button>
     <button class="btn" type="button" id="btnSaPrint" data-views="alta">Imprimir</button>
+    <button class="btn" type="button" id="btnIcPrint" data-views="interc">Imprimir</button>
+    <button class="btn primary" type="button" id="btnIcAdd" data-views="interc">+ Adicionar interconsulta</button>
     <button class="btn primary" type="button" id="btnSaText" data-views="alta">Gerar texto do sumário</button>
   </div>
 </div>
@@ -1161,7 +1181,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-11-29b";
+const APP_VERSAO = "2026-12-01a";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -1477,6 +1497,10 @@ const ENF = [
  ], hint: "Para trazer os exames do laboratório: ⋯ → Exames do Biomega → Inserir no prontuário (entra em “Laboratoriais”)." }]},
  { id: "CD", letter: "CD", title: "CONDUTAS", nav: "Condutas", groups: [ { rows: [
    [F("cdl","Condutas","outline",{n:20,ns:8,min:3,item:"Conduta",tl:""})]
+ ]}]},
+ // pedido do autor (01/12/2026): pendências também na enfermaria, com adicionar e apagar (mesma chave do CTI, "pend")
+ { id: "PD", letter: "PD", title: "PENDÊNCIAS", nav: "Pendências", groups: [ { rows: [
+   [F("pend","Pendências","outline",{n:20,ns:8,min:1,item:"Pendência",tl:""})]
  ]}]}
 ];
 
@@ -1510,7 +1534,12 @@ const ENF_ADM = [
    [F("ext_img","b) Imagem","area",{rows:3})]
  ], hint: "Para extrair os exames de fotos do encaminhamento, envie as fotos no chat do Claude e cole aqui o texto devolvido." }]},
  { id: "CD", letter: "CD", title: "CONDUTAS", nav: "Condutas", groups: [ { rows: [
-   [F("cond","Condutas","list",{n:10})]
+   // condutas da admissão como lista com subtópicos, adicionar e apagar (01/12/2026); as chaves cond_1… são as mesmas da lista antiga
+   [F("cond","Condutas","outline",{n:20,ns:8,min:3,item:"Conduta",tl:""})]
+ ]}]},
+ // pedido do autor (01/12/2026): pendências também na enfermaria, com adicionar e apagar (mesma chave do CTI, "pend")
+ { id: "PD", letter: "PD", title: "PENDÊNCIAS", nav: "Pendências", groups: [ { rows: [
+   [F("pend","Pendências","outline",{n:20,ns:8,min:1,item:"Pendência",tl:""})]
  ]}]}
 ];
 // fichas novas nascem em Admissão (newData); fichas sem a marca, criadas antes da admissão existir, ficam em Evolução
@@ -1565,13 +1594,12 @@ function enfText(d){
   bloco("Exames complementares", adm
     ? ["a) Laboratoriais:", ...lab("ext_lab"), "", "b) Imagem:", ...txt("ext_img")]
     : ["a) Laboratoriais:", ...lab("ec_lab"), "", "b) Imagem:", ...txt("ec_img"), "", "c) Outros:", ...admLinhas(v("ec_outros"))]);
-  const cond = [];
-  if (adm) for (let i = 1; i <= 10; i++){ const t = v("cond_" + i); if (t) cond.push("- " + t); }
-  else for (let i = 1; i <= 20; i++){
-    const t = v(`cdl_${i}`), subs = Array.from({ length: 8 }, (_, j) => v(`cdl_${i}_${j + 1}`)).filter(Boolean);
-    if (t) cond.push("- " + t); subs.forEach(x => cond.push((t ? "   - " : "- ") + x));
-  }
-  bloco("Condutas", cond);
+  // "- item" e, embaixo, "   - subtópico" (condutas e, desde 01/12/2026, pendências)
+  const itens = k => { const o = []; for (let i = 1; i <= 20; i++){
+    const t = v(`${k}_${i}`), subs = Array.from({ length: 8 }, (_, j) => v(`${k}_${i}_${j + 1}`)).filter(Boolean);
+    if (t) o.push("- " + t); subs.forEach(x => o.push((t ? "   - " : "- ") + x)); } return o; };
+  bloco("Condutas", itens(adm ? "cond" : "cdl"));
+  const pend = itens("pend"); if (pend.length) bloco("Pendências", pend);
   return out.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd();
 }
 
@@ -2014,7 +2042,8 @@ function renderField(f){
           el("div", { class: "listrow" },
             el("span", { class: "n", text: i + "." }),
             el("div", { class: "inp" }, inputFor(`${f.k}_${i}`, { autocapitalize: "sentences", placeholder: `${item} ${i}`, "aria-label": `${item} ${i}` })),
-            el("button", { class: "btn add-prob ol-addsub", type: "button", "data-add-sub": `${f.k}|${i}`, title: "Adicionar subtópico", "aria-label": `Adicionar subtópico à ${item.toLowerCase()} ${i}`, text: "+ sub" })),
+            el("button", { class: "btn add-prob ol-addsub", type: "button", "data-add-sub": `${f.k}|${i}`, title: "Adicionar subtópico", "aria-label": `Adicionar subtópico à ${item.toLowerCase()} ${i}`, text: "+ sub" }),
+            el("button", { class: "btn icon ol-delsub ol-delitem", type: "button", "data-del-ol": `${f.k}|${i}`, title: "Apagar " + item.toLowerCase(), "aria-label": `Apagar ${item.toLowerCase()} ${i}`, text: "×" })),
           subs));
       }
       box.append(el("button", { class: "btn add-prob", type: "button", "data-add-ol": f.k, text: "+ Adicionar " + item.toLowerCase() }));
@@ -2383,8 +2412,25 @@ function onDelSub(e){
   d[`${k}_${i}_n`] = String(Math.max(0, ss - 1));
   fillForm(); changed();
 }
+/* apagar o item inteiro (conduta/pendência com os subtópicos; pedido do autor, 01/12/2026): os seguintes sobem uma posição */
+function onDelOl(e){
+  const b = e.target.closest("[data-del-ol]"); if (!b || !cur()) return;
+  const d = cur().data, [k, i] = b.dataset.delOl.split("|"), at = Number(i);
+  const box = b.closest("[data-ol]"), max = Number(box.dataset.max), maxs = Number(box.dataset.maxs);
+  const chaves = x => [`${k}_${x}`, `${k}_${x}_n`, ...Array.from({ length: maxs }, (_, j) => `${k}_${x}_${j + 1}`)];
+  const nome = b.getAttribute("title").replace(/^Apagar /, "");
+  if (chaves(at).some(c => !/_n$/.test(c) && String(d[c] || "").trim()) && !confirm(`Apagar esta ${nome} e os subtópicos?`)) return;
+  const shown = box.querySelectorAll(".ol-item:not([hidden])").length;
+  for (let x = at; x <= max; x++){
+    const atual = chaves(x), prox = x < max ? chaves(x + 1) : [];
+    atual.forEach((c, n) => { if (prox[n] != null && d[prox[n]] != null) d[c] = d[prox[n]]; else delete d[c]; });
+  }
+  d[k + "_n"] = String(Math.max(0, shown - 1));
+  fillForm(); changed();
+}
 function onAddOutline(e){
   if (e.target.closest("[data-del-sub]")) return onDelSub(e);
+  if (e.target.closest("[data-del-ol]")) return onDelOl(e);
   const p = cur(); if (!p) return;
   const bi = e.target.closest("[data-add-ol]"), bs = e.target.closest("[data-add-sub]");
   if (!bi && !bs) return;
@@ -3370,6 +3416,7 @@ function setView(v){
   if (v !== "list" && v !== "ck" && v !== "sc" && v !== "ex" && !cur()) v = "list";
   if (v === "ps" && cur().tpl !== "cti") v = "chart";   // passômetro só no CTI
   if (v === "alta" && cur().tpl === "nota") v = "chart";   // sumário de alta: CTI e enfermaria
+  if (v === "interc" && cur().tpl !== "enf") v = "chart";   // interconsultas: só na enfermaria
   if (v === "list" || v === "ck") backTo = v;
   view = v;
   document.body.dataset.view = v;
@@ -3378,6 +3425,7 @@ function setView(v){
   document.querySelectorAll("#vtabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.go === v)));
   $('#vtabs [data-go="ps"]').hidden = !(cur() && cur().tpl === "cti");
   $('#vtabs [data-go="alta"]').hidden = !(cur() && cur().tpl !== "nota");
+  $('#vtabs [data-go="interc"]').hidden = !(cur() && cur().tpl === "enf");
   $("#btnAdm").hidden = !(v === "chart" && cur() && cur().tpl === "cti");
   menuState();
   $("#btnBack").textContent = backTo === "ck" ? "← Checklist" : "← Pacientes";
@@ -3405,6 +3453,7 @@ function setView(v){
     if (v === "chart"){ document.title = "Anamnesia · " + TPL[p.tpl].tab; fillForm(); }   // mostra o que foi escrito no passômetro
     else if (v === "ps"){ document.title = "Anamnesia · Passômetro"; renderPs(); }
     else if (v === "alta"){ document.title = "Anamnesia · Sumário de alta"; renderSa(); }
+    else if (v === "interc"){ document.title = "Anamnesia · Interconsultas"; renderIc(); }
     else { document.title = "Anamnesia · Prescrição"; renderRx(); }
   }
   window.scrollTo({ top: 0 });
@@ -3632,7 +3681,7 @@ window.anamnesiaBack = () => {
     return false;
   }
   if (locked()) return false;
-  if (view === "chart" || view === "rx" || view === "ps" || view === "alta"){ saveNow(); setView(backTo); return true; }
+  if (view === "chart" || view === "rx" || view === "ps" || view === "alta" || view === "interc"){ saveNow(); setView(backTo); return true; }
   showMenu(); return true;
 };
 if (APP){
@@ -4523,10 +4572,59 @@ const RX_ST = [["manter","Manter"],["nova","Nova"],["alterar","Alterar"],["suspe
 const RX_VIAS = ["", "EV", "VO", "SC", "IM", "SNE/SNG", "Inalatória", "SL", "Retal", "Tópica", "Ocular", "Nasal", "Outra"];
 const RX_FREQ = ["Dose única", "1x/dia", "12/12h", "8/8h", "6/6h", "4/4h", "2/2h", "Contínuo", "ACM", "Se necessário"];
 
-/* ---------------- opções pré-definidas da prescrição ----------------
-   Cada medicação: [descrição, [[dose, via, frequência, observação], ...]] (uma linha por posologia).
-   Doses usuais de adulto com função renal e hepática normais; tudo é editável depois de escolher.
-   Fontes em RX_CAT_REFS. */
+/* Fontes do catálogo (pedido do autor, 01/12/2026: toda medicação com doses de referência e a fonte).
+   Cada fonte: [nome curto mostrado junto das doses, referência completa da lista do rodapé]. */
+const RX_REFS = {
+ anvisa: ["Bula (Anvisa)", "Agência Nacional de Vigilância Sanitária (Anvisa). Bulário Eletrônico: bulas para o profissional de saúde dos medicamentos listados. Disponível em: consultas.anvisa.gov.br."],
+ fda: ["Bula FDA", "U.S. Food and Drug Administration. Prescribing information (DailyMed / Drugs@FDA) dos medicamentos citados, seção de dose na insuficiência renal."],
+ sanford: ["Sanford 2024", "Gilbert DN, Chambers HF, Saag MS, et al. <i>The Sanford Guide to Antimicrobial Therapy 2024</i>. 54ª ed. Antimicrobial Therapy; 2024."],
+ rdh: ["Renal Drug Handbook", "Ashley C, Dunleavy A (eds). <i>The Renal Drug Handbook: The Ultimate Prescribing Guide for Renal Practitioners</i>. 5ª ed. CRC Press; 2018."],
+ rybak: ["Rybak 2020", "Rybak MJ, Le J, Lodise TP, et al. Therapeutic monitoring of vancomycin for serious methicillin-resistant <i>Staphylococcus aureus</i> infections: a revised consensus guideline and review by ASHP, IDSA, PIDS and SIDP. <i>Am J Health Syst Pharm</i>. 2020;77(11):835-64."],
+ tsuji: ["Consenso polimixinas 2019", "Tsuji BT, Pogue JM, Zavascki AP, et al. International Consensus Guidelines for the Optimal Use of the Polymyxins. <i>Pharmacotherapy</i>. 2019;39(1):10-39."],
+ nicolau: ["Nicolau 1995", "Nicolau DP, Freeman CD, Belliveau PP, et al. Experience with a once-daily aminoglycoside program administered to 2,184 adult patients. <i>Antimicrob Agents Chemother</i>. 1995;39(3):650-5."],
+ idsa_cand: ["IDSA candidíase 2016", "Pappas PG, Kauffman CA, Andes DR, et al. Clinical Practice Guideline for the Management of Candidiasis: 2016 Update by the IDSA. <i>Clin Infect Dis</i>. 2016;62(4):e1-50."],
+ idsa_enc: ["IDSA encefalite 2008", "Tunkel AR, Glaser CA, Bloch KC, et al. The management of encephalitis: clinical practice guidelines by the IDSA. <i>Clin Infect Dis</i>. 2008;47(3):303-27."],
+ sifilis: ["PCDT IST 2022", "Brasil. Ministério da Saúde. <i>Protocolo Clínico e Diretrizes Terapêuticas para Atenção Integral às Pessoas com Infecções Sexualmente Transmissíveis (IST)</i>. Brasília: MS; 2022."],
+ beers: ["Beers 2023", "2023 American Geriatrics Society Beers Criteria® Update Expert Panel. American Geriatrics Society 2023 updated AGS Beers Criteria® for potentially inappropriate medication use in older adults. <i>J Am Geriatr Soc</i>. 2023;71(7):2052-81."],
+ accp: ["ACCP 2012 (profilaxia)", "Kahn SR, Lim W, Dunn AS, et al. Prevention of VTE in nonsurgical patients: Antithrombotic Therapy and Prevention of Thrombosis, 9th ed: ACCP Evidence-Based Clinical Practice Guidelines. <i>Chest</i>. 2012;141(2 Suppl):e195S-e226S."],
+ accp_vka: ["ACCP 2012 (varfarina)", "Holbrook A, Schulman S, Witt DM, et al. Evidence-based management of anticoagulant therapy: Antithrombotic Therapy and Prevention of Thrombosis, 9th ed: ACCP Evidence-Based Clinical Practice Guidelines. <i>Chest</i>. 2012;141(2 Suppl):e152S-e184S."],
+ raschke: ["Raschke 1993", "Raschke RA, Reilly BM, Guidry JR, Fontana JR, Srinivas S. The weight-based heparin dosing nomogram compared with a \"standard care\" nomogram. <i>Ann Intern Med</i>. 1993;119(9):874-81."],
+ ehra: ["EHRA 2021", "Steffel J, Collins R, Antz M, et al. 2021 European Heart Rhythm Association Practical Guide on the Use of Non-Vitamin K Antagonist Oral Anticoagulants in Patients with Atrial Fibrillation. <i>Europace</i>. 2021;23(10):1612-76."],
+ tep: ["ESC TEP 2019", "Konstantinides SV, Meyer G, Becattini C, et al. 2019 ESC Guidelines for the diagnosis and management of acute pulmonary embolism. <i>Eur Heart J</i>. 2020;41(4):543-603."],
+ rabbit: ["RABBIT 2", "Umpierrez GE, Smiley D, Zisman A, et al. Randomized study of basal-bolus insulin therapy in the inpatient management of patients with type 2 diabetes (RABBIT 2 trial). <i>Diabetes Care</i>. 2007;30(9):2181-6."],
+ ada: ["ADA 2025", "American Diabetes Association Professional Practice Committee. 16. Diabetes Care in the Hospital: Standards of Care in Diabetes—2025. <i>Diabetes Care</i>. 2025;48(Suppl 1)."],
+ who: ["OMS 2018 (dor)", "World Health Organization. <i>WHO guidelines for the pharmacological and radiotherapeutic management of cancer pain in adults and adolescents</i>. Geneva: WHO; 2018."],
+ ema_meto: ["EMA 2013 (metoclopramida)", "European Medicines Agency. Metoclopramide-containing medicines – Article 31 referral: assessment report (EMA/13239/2014). London: EMA; 2013."],
+ dbha: ["Diretriz HAS 2020", "Barroso WKS, Rodrigues CIS, Bortolotto LA, et al. Diretrizes Brasileiras de Hipertensão Arterial – 2020. <i>Arq Bras Cardiol</i>. 2021;116(3):516-658."],
+ dbic: ["Diretriz IC 2018", "Rohde LEP, Montera MW, Bocchi EA, et al. Diretriz Brasileira de Insuficiência Cardíaca Crônica e Aguda. <i>Arq Bras Cardiol</i>. 2018;111(3):436-539."],
+ esc_hf: ["ESC IC 2021", "McDonagh TA, Metra M, Adamo M, et al. 2021 ESC Guidelines for the diagnosis and treatment of acute and chronic heart failure. <i>Eur Heart J</i>. 2021;42(36):3599-726."],
+ dose: ["DOSE 2011", "Felker GM, Lee KL, Bull DA, et al. Diuretic strategies in patients with acute decompensated heart failure. <i>N Engl J Med</i>. 2011;364(9):797-805."],
+ advor: ["ADVOR 2022", "Mullens W, Dauw J, Martens P, et al. Acetazolamide in Acute Decompensated Heart Failure with Volume Overload. <i>N Engl J Med</i>. 2022;387(13):1185-95."],
+ click: ["CLICK 2021", "Agarwal R, Sinha AD, Cramer AE, et al. Chlorthalidone for Hypertension in Advanced Chronic Kidney Disease. <i>N Engl J Med</i>. 2021;385(27):2507-19."],
+ aasld_asc: ["AASLD ascite 2021", "Biggins SW, Angeli P, Garcia-Tsao G, et al. Diagnosis, Evaluation, and Management of Ascites, Spontaneous Bacterial Peritonitis and Hepatorenal Syndrome: 2021 Practice Guidance by the AASLD. <i>Hepatology</i>. 2021;74(2):1014-48."],
+ btf: ["BTF 2017 (TCE grave)", "Carney N, Totten AM, O'Reilly C, et al. Guidelines for the Management of Severe Traumatic Brain Injury, Fourth Edition. <i>Neurosurgery</i>. 2017;80(1):6-15."],
+ grundy: ["AHA/ACC colesterol 2018", "Grundy SM, Stone NJ, Bailey AL, et al. 2018 AHA/ACC/AACVPR/AAPA/ABC/ACPM/ADA/AGS/APhA/ASPC/NLA/PCNA Guideline on the Management of Blood Cholesterol. <i>Circulation</i>. 2019;139(25):e1082-e1143."],
+ vilstrup: ["AASLD/EASL EH 2014", "Vilstrup H, Amodio P, Bajaj J, et al. Hepatic encephalopathy in chronic liver disease: 2014 Practice Guideline by AASLD and EASL. <i>Hepatology</i>. 2014;60(2):715-35."],
+ acg_hda: ["ACG HDA 2021", "Laine L, Barkun AN, Saltzman JR, Martel M, Leontiadis GI. ACG Clinical Guideline: Upper Gastrointestinal and Ulcer Bleeding. <i>Am J Gastroenterol</i>. 2021;116(5):899-917."],
+ esc_sca: ["ESC SCA 2023", "Byrne RA, Rossello X, Coughlan JJ, et al. 2023 ESC Guidelines for the management of acute coronary syndromes. <i>Eur Heart J</i>. 2023;44(38):3720-826."],
+ maudsley: ["Maudsley 2021", "Taylor DM, Barnes TRE, Young AH. <i>The Maudsley Prescribing Guidelines in Psychiatry</i>. 14ª ed. Wiley-Blackwell; 2021."],
+ padis: ["PADIS 2018", "Devlin JW, Skrobik Y, Gélinas C, et al. Clinical Practice Guidelines for the Prevention and Management of Pain, Agitation/Sedation, Delirium, Immobility, and Sleep Disruption in Adult Patients in the ICU. <i>Crit Care Med</i>. 2018;46(9):e825-e873."],
+ devlin2010: ["Devlin 2010", "Devlin JW, Roberts RJ, Fong JJ, et al. Efficacy and safety of quetiapine in critically ill patients with delirium: a prospective, multicenter, randomized, double-blind, placebo-controlled pilot study. <i>Crit Care Med</i>. 2010;38(2):419-27."],
+ aes: ["AES 2016", "Glauser T, Shinnar S, Gloss D, et al. Evidence-Based Guideline: Treatment of Convulsive Status Epilepticus in Children and Adults: Report of the Guideline Committee of the American Epilepsy Society. <i>Epilepsy Curr</i>. 2016;16(1):48-61."],
+ ncs: ["NCS 2012", "Brophy GM, Bell R, Claassen J, et al. Guidelines for the evaluation and management of status epilepticus. <i>Neurocrit Care</i>. 2012;17(1):3-23."],
+ esett: ["ESETT 2019", "Kapur J, Elm J, Chamberlain JM, et al. Randomized Trial of Three Anticonvulsant Medications for Status Epilepticus. <i>N Engl J Med</i>. 2019;381(22):2103-13."],
+ acls: ["AHA 2020 (SAV)", "Panchal AR, Bartos JA, Cabañas JG, et al. Part 3: Adult Basic and Advanced Life Support: 2020 American Heart Association Guidelines for Cardiopulmonary Resuscitation and Emergency Cardiovascular Care. <i>Circulation</i>. 2020;142(16 Suppl 2):S366-S468."],
+ fa2023: ["ACC/AHA FA 2023", "Joglar JA, Chung MK, Armbruster AL, et al. 2023 ACC/AHA/ACCP/HRS Guideline for the Diagnosis and Management of Atrial Fibrillation. <i>Circulation</i>. 2024;149(1):e1-e156."],
+ tsv: ["ACC/AHA TSV 2015", "Page RL, Joglar JA, Caldwell MA, et al. 2015 ACC/AHA/HRS Guideline for the Management of Adult Patients With Supraventricular Tachycardia. <i>Circulation</i>. 2016;133(14):e506-74."],
+ ssc: ["Surviving Sepsis 2021", "Evans L, Rhodes A, Alhazzani W, et al. Surviving Sepsis Campaign: International Guidelines for Management of Sepsis and Septic Shock 2021. <i>Crit Care Med</i>. 2021;49(11):e1063-e1143."],
+ bornstein: ["Endocrine Society 2016", "Bornstein SR, Allolio B, Arlt W, et al. Diagnosis and Treatment of Primary Adrenal Insufficiency: An Endocrine Society Clinical Practice Guideline. <i>J Clin Endocrinol Metab</i>. 2016;101(2):364-89."],
+ recovery: ["RECOVERY 2021", "RECOVERY Collaborative Group. Dexamethasone in Hospitalized Patients with Covid-19. <i>N Engl J Med</i>. 2021;384(8):693-704."],
+ degans: ["de Gans 2002", "de Gans J, van de Beek D. Dexamethasone in adults with bacterial meningitis. <i>N Engl J Med</i>. 2002;347(20):1549-56."],
+ gold: ["GOLD 2024", "Global Initiative for Chronic Obstructive Lung Disease. <i>Global Strategy for the Prevention, Diagnosis and Management of COPD: 2024 Report</i>. GOLD; 2024."]
+};
+/* Doses de referência de cada medicação (adulto): h = dose habitual, a = ataque, i = impregnação, m = manutenção,
+   r = ajuste à função renal (ClCr por Cockcroft-Gault, em mL/min), o = observações, f = fontes (chaves de RX_REFS).
+   Só aparece o que se aplica. Conferir sempre com a bula, o protocolo da instituição e a farmácia clínica. */
 const SN_ = ", se necessário";
 const RX_CAT = [
  { c: "Dieta", sec: "dieta", it: [
@@ -4538,103 +4636,288 @@ const RX_CAT = [
    ["Dieta suspensa (dieta zero)", [["", "", "", "Motivo / previsão de reintrodução:"]]]
  ]},
  { c: "Sintomáticos", sec: "med", it: [
-   ["Dipirona 500 mg/mL (ampola 2 mL)", [["1 g", "EV", "6/6h" + SN_, "Se dor ou febre. Máx. 4 g/dia."]]],
-   ["Dipirona 500 mg (comprimido)", [["500 mg a 1 g", "VO", "6/6h" + SN_, "Se dor ou febre. Máx. 4 g/dia."]]],
-   ["Paracetamol 750 mg (comprimido)", [["750 mg", "VO", "6/6h" + SN_, "Se dor ou febre. Máx. 4 g/dia; reduzir em hepatopatia ou etilismo."]]],
-   ["Tramadol 50 mg/mL (ampola 2 mL)", [["50 a 100 mg", "EV", "6/6h" + SN_, "Diluir em 100 mL de SF 0,9% e infundir em 30 min. Máx. 400 mg/dia."]]],
-   ["Tramadol 50 mg (cápsula)", [["50 a 100 mg", "VO", "6/6h" + SN_, "Máx. 400 mg/dia."]]],
-   ["Morfina 10 mg/mL (ampola 1 mL)", [["2 a 4 mg", "EV", "Até 4/4h" + SN_, "Diluir 1 ampola em 9 mL de AD (1 mg/mL). Se dor intensa."]]],
-   ["Morfina 10 mg (comprimido)", [["5 a 10 mg", "VO", "4/4h" + SN_, "Dose inicial em paciente virgem de opioide."]]],
-   ["Ondansetrona 2 mg/mL (ampola 4 mL)", [["4 a 8 mg", "EV", "8/8h" + SN_, "Se náuseas ou vômitos."]]],
-   ["Ondansetrona 8 mg (comprimido)", [["8 mg", "VO", "8/8h" + SN_, "Se náuseas ou vômitos."]]],
-   ["Metoclopramida 5 mg/mL (ampola 2 mL)", [["10 mg", "EV", "8/8h" + SN_, "Se náuseas ou vômitos. Máx. 30 mg/dia, por até 5 dias."]]],
-   ["Metoclopramida 10 mg (comprimido)", [["10 mg", "VO", "8/8h" + SN_, "Máx. 30 mg/dia, por até 5 dias."]]],
-   ["Bromoprida 5 mg/mL (ampola 2 mL)", [["8 mg", "EV", "8/8h" + SN_, "Se náuseas ou vômitos."]]],
-   ["Bromoprida 10 mg (cápsula)", [["10 mg", "VO", "8/8h" + SN_, ""]]],
-   ["Simeticona 40 mg (comprimido)", [["40 mg", "VO", "8/8h" + SN_, "Se distensão abdominal / flatulência."]]]
+   ["Dipirona 500 mg/mL (ampola 2 mL)", [["1 g", "EV", "6/6h" + SN_, "Se dor ou febre. Máx. 4 g/dia."]],
+    { h: "500 mg a 1 g 6/6h; máx. 4 g/dia.", r: "Sem ajuste definido por ClCr; evitar doses altas repetidas na insuficiência renal.", f: ["anvisa"] }],
+   ["Dipirona 500 mg (comprimido)", [["500 mg a 1 g", "VO", "6/6h" + SN_, "Se dor ou febre. Máx. 4 g/dia."]],
+    { h: "500 mg a 1 g 6/6h; máx. 4 g/dia.", r: "Sem ajuste definido por ClCr; evitar doses altas repetidas na insuficiência renal.", f: ["anvisa"] }],
+   ["Paracetamol 750 mg (comprimido)", [["750 mg", "VO", "6/6h" + SN_, "Se dor ou febre. Máx. 4 g/dia; reduzir em hepatopatia ou etilismo."]],
+    { h: "500 mg a 1 g 6/6h; máx. 4 g/dia.", r: "ClCr < 10: intervalo mínimo de 8/8h.", o: "Reduzir a dose em hepatopatia, etilismo ou desnutrição.", f: ["anvisa", "rdh"] }],
+   ["Tramadol 50 mg/mL (ampola 2 mL)", [["50 a 100 mg", "EV", "6/6h" + SN_, "Diluir em 100 mL de SF 0,9% e infundir em 30 min. Máx. 400 mg/dia."]],
+    { h: "50 a 100 mg 6/6h; máx. 400 mg/dia.", r: "ClCr < 30: 50 a 100 mg 12/12h; máx. 200 mg/dia.", o: "Idade > 75 anos: máx. 300 mg/dia. Cirrose: 50 mg 12/12h. Reduz o limiar convulsivo; risco serotoninérgico.", f: ["anvisa", "fda"] }],
+   ["Tramadol 50 mg (cápsula)", [["50 a 100 mg", "VO", "6/6h" + SN_, "Máx. 400 mg/dia."]],
+    { h: "50 a 100 mg 6/6h; máx. 400 mg/dia.", r: "ClCr < 30: 50 a 100 mg 12/12h; máx. 200 mg/dia.", o: "Idade > 75 anos: máx. 300 mg/dia. Cirrose: 50 mg 12/12h.", f: ["anvisa", "fda"] }],
+   ["Morfina 10 mg/mL (ampola 1 mL)", [["2 a 4 mg", "EV", "Até 4/4h" + SN_, "Diluir 1 ampola em 9 mL de AD (1 mg/mL). Se dor intensa."]],
+    { h: "2 a 4 mg EV até 4/4h, titulando pela dor (virgem de opioide).", r: "ClCr < 30: reduzir a dose e aumentar o intervalo (acúmulo do metabólito ativo M6G); na DRC grave, preferir outro opioide.", f: ["who", "rdh"] }],
+   ["Morfina 10 mg (comprimido)", [["5 a 10 mg", "VO", "4/4h" + SN_, "Dose inicial em paciente virgem de opioide."]],
+    { h: "5 a 10 mg 4/4h (virgem de opioide), titulando pela dor.", r: "ClCr < 30: reduzir a dose e aumentar o intervalo (acúmulo do M6G); na DRC grave, preferir outro opioide.", f: ["who", "rdh"] }],
+   ["Ondansetrona 2 mg/mL (ampola 4 mL)", [["4 a 8 mg", "EV", "8/8h" + SN_, "Se náuseas ou vômitos."]],
+    { h: "4 a 8 mg 8/8h.", r: "Sem ajuste renal.", o: "Hepatopatia grave (Child-Pugh C): máx. 8 mg/dia. Prolonga o QT (máx. 16 mg EV por dose).", f: ["anvisa", "fda"] }],
+   ["Ondansetrona 8 mg (comprimido)", [["8 mg", "VO", "8/8h" + SN_, "Se náuseas ou vômitos."]],
+    { h: "8 mg 8/8h.", r: "Sem ajuste renal.", o: "Hepatopatia grave (Child-Pugh C): máx. 8 mg/dia.", f: ["anvisa", "fda"] }],
+   ["Metoclopramida 5 mg/mL (ampola 2 mL)", [["10 mg", "EV", "8/8h" + SN_, "Se náuseas ou vômitos. Máx. 30 mg/dia, por até 5 dias."]],
+    { h: "10 mg até 8/8h; máx. 30 mg/dia (0,5 mg/kg/dia), por até 5 dias.", r: "ClCr 15–60: metade da dose; ClCr ≤ 15: 25% da dose.", o: "Risco de sintomas extrapiramidais e discinesia tardia.", f: ["ema_meto", "anvisa"] }],
+   ["Metoclopramida 10 mg (comprimido)", [["10 mg", "VO", "8/8h" + SN_, "Máx. 30 mg/dia, por até 5 dias."]],
+    { h: "10 mg até 8/8h; máx. 30 mg/dia, por até 5 dias.", r: "ClCr 15–60: metade da dose; ClCr ≤ 15: 25% da dose.", f: ["ema_meto", "anvisa"] }],
+   ["Bromoprida 5 mg/mL (ampola 2 mL)", [["8 mg", "EV", "8/8h" + SN_, "Se náuseas ou vômitos."]],
+    { h: "8 mg EV 8/8h (padrão definido pelo autor).", o: "As fontes usadas aqui não trazem tabela de ajuste renal: conferir a bula.", f: ["anvisa"] }],
+   ["Bromoprida 10 mg (cápsula)", [["10 mg", "VO", "8/8h" + SN_, ""]],
+    { h: "10 mg 8/8h.", o: "As fontes usadas aqui não trazem tabela de ajuste renal: conferir a bula.", f: ["anvisa"] }],
+   ["Simeticona 40 mg (comprimido)", [["40 mg", "VO", "8/8h" + SN_, "Se distensão abdominal / flatulência."]],
+    { h: "40 a 80 mg 8/8h.", r: "Sem ajuste (não é absorvida).", f: ["anvisa"] }]
  ]},
  { c: "Anticoagulação", sec: "med", it: [
-   ["Enoxaparina (profilaxia de TEV)", [["40 mg", "SC", "1x/dia", "Se ClCr < 30 mL/min: 20 mg SC 1x/dia."]]],
-   ["Enoxaparina (dose plena)", [["1 mg/kg", "SC", "12/12h", "Se ClCr < 30 mL/min: 1 mg/kg SC 1x/dia."]]],
-   ["Heparina não fracionada 5.000 UI/0,25 mL (profilaxia de TEV)", [["5.000 UI", "SC", "8/8h", ""], ["5.000 UI", "SC", "12/12h", ""]]],
-   ["Heparina não fracionada 5.000 UI/mL (dose plena)", [["Bolus 80 UI/kg + 18 UI/kg/h", "EV", "Contínuo", "Ajustar pelo TTPa conforme nomograma."]]]
+   ["Enoxaparina (profilaxia de TEV)", [["40 mg", "SC", "1x/dia", "Se ClCr < 30 mL/min: 20 mg SC 1x/dia."]],
+    { h: "40 mg SC 1x/dia.", r: "ClCr < 30: 20 mg SC 1x/dia.", f: ["anvisa", "accp"] }],
+   ["Enoxaparina (dose plena)", [["1 mg/kg", "SC", "12/12h", "Se ClCr < 30 mL/min: 1 mg/kg SC 1x/dia."]],
+    { h: "1 mg/kg SC 12/12h.", r: "ClCr < 30: 1 mg/kg SC 1x/dia; em diálise, preferir heparina não fracionada.", o: "Considerar anti-Xa em obesidade, gestação e DRC.", f: ["anvisa"] }],
+   ["Heparina não fracionada 5.000 UI/0,25 mL (profilaxia de TEV)", [["5.000 UI", "SC", "8/8h", ""], ["5.000 UI", "SC", "12/12h", ""]],
+    { h: "5.000 UI SC 8/8h ou 12/12h.", r: "Sem ajuste renal.", f: ["accp"] }],
+   ["Heparina não fracionada 5.000 UI/mL (dose plena)", [["Bolus 80 UI/kg + 18 UI/kg/h", "EV", "Contínuo", "Ajustar pelo TTPa conforme nomograma."]],
+    { a: "80 UI/kg EV em bolus.", m: "18 UI/kg/h, ajustada pelo TTPa (nomograma).", r: "Sem ajuste renal (opção na DRC grave).", f: ["raschke"] }],
+   ["Apixabana 5 mg", [["5 mg", "VO", "12/12h", "FA."], ["10 mg", "VO", "12/12h", "TEV: por 7 dias, depois 5 mg 12/12h."]],
+    { h: "FA: 5 mg 12/12h. TEV: 5 mg 12/12h após o ataque.", a: "TEV: 10 mg 12/12h por 7 dias.", r: "FA: 2,5 mg 12/12h se ≥ 2 de idade ≥ 80 anos, peso ≤ 60 kg ou creatinina ≥ 1,5 mg/dL; ClCr 15–29: 2,5 mg 12/12h; ClCr < 15 ou diálise: não recomendada (EHRA).", f: ["ehra", "tep", "anvisa"] }],
+   ["Rivaroxabana 20 mg", [["20 mg", "VO", "1x/dia", "Com refeição."], ["15 mg", "VO", "12/12h", "TEV: por 21 dias, depois 20 mg 1x/dia."]],
+    { h: "FA e TEV: 20 mg 1x/dia, com refeição.", a: "TEV: 15 mg 12/12h por 21 dias.", r: "FA: ClCr 15–49: 15 mg 1x/dia. ClCr < 15: evitar.", f: ["ehra", "tep", "anvisa"] }],
+   ["Varfarina 5 mg", [["5 mg", "VO", "1x/dia", "Ajustar pelo RNI."]],
+    { h: "Início: 5 mg/dia (menos em idoso, desnutrido, hepatopata ou com interação), ajustando pelo RNI (alvo usual 2–3).", r: "Sem ajuste de dose; na DRC, maior sensibilidade e sangramento — RNI mais frequente.", f: ["accp_vka", "anvisa"] }]
  ]},
  { c: "Correção de glicose", sec: "med", it: [
    ["Insulina regular humana 100 UI/mL – esquema de correção", [
      ["Conforme glicemia capilar", "SC", "Antes das refeições", "Sensibilidade usual — 141–180: 4 UI; 181–220: 6 UI; 221–260: 8 UI; 261–300: 10 UI; 301–350: 12 UI; 351–400: 14 UI; > 400: 16 UI. Adequar ao protocolo da instituição."],
      ["Conforme glicemia capilar", "SC", "Antes das refeições", "Sensível à insulina (idoso, DRC, magro) — 141–180: 2 UI; 181–220: 4 UI; 221–260: 6 UI; 261–300: 8 UI; 301–350: 10 UI; 351–400: 12 UI; > 400: 14 UI. Adequar ao protocolo da instituição."],
-     ["Conforme glicemia capilar", "SC", "Antes das refeições", "Resistente à insulina — 141–180: 6 UI; 181–220: 8 UI; 221–260: 10 UI; 261–300: 12 UI; 301–350: 14 UI; 351–400: 16 UI; > 400: 18 UI. Adequar ao protocolo da instituição."]]],
-   ["Glicose 50% (SG 50%, ampola 10 mL)", [["30 a 40 mL (15 a 20 g)", "EV", "Se glicemia < 70 mg/dL", "Repetir glicemia capilar em 15 min e repetir a dose se continuar < 70 mg/dL."]]],
-   ["Insulina regular humana 100 UI/mL (prandial)", [["__ UI", "SC", "Antes do café, almoço e jantar", "Basal-bolus: dose total 0,3–0,5 UI/kg/dia, cerca de metade como prandial."]]],
-   ["Insulina NPH 100 UI/mL (basal)", [["__ UI", "SC", "12/12h", "Basal-bolus: dose total 0,3–0,5 UI/kg/dia, cerca de metade como basal."]]]
+     ["Conforme glicemia capilar", "SC", "Antes das refeições", "Resistente à insulina — 141–180: 6 UI; 181–220: 8 UI; 221–260: 10 UI; 261–300: 12 UI; 301–350: 14 UI; 351–400: 16 UI; > 400: 18 UI. Adequar ao protocolo da instituição."]],
+    { h: "Conforme a escala (RABBIT 2).", r: "DRC: menor necessidade de insulina — usar a escala sensível.", f: ["rabbit", "ada"] }],
+   ["Glicose 50% (SG 50%, ampola 10 mL)", [["30 a 40 mL (15 a 20 g)", "EV", "Se glicemia < 70 mg/dL", "Repetir glicemia capilar em 15 min e repetir a dose se continuar < 70 mg/dL."]],
+    { h: "15 a 20 g de glicose (30 a 40 mL de SG 50%) se glicemia < 70 mg/dL; repetir após 15 min se necessário.", f: ["ada"] }],
+   ["Insulina regular humana 100 UI/mL (prandial)", [["__ UI", "SC", "Antes do café, almoço e jantar", "Basal-bolus: dose total 0,3–0,5 UI/kg/dia, cerca de metade como prandial."]],
+    { h: "Basal-bolus: dose total 0,3–0,5 UI/kg/dia, cerca de metade prandial.", r: "DRC/idoso: dose total menor (0,2–0,3 UI/kg/dia).", f: ["rabbit", "ada"] }],
+   ["Insulina NPH 100 UI/mL (basal)", [["__ UI", "SC", "12/12h", "Basal-bolus: dose total 0,3–0,5 UI/kg/dia, cerca de metade como basal."]],
+    { h: "Basal-bolus: dose total 0,3–0,5 UI/kg/dia, cerca de metade basal.", r: "DRC/idoso: dose total menor (0,2–0,3 UI/kg/dia).", f: ["rabbit", "ada"] }]
  ]},
- { c: "Antibioticoterapia", sec: "med", it: [
-   ["Piperacilina + tazobactam (Tazocin) 4,5 g", [["4,5 g", "EV", "6/6h", "Infundir em 30 min. Ajustar ao ClCr."], ["4,5 g", "EV", "8/8h", "Infusão estendida em 4 h. Ajustar ao ClCr."]]],
-   ["Amoxicilina + clavulanato (Clavulin)", [["875/125 mg", "VO", "12/12h", ""], ["500/125 mg", "VO", "8/8h", ""], ["1 g/200 mg", "EV", "8/8h", "Ajustar ao ClCr."]]],
-   ["Azitromicina 500 mg", [["500 mg", "VO", "1x/dia", ""], ["500 mg", "EV", "1x/dia", "Diluir e infundir em pelo menos 60 min."]]],
-   ["Ceftriaxona 1 g", [["1 g", "EV", "1x/dia", ""], ["2 g", "EV", "1x/dia", ""], ["1 g", "EV", "12/12h", ""], ["2 g", "EV", "12/12h", "Dose para infecção do SNC."]]],
-   ["Metronidazol", [["500 mg", "EV", "8/8h", ""], ["400 mg", "VO", "8/8h", ""]]],
-   ["Clindamicina", [["600 mg", "EV", "6/6h", ""], ["600 mg", "EV", "8/8h", ""], ["300 mg", "VO", "6/6h", ""]]],
-   ["Meropenem 1 g", [["1 g", "EV", "8/8h", "Ajustar ao ClCr."], ["2 g", "EV", "8/8h", "Dose para SNC ou germe pouco sensível. Ajustar ao ClCr."]]],
-   ["Vancomicina 500 mg", [["Ataque 25–30 mg/kg", "EV", "Dose única", "Em infecção grave. Infundir em pelo menos 1 h por grama (máx. 1 g/h)."], ["15–20 mg/kg", "EV", "12/12h", "Manutenção. Ajustar por AUC/vale sérico e ClCr."], ["15–20 mg/kg", "EV", "8/8h", "Manutenção. Ajustar por AUC/vale sérico e ClCr."]]],
-   ["Cefepima 1 g", [["2 g", "EV", "8/8h", "Ajustar ao ClCr."]]],
-   ["Cefazolina 1 g", [["1 a 2 g", "EV", "8/8h", "Ajustar ao ClCr."]]],
-   ["Oxacilina 500 mg", [["2 g", "EV", "4/4h", ""]]],
-   ["Ampicilina + sulbactam 3 g", [["3 g", "EV", "6/6h", "Ajustar ao ClCr."]]],
-   ["Amoxicilina 500 mg", [["500 mg", "VO", "8/8h", "Ajustar ao ClCr."]]],
-   ["Ciprofloxacino", [["400 mg", "EV", "12/12h", "Ajustar ao ClCr."], ["500 mg", "VO", "12/12h", "Ajustar ao ClCr."]]],
-   ["Levofloxacino 750 mg", [["750 mg", "EV", "1x/dia", "Ajustar ao ClCr."], ["750 mg", "VO", "1x/dia", "Ajustar ao ClCr."]]],
-   ["Sulfametoxazol + trimetoprima 800/160 mg", [["800/160 mg", "VO", "12/12h", "Ajustar ao ClCr."]]]
+ { c: "Antimicrobianos", sec: "med", it: [
+   ["Piperacilina + tazobactam (Tazocin) 4,5 g", [["4,5 g", "EV", "6/6h", "Infundir em 30 min. Ajustar ao ClCr."], ["4,5 g", "EV", "8/8h", "Infusão estendida em 4 h. Ajustar ao ClCr."]],
+    { h: "4,5 g 6/6h (ou 4,5 g 8/8h em infusão estendida de 4 h).", a: "Na infusão estendida: 4,5 g em 30 min antes da 1ª infusão.", r: "ClCr 20–40: 3,375 g 6/6h; < 20: 2,25 g 6/6h; HD: 2,25 g 8/8h + 0,75 g após cada sessão.", f: ["fda", "sanford"] }],
+   ["Amoxicilina + clavulanato (Clavulin)", [["875/125 mg", "VO", "12/12h", ""], ["500/125 mg", "VO", "8/8h", ""], ["1 g/200 mg", "EV", "8/8h", "Ajustar ao ClCr."]],
+    { h: "VO 875/125 mg 12/12h ou 500/125 mg 8/8h; EV 1 g/200 mg 8/8h.", r: "VO: ClCr 10–30: 500/125 mg 12/12h (não usar 875 mg); < 10 e HD: 500/125 mg 24/24h (HD: dose extra após a sessão). EV: ClCr 10–30: 1 g, depois 500 mg 12/12h; < 10: 1 g, depois 500 mg 24/24h.", f: ["anvisa", "sanford"] }],
+   ["Azitromicina 500 mg", [["500 mg", "VO", "1x/dia", ""], ["500 mg", "EV", "1x/dia", "Diluir e infundir em pelo menos 60 min."]],
+    { h: "500 mg 1x/dia.", r: "Sem ajuste (cautela se ClCr < 10).", o: "Prolonga o QT.", f: ["anvisa", "sanford"] }],
+   ["Ceftriaxona 1 g", [["1 g", "EV", "1x/dia", ""], ["2 g", "EV", "1x/dia", ""], ["1 g", "EV", "12/12h", ""], ["2 g", "EV", "12/12h", "Dose para infecção do SNC."]],
+    { h: "1 a 2 g 1x/dia; SNC: 2 g 12/12h.", r: "Sem ajuste renal; com insuficiência renal e hepática juntas, máx. 2 g/dia.", f: ["anvisa", "sanford"] }],
+   ["Metronidazol", [["500 mg", "EV", "8/8h", ""], ["400 mg", "VO", "8/8h", ""]],
+    { h: "500 mg 8/8h.", r: "Sem ajuste renal; HD: dar a dose após a sessão.", o: "Hepatopatia grave (Child-Pugh C): metade da dose.", f: ["fda", "sanford"] }],
+   ["Clindamicina", [["600 mg", "EV", "6/6h", ""], ["600 mg", "EV", "8/8h", ""], ["300 mg", "VO", "6/6h", ""]],
+    { h: "EV 600–900 mg 8/8h (ou 600 mg 6/6h); VO 300–450 mg 6/6h.", r: "Sem ajuste renal.", f: ["sanford"] }],
+   ["Meropenem 1 g", [["1 g", "EV", "8/8h", "Ajustar ao ClCr."], ["2 g", "EV", "8/8h", "Dose para SNC ou germe pouco sensível. Ajustar ao ClCr."]],
+    { h: "1 g 8/8h; SNC ou germe pouco sensível: 2 g 8/8h.", r: "Para 1 g 8/8h: ClCr 26–50: 1 g 12/12h; 10–25: 500 mg 12/12h; < 10: 500 mg 24/24h (HD: após a sessão). Para 2 g 8/8h: ClCr 26–50: 2 g 12/12h; 10–25: 1 g 12/12h; < 10: 1 g 24/24h.", f: ["fda", "sanford"] }],
+   ["Vancomicina 500 mg", [["Ataque 25–30 mg/kg", "EV", "Dose única", "Em infecção grave. Infundir em pelo menos 1 h por grama (máx. 1 g/h)."], ["15–20 mg/kg", "EV", "12/12h", "Manutenção. Ajustar por AUC/vale sérico e ClCr."], ["15–20 mg/kg", "EV", "8/8h", "Manutenção. Ajustar por AUC/vale sérico e ClCr."]],
+    { a: "20–35 mg/kg (peso real; máx. 3 g) em infecção grave.", m: "15–20 mg/kg 8/8h a 12/12h, ajustada para AUC 400–600 (ou nível sérico).", r: "Na DRC, manter a dose e aumentar o intervalo pelo nível. HD: ataque 20–25 mg/kg; depois 500 a 1.000 mg (ou 5–10 mg/kg) após cada sessão, guiado pelo nível pré-diálise.", f: ["rybak"] }],
+   ["Cefepima 1 g", [["2 g", "EV", "8/8h", "Ajustar ao ClCr."]],
+    { h: "2 g 8/8h (grave, Pseudomonas, neutropenia febril); 1–2 g 12/12h nas demais.", r: "Para 2 g 8/8h: ClCr 30–60: 2 g 12/12h; 11–29: 2 g 24/24h; ≤ 10: 1 g 24/24h; HD: 1 g 24/24h (após a sessão nos dias de diálise).", o: "Neurotoxicidade (encefalopatia, convulsão) se não ajustar à função renal.", f: ["fda", "sanford"] }],
+   ["Cefazolina 1 g", [["1 a 2 g", "EV", "8/8h", "Ajustar ao ClCr."]],
+    { h: "1 a 2 g 8/8h (2 g 8/8h em bacteremia/osteomielite por MSSA).", r: "ClCr 11–34: metade da dose 12/12h; ≤ 10: metade da dose 24/24h; HD: 2 g após cada sessão (3x/semana).", f: ["fda", "sanford"] }],
+   ["Oxacilina 500 mg", [["2 g", "EV", "4/4h", ""]],
+    { h: "2 g 4/4h (infecção grave); 1–2 g 4/4h a 6/6h.", r: "Sem ajuste renal.", f: ["sanford"] }],
+   ["Ampicilina 1 g", [["2 g", "EV", "4/4h", "Meningite, endocardite, Listeria."], ["1 a 2 g", "EV", "6/6h", ""]],
+    { h: "1–2 g 4/4h a 6/6h (2 g 4/4h em meningite, endocardite e Listeria).", r: "ClCr 10–50: intervalo de 6/6h a 12/12h; < 10: 12/12h a 24/24h.", f: ["sanford"] }],
+   ["Ampicilina + sulbactam 3 g", [["3 g", "EV", "6/6h", "Ajustar ao ClCr."]],
+    { h: "3 g 6/6h.", r: "ClCr 15–29: 3 g 12/12h; 5–14: 3 g 24/24h.", f: ["fda", "sanford"] }],
+   ["Amoxicilina 500 mg", [["500 mg", "VO", "8/8h", "Ajustar ao ClCr."]],
+    { h: "500 mg 8/8h ou 875 mg 12/12h.", r: "ClCr 10–30: 250–500 mg 12/12h; < 10: 250–500 mg 24/24h.", f: ["fda", "sanford"] }],
+   ["Cefalexina 500 mg", [["500 mg", "VO", "6/6h", ""]],
+    { h: "500 mg 6/6h (250 mg a 1 g).", r: "ClCr 15–29: 250 mg 8/8h a 12/12h; 5–14: 250 mg 24/24h; 1–4: 250 mg a cada 48–60 h.", f: ["fda"] }],
+   ["Penicilina G cristalina 5.000.000 UI", [["4.000.000 UI", "EV", "4/4h", ""]],
+    { h: "2 a 4 milhões UI 4/4h (neurossífilis: 3 a 4 milhões UI 4/4h por 10–14 dias).", r: "ClCr 10–50: 75% da dose; < 10: 20–50% da dose.", f: ["sanford", "sifilis"] }],
+   ["Penicilina G benzatina 1.200.000 UI", [["2.400.000 UI", "IM", "Dose única", "1.200.000 UI em cada glúteo."], ["2.400.000 UI", "IM", "1x/semana", "Por 3 semanas (sífilis tardia ou de duração ignorada)."]],
+    { h: "Sífilis recente: 2,4 milhões UI IM dose única. Sífilis tardia ou de duração ignorada: 2,4 milhões UI 1x/semana por 3 semanas.", r: "Sem ajuste.", f: ["sifilis"] }],
+   ["Ceftazidima 1 g", [["2 g", "EV", "8/8h", "Ajustar ao ClCr."]],
+    { h: "1–2 g 8/8h.", r: "ClCr 31–50: 1 g 12/12h; 16–30: 1 g 24/24h; 6–15: 500 mg 24/24h; < 5: 500 mg 48/48h; HD: 1 g de ataque e 1 g após cada sessão.", f: ["fda", "sanford"] }],
+   ["Ceftazidima + avibactam 2,5 g", [["2,5 g", "EV", "8/8h", "Infundir em 2 h. Ajustar ao ClCr."]],
+    { h: "2,5 g 8/8h, infusão em 2 h.", r: "ClCr 31–50: 1,25 g 8/8h; 16–30: 0,94 g 12/12h; 6–15: 0,94 g 24/24h; ≤ 5: 0,94 g 48/48h (dias de HD: após a sessão).", f: ["fda"] }],
+   ["Ertapenem 1 g", [["1 g", "EV", "1x/dia", ""]],
+    { h: "1 g 1x/dia.", r: "ClCr ≤ 30 e HD: 500 mg 1x/dia (se dado até 6 h antes da HD, 150 mg extras após a sessão).", f: ["fda"] }],
+   ["Gentamicina 40 mg/mL (ampola 2 mL)", [["5 a 7 mg/kg", "EV", "1x/dia", "Dose estendida; infundir em 30–60 min."]],
+    { h: "Dose estendida: 5–7 mg/kg 1x/dia (peso ajustado no obeso). Tradicional: 1–1,7 mg/kg 8/8h.", r: "Dose estendida de 7 mg/kg (nomograma de Hartford): ClCr ≥ 60: 24/24h; 40–59: 36/36h; 20–39: 48/48h; < 20: dose tradicional guiada por nível. HD: dose após a sessão, guiada por nível.", o: "Nefro e ototoxicidade: nível sérico e creatinina.", f: ["nicolau", "sanford"] }],
+   ["Amicacina 250 mg/mL (ampola 2 mL)", [["15 a 20 mg/kg", "EV", "1x/dia", "Dose estendida; infundir em 30–60 min."]],
+    { h: "15–20 mg/kg 1x/dia (dose estendida).", r: "DRC: aumentar o intervalo conforme o ClCr, guiado por nível sérico. HD: dose após a sessão, guiada por nível.", o: "Nefro e ototoxicidade.", f: ["sanford"] }],
+   ["Polimixina B 500.000 UI", [["2 a 2,5 mg/kg (20.000–25.000 UI/kg)", "EV", "Dose única", "Ataque: infundir em 2 h."], ["1,25 a 1,5 mg/kg (12.500–15.000 UI/kg)", "EV", "12/12h", "Manutenção: começar 12 h após o ataque; infundir em 1 h."]],
+    { a: "2 a 2,5 mg/kg (20.000 a 25.000 UI/kg), peso real, em 2 h.", m: "1,25 a 1,5 mg/kg (12.500 a 15.000 UI/kg) 12/12h.", r: "Sem ajuste renal.", o: "1 mg = 10.000 UI. Nefrotoxicidade e neurotoxicidade.", f: ["tsuji"] }],
+   ["Linezolida 600 mg", [["600 mg", "EV", "12/12h", ""], ["600 mg", "VO", "12/12h", ""]],
+    { h: "600 mg 12/12h (EV ou VO).", r: "Sem ajuste renal (dar após a HD nos dias de diálise).", o: "Plaquetopenia após 10–14 dias; síndrome serotoninérgica com ISRS.", f: ["fda", "sanford"] }],
+   ["Daptomicina 500 mg", [["6 mg/kg", "EV", "1x/dia", ""]],
+    { h: "6 mg/kg 1x/dia (bacteremia/endocardite por S. aureus); 8–10 mg/kg em infecção grave (fora da bula).", r: "ClCr < 30 e HD: mesma dose a cada 48 h (após a sessão).", o: "Não serve para pneumonia (inativada pelo surfactante). CPK semanal.", f: ["fda", "sanford"] }],
+   ["Teicoplanina 400 mg", [["6 a 12 mg/kg", "EV", "12/12h", "Ataque: 3 doses."], ["6 a 12 mg/kg", "EV", "1x/dia", "Manutenção."]],
+    { a: "6–12 mg/kg (≈ 400–800 mg) 12/12h por 3 doses (12 mg/kg em infecção grave ou endocardite).", m: "6–12 mg/kg 1x/dia.", r: "A partir do 4º dia: ClCr 30–80: metade da dose (ou a dose a cada 48 h); < 30 e HD: um terço (ou a cada 72 h).", f: ["anvisa", "sanford"] }],
+   ["Tigeciclina 50 mg", [["100 mg", "EV", "Dose única", "Ataque."], ["50 mg", "EV", "12/12h", "Manutenção."]],
+    { a: "100 mg.", m: "50 mg 12/12h.", r: "Sem ajuste renal.", o: "Child-Pugh C: 100 mg e depois 25 mg 12/12h. Níveis séricos baixos: evitar em bacteremia.", f: ["fda", "anvisa"] }],
+   ["Ciprofloxacino", [["400 mg", "EV", "12/12h", "Ajustar ao ClCr."], ["500 mg", "VO", "12/12h", "Ajustar ao ClCr."]],
+    { h: "EV 400 mg 8/8h a 12/12h; VO 500–750 mg 12/12h.", r: "VO: ClCr 30–50: 250–500 mg 12/12h; 5–29: 250–500 mg 18/18h; HD: 250–500 mg 24/24h após a sessão. EV: ClCr 5–29: 200–400 mg 18/18h a 24/24h.", o: "Prolonga o QT; tendinopatia.", f: ["fda", "sanford"] }],
+   ["Levofloxacino 750 mg", [["750 mg", "EV", "1x/dia", "Ajustar ao ClCr."], ["750 mg", "VO", "1x/dia", "Ajustar ao ClCr."]],
+    { h: "750 mg 1x/dia.", r: "ClCr 20–49: 750 mg 48/48h; 10–19 e HD: 750 mg e depois 500 mg 48/48h.", o: "Prolonga o QT; tendinopatia.", f: ["fda", "sanford"] }],
+   ["Doxiciclina 100 mg", [["100 mg", "VO", "12/12h", ""]],
+    { h: "100 mg 12/12h (ataque opcional de 200 mg).", r: "Sem ajuste renal.", f: ["sanford"] }],
+   ["Claritromicina 500 mg", [["500 mg", "VO", "12/12h", ""], ["500 mg", "EV", "12/12h", ""]],
+    { h: "500 mg 12/12h.", r: "ClCr < 30: metade da dose.", o: "Interações pelo CYP3A4; prolonga o QT.", f: ["fda", "sanford"] }],
+   ["Sulfametoxazol + trimetoprima 800/160 mg", [["800/160 mg", "VO", "12/12h", "Ajustar ao ClCr."], ["15 a 20 mg/kg/dia de trimetoprima", "EV", "6/6h", "Ampola 400/80 mg. Pneumocistose / infecção grave."]],
+    { h: "800/160 mg 12/12h; pneumocistose e infecção grave: 15–20 mg/kg/dia de trimetoprima em 3–4 tomadas.", r: "ClCr 15–30: metade da dose; < 15: não recomendado.", o: "Hipercalemia e aumento da creatinina (bloqueio da secreção tubular).", f: ["fda", "sanford"] }],
+   ["Nitrofurantoína 100 mg", [["100 mg", "VO", "6/6h", "Cistite: 5 dias."]],
+    { h: "100 mg 6/6h por 5 dias (cistite).", r: "Evitar se ClCr < 30.", f: ["beers", "anvisa"] }],
+   ["Fosfomicina trometamol 3 g", [["3 g", "VO", "Dose única", "Cistite não complicada."]],
+    { h: "3 g dose única (cistite não complicada).", r: "Evitar se ClCr < 10.", f: ["anvisa"] }],
+   ["Fluconazol", [["800 mg", "EV", "Dose única", "Ataque (12 mg/kg)."], ["400 mg", "EV", "1x/dia", "Manutenção (6 mg/kg)."], ["150 mg", "VO", "Dose única", "Candidíase vulvovaginal."]],
+    { a: "800 mg (12 mg/kg).", m: "400 mg (6 mg/kg) 1x/dia na candidemia.", r: "ClCr ≤ 50: metade da manutenção (ataque sem ajuste); HD: dose plena após cada sessão.", f: ["idsa_cand", "fda"] }],
+   ["Micafungina 100 mg", [["100 mg", "EV", "1x/dia", ""]],
+    { h: "100 mg 1x/dia (candidemia).", r: "Sem ajuste renal.", f: ["idsa_cand"] }],
+   ["Anidulafungina 100 mg", [["200 mg", "EV", "Dose única", "Ataque."], ["100 mg", "EV", "1x/dia", "Manutenção."]],
+    { a: "200 mg.", m: "100 mg 1x/dia.", r: "Sem ajuste renal.", f: ["idsa_cand"] }],
+   ["Anfotericina B lipossomal 50 mg", [["3 a 5 mg/kg", "EV", "1x/dia", ""]],
+    { h: "3–5 mg/kg 1x/dia.", r: "Sem ajuste; monitorar creatinina, potássio e magnésio.", f: ["idsa_cand", "anvisa"] }],
+   ["Voriconazol", [["6 mg/kg", "EV", "12/12h", "Ataque: 2 doses."], ["4 mg/kg", "EV", "12/12h", "Manutenção."], ["200 mg", "VO", "12/12h", ""]],
+    { a: "6 mg/kg EV 12/12h por 2 doses.", m: "4 mg/kg EV 12/12h; VO 200 mg 12/12h.", r: "ClCr < 50: preferir VO (acúmulo do veículo da apresentação EV).", o: "Child-Pugh A/B: metade da manutenção. Dosar o nível sérico; muitas interações.", f: ["fda", "sanford"] }],
+   ["Aciclovir 250 mg", [["10 mg/kg", "EV", "8/8h", "Encefalite herpética; peso ideal."]],
+    { h: "10 mg/kg 8/8h (encefalite herpética; peso ideal); 5 mg/kg 8/8h em herpes mucocutâneo grave.", r: "ClCr 25–50: dose plena 12/12h; 10–25: dose plena 24/24h; < 10: metade da dose 24/24h; HD: após a sessão.", o: "Hidratar (nefrotoxicidade por cristais).", f: ["idsa_enc", "fda"] }],
+   ["Oseltamivir 75 mg", [["75 mg", "VO", "12/12h", "Por 5 dias."]],
+    { h: "75 mg 12/12h por 5 dias.", r: "ClCr 30–60: 30 mg 12/12h; 10–30: 30 mg 1x/dia; HD: 30 mg após cada sessão.", f: ["fda"] }]
  ]},
  { c: "Anti-hipertensivos", sec: "med", it: [
-   ["Losartana 50 mg", [["50 mg", "VO", "1x/dia", "Faixa usual: 25–100 mg/dia, em 1 ou 2 tomadas."], ["50 mg", "VO", "12/12h", ""]]],
-   ["Hidroclorotiazida 25 mg", [["25 mg", "VO", "1x/dia", "Faixa usual: 12,5–25 mg/dia."]]],
-   ["Enalapril 10 mg", [["10 mg", "VO", "12/12h", "Faixa usual: 5–40 mg/dia, em 1 ou 2 tomadas."], ["5 mg", "VO", "12/12h", ""]]],
-   ["Anlodipino 5 mg", [["5 mg", "VO", "1x/dia", "Faixa usual: 2,5–10 mg/dia."], ["10 mg", "VO", "1x/dia", ""]]]
+   ["Losartana 50 mg", [["50 mg", "VO", "1x/dia", "Faixa usual: 25–100 mg/dia, em 1 ou 2 tomadas."], ["50 mg", "VO", "12/12h", ""]],
+    { h: "25–100 mg/dia em 1 ou 2 tomadas.", r: "Sem ajuste de dose; monitorar potássio e creatinina.", f: ["dbha", "anvisa"] }],
+   ["Enalapril 10 mg", [["10 mg", "VO", "12/12h", "Faixa usual: 5–40 mg/dia, em 1 ou 2 tomadas."], ["5 mg", "VO", "12/12h", ""]],
+    { h: "5–40 mg/dia em 1 ou 2 tomadas (IC: 2,5 mg 12/12h até 10–20 mg 12/12h).", r: "ClCr ≤ 30: iniciar com 2,5 mg/dia; monitorar potássio e creatinina.", f: ["dbha", "dbic", "anvisa"] }],
+   ["Captopril 25 mg", [["25 mg", "VO", "8/8h", ""]],
+    { h: "25–50 mg 8/8h a 12/12h (máx. 150 mg/dia).", r: "DRC: iniciar com doses menores e aumentar devagar; monitorar potássio e creatinina.", f: ["dbha", "anvisa"] }],
+   ["Anlodipino 5 mg", [["5 mg", "VO", "1x/dia", "Faixa usual: 2,5–10 mg/dia."], ["10 mg", "VO", "1x/dia", ""]],
+    { h: "2,5–10 mg 1x/dia.", r: "Sem ajuste renal.", f: ["dbha", "anvisa"] }],
+   ["Hidralazina 25 mg", [["25 mg", "VO", "8/8h", ""]],
+    { h: "25–50 mg 8/8h a 6/6h (IC, com nitrato: 37,5–75 mg 8/8h).", o: "As fontes usadas aqui não trazem tabela de ajuste renal: conferir a bula.", f: ["dbha", "dbic"] }]
  ]},
  { c: "Betabloqueadores", sec: "med", it: [
-   ["Metoprolol (succinato) 50 mg", [["50 mg", "VO", "1x/dia", "Faixa usual: 25–200 mg/dia."]]],
-   ["Metoprolol (tartarato) 50 mg", [["50 mg", "VO", "12/12h", "Faixa usual: 100–200 mg/dia, em 2 tomadas."]]],
-   ["Bisoprolol 5 mg", [["5 mg", "VO", "1x/dia", "Faixa usual: 1,25–10 mg/dia (na IC, iniciar com 1,25 mg e titular)."]]],
-   ["Atenolol 50 mg", [["50 mg", "VO", "1x/dia", "Faixa usual: 25–100 mg/dia."]]]
+   ["Metoprolol (succinato) 50 mg", [["50 mg", "VO", "1x/dia", "Faixa usual: 25–200 mg/dia."]],
+    { h: "25–200 mg 1x/dia (IC: iniciar 12,5–25 mg e titular).", r: "Sem ajuste renal.", f: ["dbic", "anvisa"] }],
+   ["Metoprolol (tartarato) 50 mg", [["50 mg", "VO", "12/12h", "Faixa usual: 100–200 mg/dia, em 2 tomadas."]],
+    { h: "25–100 mg 12/12h.", r: "Sem ajuste renal.", f: ["dbha", "anvisa"] }],
+   ["Carvedilol 6,25 mg", [["3,125 mg", "VO", "12/12h", "IC: dose inicial."], ["6,25 mg", "VO", "12/12h", ""], ["25 mg", "VO", "12/12h", "Dose-alvo na IC."]],
+    { h: "IC: 3,125 mg 12/12h, dobrando a cada 2 semanas até 25 mg 12/12h (50 mg 12/12h se > 85 kg). HAS: 6,25–25 mg 12/12h.", r: "Sem ajuste renal.", f: ["dbic", "anvisa"] }],
+   ["Bisoprolol 5 mg", [["5 mg", "VO", "1x/dia", "Faixa usual: 1,25–10 mg/dia (na IC, iniciar com 1,25 mg e titular)."]],
+    { h: "1,25–10 mg 1x/dia (IC: iniciar 1,25 mg e titular).", r: "ClCr < 20: máx. 10 mg/dia.", f: ["dbic", "anvisa"] }],
+   ["Atenolol 50 mg", [["50 mg", "VO", "1x/dia", "Faixa usual: 25–100 mg/dia."]],
+    { h: "25–100 mg 1x/dia.", r: "ClCr 15–35: máx. 50 mg/dia; < 15: máx. 25 mg/dia.", f: ["anvisa", "fda"] }]
+ ]},
+ { c: "Antiarrítmicos", sec: "med", it: [
+   ["Amiodarona 50 mg/mL (ampola 3 mL)", [["300 mg", "EV", "Dose única", "PCR em FV/TV sem pulso; 2ª dose de 150 mg."], ["150 mg", "EV", "Dose única", "Em 10 min (taquiarritmia estável), depois infusão contínua."]],
+    { a: "PCR (FV/TV sem pulso): 300 mg em bolus, depois 150 mg. Taquiarritmia estável: 150 mg em 10 min (repetível).", m: "EV: 1 mg/min por 6 h e 0,5 mg/min por 18 h (ver Infusões contínuas).", r: "Sem ajuste renal.", o: "QT, TSH/T4 e função hepática; reduzir a digoxina (~50%) e monitorar o RNI com varfarina.", f: ["acls", "fa2023", "anvisa"] }],
+   ["Amiodarona 200 mg (comprimido)", [["200 mg", "VO", "8/8h", "Impregnação."], ["200 mg", "VO", "1x/dia", "Manutenção."]],
+    { i: "400–600 mg/dia em doses divididas por 2–4 semanas (até cerca de 10 g no total).", m: "100–200 mg 1x/dia.", r: "Sem ajuste renal.", f: ["fa2023", "anvisa"] }],
+   ["Adenosina 3 mg/mL (ampola 2 mL)", [["6 mg", "EV", "Dose única", "Bolus rápido + 20 mL de SF em flush; se não reverter, 12 mg."], ["12 mg", "EV", "Dose única", "Pode repetir uma vez."]],
+    { h: "6 mg em bolus rápido com flush de 20 mL; se não reverter, 12 mg (repetível uma vez).", r: "Sem ajuste renal.", o: "Começar com 3 mg em acesso central, transplante cardíaco ou uso de dipiridamol. Evitar na asma grave.", f: ["acls", "tsv"] }],
+   ["Digoxina 0,25 mg (comprimido) / 0,5 mg/2 mL (ampola)", [["0,25 mg", "EV", "Dose única", "Impregnação: repetir até o máximo de 1,5 mg em 24 h."], ["0,125 mg", "VO", "1x/dia", "Manutenção."]],
+    { i: "0,25 mg EV, repetida até no máximo 1,5 mg em 24 h (controle de FC na FA).", m: "0,125–0,25 mg/dia VO (IC: nível sérico 0,5–0,9 ng/mL).", r: "DRC: reduzir a impregnação e a manutenção (0,0625–0,125 mg/dia ou em dias alternados), guiado pelo nível sérico; não é dialisável.", f: ["fa2023", "dbic", "rdh"] }],
+   ["Metoprolol (tartarato) 1 mg/mL (ampola 5 mL)", [["5 mg", "EV", "Dose única", "Em 2 min; repetir a cada 5 min até 15 mg."]],
+    { h: "2,5–5 mg EV em 2 min, repetível a cada 5 min até 15 mg; depois VO 25–100 mg 12/12h.", r: "Sem ajuste renal.", f: ["fa2023"] }],
+   ["Diltiazem", [["0,25 mg/kg", "EV", "Dose única", "Em 2 min; se necessário, 0,35 mg/kg após 15 min."], ["60 mg", "VO", "8/8h", ""]],
+    { a: "0,25 mg/kg EV em 2 min; se necessário, 0,35 mg/kg após 15 min.", m: "EV 5–15 mg/h; VO 30–60 mg 6/6h a 8/8h (ou liberação prolongada 120–360 mg/dia).", r: "Sem ajuste renal.", o: "Evitar na IC com fração de ejeção reduzida.", f: ["fa2023", "anvisa"] }],
+   ["Verapamil 2,5 mg/mL (ampola 2 mL)", [["5 a 10 mg", "EV", "Dose única", "Em 2 min; repetir 10 mg após 30 min se necessário."]],
+    { h: "0,075–0,15 mg/kg (5–10 mg) EV em 2 min; repetir 10 mg após 30 min. VO 80–120 mg 8/8h.", r: "Sem ajuste renal.", o: "Evitar na IC com fração de ejeção reduzida e na FA pré-excitada.", f: ["tsv", "fa2023"] }],
+   ["Propafenona 300 mg", [["600 mg", "VO", "Dose única", "'Pílula no bolso' (≥ 70 kg; 450 mg se < 70 kg)."], ["150 mg", "VO", "8/8h", "Manutenção."]],
+    { a: "'Pílula no bolso': 450 mg (< 70 kg) ou 600 mg (≥ 70 kg), com betabloqueador ou bloqueador de canal de cálcio antes.", m: "150–300 mg 8/8h.", o: "Contraindicada em cardiopatia estrutural ou isquêmica. As fontes usadas aqui não trazem tabela de ajuste renal.", f: ["fa2023", "anvisa"] }],
+   ["Sulfato de magnésio 50% (ampola 10 mL)", [["2 g", "EV", "Dose única", "Torsades de pointes: em 15 min (em PCR, em bolus diluído)."]],
+    { h: "1–2 g EV em 15 min (torsades de pointes).", r: "ClCr < 30: cautela (hipermagnesemia); dosar o magnésio.", f: ["acls", "anvisa"] }],
+   ["Lidocaína 2% sem vasoconstritor (20 mg/mL)", [["1 a 1,5 mg/kg", "EV", "Dose única", "FV/TV sem pulso; depois 0,5–0,75 mg/kg a cada 5–10 min (máx. 3 mg/kg)."]],
+    { a: "1–1,5 mg/kg EV; depois 0,5–0,75 mg/kg a cada 5–10 min (máx. 3 mg/kg).", m: "Infusão 1–4 mg/min (ver Infusões contínuas).", r: "Sem ajuste renal; reduzir na IC e na hepatopatia.", f: ["acls"] }]
  ]},
  { c: "Estatinas", sec: "med", it: [
-   ["Atorvastatina", [["40 mg", "VO", "1x/dia", "Alta intensidade (40–80 mg)."], ["80 mg", "VO", "1x/dia", "Alta intensidade."], ["20 mg", "VO", "1x/dia", "Moderada intensidade (10–20 mg)."]]],
-   ["Sinvastatina", [["40 mg", "VO", "1x/dia", "À noite. Moderada intensidade (20–40 mg)."], ["20 mg", "VO", "1x/dia", "À noite."]]],
-   ["Rosuvastatina", [["20 mg", "VO", "1x/dia", "Alta intensidade (20–40 mg)."], ["10 mg", "VO", "1x/dia", "Moderada intensidade (5–10 mg)."]]]
+   ["Atorvastatina", [["40 mg", "VO", "1x/dia", "Alta intensidade (40–80 mg)."], ["80 mg", "VO", "1x/dia", "Alta intensidade."], ["20 mg", "VO", "1x/dia", "Moderada intensidade (10–20 mg)."]],
+    { h: "Alta intensidade: 40–80 mg/dia; moderada: 10–20 mg/dia.", r: "Sem ajuste renal.", f: ["grundy", "anvisa"] }],
+   ["Sinvastatina", [["40 mg", "VO", "1x/dia", "À noite. Moderada intensidade (20–40 mg)."], ["20 mg", "VO", "1x/dia", "À noite."]],
+    { h: "20–40 mg à noite (moderada intensidade).", r: "ClCr < 30: iniciar com 5 mg; doses > 10 mg com cautela.", f: ["grundy", "anvisa"] }],
+   ["Rosuvastatina", [["20 mg", "VO", "1x/dia", "Alta intensidade (20–40 mg)."], ["10 mg", "VO", "1x/dia", "Moderada intensidade (5–10 mg)."]],
+    { h: "Alta intensidade: 20–40 mg/dia; moderada: 5–10 mg/dia.", r: "ClCr < 30: iniciar 5 mg; máx. 10 mg/dia.", f: ["grundy", "anvisa"] }]
  ]},
  { c: "Protetores gástricos", sec: "med", it: [
-   ["Omeprazol", [["20 mg", "VO", "1x/dia", "Em jejum."], ["40 mg", "VO", "1x/dia", "Em jejum."], ["40 mg", "EV", "1x/dia", ""]]],
-   ["Pantoprazol 40 mg", [["40 mg", "EV", "1x/dia", ""], ["40 mg", "VO", "1x/dia", "Em jejum."]]]
+   ["Omeprazol", [["20 mg", "VO", "1x/dia", "Em jejum."], ["40 mg", "VO", "1x/dia", "Em jejum."], ["40 mg", "EV", "1x/dia", ""]],
+    { h: "20–40 mg 1x/dia.", r: "Sem ajuste renal.", o: "HDA de alto risco após endoscopia: 80 mg EV + 8 mg/h por 72 h, ou 40 mg EV 12/12h.", f: ["anvisa", "acg_hda"] }],
+   ["Pantoprazol 40 mg", [["40 mg", "EV", "1x/dia", ""], ["40 mg", "VO", "1x/dia", "Em jejum."]],
+    { h: "40 mg 1x/dia.", r: "Sem ajuste renal.", o: "HDA de alto risco após endoscopia: 80 mg EV + 8 mg/h por 72 h, ou 40 mg EV 12/12h.", f: ["anvisa", "acg_hda"] }]
  ]},
  { c: "Laxativos", sec: "med", it: [
-   ["Lactulose 667 mg/mL", [["15 a 30 mL", "VO", "1x/dia", "Constipação."], ["20 a 30 mL", "VO", "8/8h", "Encefalopatia hepática: ajustar para 2 a 3 evacuações pastosas/dia."]]],
-   ["Bisacodil 5 mg", [["5 a 10 mg", "VO", "1x/dia", "À noite."]]]
+   ["Lactulose 667 mg/mL", [["15 a 30 mL", "VO", "1x/dia", "Constipação."], ["20 a 30 mL", "VO", "8/8h", "Encefalopatia hepática: ajustar para 2 a 3 evacuações pastosas/dia."]],
+    { h: "Constipação: 15–30 mL/dia. Encefalopatia hepática: 20–30 mL 8/8h a 12/12h, até 2–3 evacuações pastosas/dia.", r: "Sem ajuste renal.", f: ["vilstrup", "anvisa"] }],
+   ["Bisacodil 5 mg", [["5 a 10 mg", "VO", "1x/dia", "À noite."]],
+    { h: "5–10 mg à noite.", r: "Sem ajuste renal.", f: ["anvisa"] }]
  ]},
  { c: "Diuréticos", sec: "med", it: [
-   ["Furosemida 10 mg/mL (ampola 2 mL)", [["20 a 40 mg", "EV", "12/12h", "Ajustar conforme resposta diurética."]]],
-   ["Furosemida 40 mg", [["40 mg", "VO", "1x/dia", ""]]],
-   ["Espironolactona 25 mg", [["25 mg", "VO", "1x/dia", "Monitorar potássio e função renal."]]]
+   ["Furosemida 10 mg/mL (ampola 2 mL)", [["20 a 40 mg", "EV", "12/12h", "Ajustar conforme resposta diurética."]],
+    { h: "Sem uso prévio: 20–40 mg EV. Em uso crônico: 1 a 2,5 vezes a dose oral diária, em bolus 2–3x/dia ou em infusão contínua (mesma dose total).", r: "DRC: costuma exigir doses maiores para o mesmo efeito (não reduzir).", o: "Resposta insuficiente: sódio urinário < 50–70 mEq/L em 2 h ou diurese < 100–150 mL/h nas primeiras 6 h.", f: ["esc_hf", "dose", "anvisa"] }],
+   ["Furosemida 40 mg", [["40 mg", "VO", "1x/dia", ""]],
+    { h: "20–80 mg/dia em 1–2 tomadas, titulando pela congestão.", r: "DRC: doses maiores podem ser necessárias.", f: ["dbic", "anvisa"] }],
+   ["Hidroclorotiazida 25 mg", [["25 mg", "VO", "1x/dia", "Faixa usual: 12,5–25 mg/dia."]],
+    { h: "12,5–25 mg 1x/dia (até 50 mg).", r: "Pouco eficaz isolada com ClCr < 30 (útil associada a diurético de alça).", f: ["dbha", "anvisa"] }],
+   ["Clortalidona 25 mg", [["12,5 a 25 mg", "VO", "1x/dia", ""]],
+    { h: "12,5–25 mg 1x/dia.", r: "Reduziu a PA mesmo na DRC estágio 4 (CLICK), com mais hipocalemia e aumento da creatinina.", f: ["dbha", "click"] }],
+   ["Espironolactona 25 mg", [["25 mg", "VO", "1x/dia", "Monitorar potássio e função renal."], ["100 mg", "VO", "1x/dia", "Ascite: com furosemida 40 mg/dia."]],
+    { h: "IC: 25 mg/dia (até 50 mg). Ascite: 100 mg/dia com furosemida 40 mg/dia, aumentando juntas a cada 3–5 dias até 400 mg e 160 mg.", r: "IC: evitar se ClCr < 30 ou potássio > 5,0 mEq/L; dosar potássio e creatinina em 1 semana.", f: ["dbic", "esc_hf", "aasld_asc"] }],
+   ["Acetazolamida 250 mg (comprimido) / 500 mg (frasco)", [["500 mg", "EV", "1x/dia", "IC descompensada: 3 dias, com diurético de alça."], ["250 mg", "VO", "12/12h", ""]],
+    { h: "250–500 mg 1–2x/dia; IC descompensada (ADVOR): 500 mg EV 1x/dia por 3 dias, com o diurético de alça.", r: "Evitar se ClCr < 10; reduzir a frequência na DRC moderada (conferir a bula).", o: "Acidose metabólica, hipocalemia.", f: ["advor", "anvisa"] }],
+   ["Manitol 20%", [["0,25 a 1 g/kg", "EV", "Dose única", "Hipertensão intracraniana: em 15–30 min."]],
+    { h: "0,25–1 g/kg EV em 15–30 min, repetível conforme a osmolalidade.", r: "Contraindicado na anúria; monitorar osmolalidade, gap osmolar e creatinina.", f: ["btf", "anvisa"] }]
+ ]},
+ { c: "Antipsicóticos", sec: "med", it: [
+   ["Haloperidol 5 mg/mL (ampola 1 mL)", [["2,5 a 5 mg", "IM", "Dose única", "Agitação; repetir após 30–60 min se necessário."], ["0,5 a 1 mg", "EV", "8/8h" + SN_, "Delirium em idoso (EV fora da bula; monitorar QTc)."]],
+    { h: "Agitação: 2,5–5 mg IM, repetível após 30–60 min. Idoso/delirium: 0,5–1 mg. Máx. usual 20 mg/dia.", r: "Sem ajuste renal (iniciar com doses baixas na DRC grave).", o: "ECG: evitar se QTc > 500 ms; sintomas extrapiramidais. O PADIS 2018 não recomenda uso rotineiro para tratar delirium.", f: ["maudsley", "padis", "anvisa"] }],
+   ["Haloperidol 2 mg/mL (gotas; 1 gota = 0,1 mg)", [["0,5 a 2 mg", "VO", "12/12h", ""]],
+    { h: "0,5–5 mg 2–3x/dia (idoso: começar com 0,25–0,5 mg).", r: "Sem ajuste renal.", f: ["maudsley", "anvisa"] }],
+   ["Quetiapina 25 mg", [["25 mg", "VO", "12/12h", "Delirium/agitação: iniciar baixo e titular."], ["25 a 50 mg", "VO", "1x/dia", "À noite."]],
+    { h: "Delirium em UTI: 50 mg 12/12h, titulando até 200 mg 12/12h (idoso: iniciar 12,5–25 mg). Esquizofrenia: 300–750 mg/dia.", r: "Sem ajuste renal.", o: "Hepatopatia: iniciar 25 mg/dia. Sedação e hipotensão ortostática.", f: ["devlin2010", "maudsley", "anvisa"] }],
+   ["Risperidona 1 mg", [["0,5 mg", "VO", "12/12h", ""]],
+    { h: "Idoso/delirium: 0,25–1 mg 1–2x/dia. Esquizofrenia: 2–6 mg/dia.", r: "ClCr < 30: iniciar 0,5 mg 12/12h e aumentar 0,5 mg por vez.", f: ["maudsley", "fda", "anvisa"] }],
+   ["Olanzapina 10 mg", [["5 a 10 mg", "VO", "1x/dia", ""], ["10 mg", "IM", "Dose única", "Agitação aguda (idoso: 2,5–5 mg)."]],
+    { h: "VO 5–20 mg/dia. IM (agitação): 10 mg (idoso 2,5–5 mg), até 3 doses com 2–4 h de intervalo (máx. 30 mg/dia IM).", r: "Sem ajuste renal.", o: "Não associar olanzapina IM a benzodiazepínico parenteral (hipotensão, depressão respiratória).", f: ["maudsley", "fda", "anvisa"] }]
+ ]},
+ { c: "Anticonvulsivantes", sec: "med", it: [
+   ["Diazepam 5 mg/mL (ampola 2 mL)", [["10 mg", "EV", "Dose única", "Crise ≥ 5 min: 0,15–0,2 mg/kg (máx. 10 mg); repetir 1 vez após 5 min."]],
+    { h: "Estado de mal: 0,15–0,2 mg/kg EV (máx. 10 mg por dose), repetível 1 vez após 5 min.", r: "Sem ajuste renal.", f: ["aes"] }],
+   ["Midazolam 5 mg/mL – crise convulsiva (IM)", [["10 mg", "IM", "Dose única", "Estado de mal sem acesso venoso (> 40 kg)."]],
+    { h: "Estado de mal sem acesso venoso: 10 mg IM (> 40 kg), dose única.", r: "Sem ajuste para dose única.", f: ["aes"] }],
+   ["Fenitoína 50 mg/mL (ampola 5 mL)", [["20 mg/kg", "EV", "Dose única", "Ataque: diluir em SF 0,9% (não em SG); máx. 50 mg/min, com monitor."], ["100 mg", "EV", "8/8h", "Manutenção; ajustar pelo nível sérico."]],
+    { a: "20 mg/kg EV (máx. 50 mg/min; 25 mg/min em idoso ou cardiopata); se a crise persistir, mais 5–10 mg/kg.", m: "4–7 mg/kg/dia (≈ 100 mg 8/8h), pelo nível sérico (total 10–20 mcg/mL, corrigido pela albumina, ou fração livre).", r: "Sem ajuste de dose; na DRC e na hipoalbuminemia a fração livre sobe — usar o nível corrigido ou livre.", o: "Hipotensão e arritmia na infusão; flebite.", f: ["aes", "ncs", "anvisa"] }],
+   ["Fenobarbital 100 mg/mL (ampola 2 mL)", [["15 a 20 mg/kg", "EV", "Dose única", "Ataque a 50–100 mg/min."], ["100 mg", "VO", "12/12h", "Manutenção."]],
+    { a: "15–20 mg/kg EV a 50–100 mg/min.", m: "1–3 mg/kg/dia em 1–2 tomadas, pelo nível sérico.", r: "ClCr < 10: reduzir a dose ou aumentar o intervalo; dosar o nível.", o: "Depressão respiratória e hipotensão, sobretudo após benzodiazepínico.", f: ["aes", "ncs", "rdh"] }],
+   ["Valproato de sódio (ácido valproico) 250 mg", [["250 a 500 mg", "VO", "8/8h", ""], ["40 mg/kg (máx. 3 g)", "EV", "Dose única", "Estado de mal (se houver a apresentação EV)."]],
+    { a: "Estado de mal: 40 mg/kg EV (máx. 3.000 mg) em 10 min.", m: "10–15 mg/kg/dia VO, aumentando até 60 mg/kg/dia, em 2–3 tomadas.", r: "Sem ajuste renal (fração livre aumenta na DRC e na hipoalbuminemia).", o: "Evitar na hepatopatia, doença mitocondrial e gestação; dosar amônia se sonolência.", f: ["esett", "ncs", "anvisa"] }],
+   ["Levetiracetam 500 mg (comprimido) / 100 mg/mL (frasco)", [["60 mg/kg (máx. 4.500 mg)", "EV", "Dose única", "Ataque no estado de mal, em 10–15 min."], ["500 mg", "EV", "12/12h", ""], ["500 mg", "VO", "12/12h", ""]],
+    { a: "Estado de mal: 60 mg/kg EV (máx. 4.500 mg) em 10–15 min.", m: "500–1.500 mg 12/12h.", r: "ClCr 50–79: 500–1.000 mg 12/12h; 30–49: 250–750 mg 12/12h; < 30: 250–500 mg 12/12h; HD: 500–1.000 mg 1x/dia + 250–500 mg após cada sessão.", f: ["esett", "fda", "anvisa"] }],
+   ["Lacosamida 50 mg (comprimido) / 10 mg/mL (frasco)", [["200 a 400 mg", "EV", "Dose única", "Ataque no estado de mal (fora da bula)."], ["100 mg", "VO", "12/12h", ""]],
+    { a: "Estado de mal: 200–400 mg EV (fora da bula).", m: "100–200 mg 12/12h (bula: iniciar 50–100 mg 12/12h).", r: "ClCr ≤ 30: máx. 300 mg/dia; HD: suplementar até 50% da dose diária após a sessão.", o: "Prolonga o PR: ECG antes.", f: ["ncs", "fda", "anvisa"] }],
+   ["Carbamazepina 200 mg", [["200 mg", "VO", "12/12h", "Iniciar e titular."]],
+    { h: "Iniciar 200 mg 12/12h; manutenção 800–1.200 mg/dia em 2–3 tomadas (máx. 1.600 mg).", r: "Sem ajuste de dose estabelecido; usar com cautela.", o: "Indutor enzimático (interações), hiponatremia, reações cutâneas graves.", f: ["anvisa"] }]
+ ]},
+ { c: "Corticoides", sec: "med", it: [
+   ["Hidrocortisona 100 mg", [["50 mg", "EV", "6/6h", "Choque séptico em uso de vasopressor."], ["100 mg", "EV", "Dose única", "Crise adrenal: depois 200 mg/24 h."]],
+    { h: "Choque séptico: 200 mg/dia (50 mg 6/6h ou infusão contínua).", a: "Crise adrenal: 100 mg EV em bolus, depois 200 mg/24 h.", r: "Sem ajuste renal.", f: ["ssc", "bornstein"] }],
+   ["Dexametasona 4 mg/mL", [["6 mg", "EV", "1x/dia", "COVID-19 com oxigênio: até 10 dias."], ["10 mg", "EV", "6/6h", "Meningite bacteriana: 4 dias, antes ou junto da 1ª dose do antibiótico."]],
+    { h: "COVID-19 com O2: 6 mg/dia por até 10 dias. Meningite bacteriana: 10 mg 6/6h por 4 dias.", r: "Sem ajuste renal.", f: ["recovery", "degans"] }],
+   ["Metilprednisolona 500 mg", [["500 a 1.000 mg", "EV", "1x/dia", "Pulsoterapia: 3 dias."], ["40 a 60 mg", "EV", "1x/dia", ""]],
+    { h: "Pulsoterapia: 500–1.000 mg/dia por 3 dias. Equivalência: 4 mg = 5 mg de prednisona.", r: "Sem ajuste renal.", f: ["anvisa"] }],
+   ["Prednisona 20 mg", [["40 mg", "VO", "1x/dia", "Exacerbação de DPOC: 5 dias."]],
+    { h: "0,5–1 mg/kg/dia conforme a doença; exacerbação de DPOC: 40 mg/dia por 5 dias.", r: "Sem ajuste renal.", f: ["gold", "anvisa"] }]
  ]},
  { c: "Antiagregantes", sec: "med", it: [
-   ["Ácido acetilsalicílico 100 mg", [["100 mg", "VO", "1x/dia", "Após o almoço."]]],
-   ["Clopidogrel 75 mg", [["75 mg", "VO", "1x/dia", ""]]]
+   ["Ácido acetilsalicílico 100 mg", [["100 mg", "VO", "1x/dia", "Após o almoço."], ["300 mg", "VO", "Dose única", "Ataque na SCA (mastigar)."]],
+    { a: "SCA: 150–300 mg VO (mastigado).", m: "75–100 mg 1x/dia.", r: "Sem ajuste renal.", f: ["esc_sca", "anvisa"] }],
+   ["Clopidogrel 75 mg", [["75 mg", "VO", "1x/dia", ""], ["300 a 600 mg", "VO", "Dose única", "Ataque (600 mg se angioplastia)."]],
+    { a: "300–600 mg (600 mg se angioplastia).", m: "75 mg 1x/dia.", r: "Sem ajuste renal.", f: ["esc_sca", "anvisa"] }]
  ]}
 ];
-const RX_CAT_REFS = [
- "Agência Nacional de Vigilância Sanitária (Anvisa). Bulário Eletrônico: bulas para o profissional de saúde dos medicamentos listados. Disponível em: consultas.anvisa.gov.br.",
- "Gilbert DN, Chambers HF, Saag MS, et al. <i>The Sanford Guide to Antimicrobial Therapy 2024</i>. 54ª ed. Antimicrobial Therapy; 2024. (Antimicrobianos)",
- "Rybak MJ, Le J, Lodise TP, et al. Therapeutic monitoring of vancomycin for serious methicillin-resistant <i>Staphylococcus aureus</i> infections: a revised consensus guideline and review by ASHP, IDSA, PIDS and SIDP. <i>Am J Health Syst Pharm</i>. 2020;77(11):835-64. (Vancomicina)",
- "Kahn SR, Lim W, Dunn AS, et al. Prevention of VTE in nonsurgical patients: Antithrombotic Therapy and Prevention of Thrombosis, 9th ed: ACCP Evidence-Based Clinical Practice Guidelines. <i>Chest</i>. 2012;141(2 Suppl):e195S-e226S. (Profilaxia de TEV)",
- "Raschke RA, Reilly BM, Guidry JR, Fontana JR, Srinivas S. The weight-based heparin dosing nomogram compared with a \"standard care\" nomogram. <i>Ann Intern Med</i>. 1993;119(9):874-81. (HNF em dose plena)",
- "Umpierrez GE, Smiley D, Zisman A, et al. Randomized study of basal-bolus insulin therapy in the inpatient management of patients with type 2 diabetes (RABBIT 2 trial). <i>Diabetes Care</i>. 2007;30(9):2181-6. (Esquema de correção e basal-bolus)",
- "American Diabetes Association Professional Practice Committee. 16. Diabetes Care in the Hospital: Standards of Care in Diabetes—2025. <i>Diabetes Care</i>. 2025;48(Suppl 1). (Hipoglicemia e insulinoterapia hospitalar)",
- "World Health Organization. <i>WHO guidelines for the pharmacological and radiotherapeutic management of cancer pain in adults and adolescents</i>. Geneva: WHO; 2018. (Opioides)",
- "Barroso WKS, Rodrigues CIS, Bortolotto LA, et al. Diretrizes Brasileiras de Hipertensão Arterial – 2020. <i>Arq Bras Cardiol</i>. 2021;116(3):516-658. (Anti-hipertensivos e betabloqueadores)",
- "Rohde LEP, Montera MW, Bocchi EA, et al. Diretriz Brasileira de Insuficiência Cardíaca Crônica e Aguda. <i>Arq Bras Cardiol</i>. 2018;111(3):436-539. (Betabloqueadores, diuréticos e espironolactona)",
- "Grundy SM, Stone NJ, Bailey AL, et al. 2018 AHA/ACC/AACVPR/AAPA/ABC/ACPM/ADA/AGS/APhA/ASPC/NLA/PCNA Guideline on the Management of Blood Cholesterol. <i>Circulation</i>. 2019;139(25):e1082-e1143. (Intensidade das estatinas)",
- "Vilstrup H, Amodio P, Bajaj J, et al. Hepatic encephalopathy in chronic liver disease: 2014 Practice Guideline by AASLD and EASL. <i>Hepatology</i>. 2014;60(2):715-35. (Lactulose na encefalopatia hepática)"
-];
+const RX_CAT_REFS = Object.values(RX_REFS).map(x => x[1]);
+// doses de referência por nome do medicamento (também para os itens já prescritos, pelo nome de origem)
+const RX_DOSES = new Map(RX_CAT.flatMap(c => c.it.filter(x => x[2]).map(x => [x[0], x[2]])));
+const RX_DOSE_ROT = [["h", "Dose habitual"], ["a", "Ataque"], ["i", "Impregnação"], ["m", "Manutenção"], ["r", "Função renal"], ["o", "Observações"]];
+function rxDoseBox(dz, aberto){
+  if (!dz) return null;
+  return el("details", { class: "rx-dose", open: aberto ? true : null },
+    el("summary", { text: "Doses de referência" }),
+    el("dl", {}, ...RX_DOSE_ROT.filter(([k]) => dz[k]).flatMap(([k, l]) => [el("dt", { text: l }), el("dd", { text: dz[k] })])),
+    el("p", { class: "rx-dose-f", text: "Fontes: " + (dz.f || []).map(k => RX_REFS[k] ? RX_REFS[k][0] : k).join("; ") + ". Adulto; ClCr por Cockcroft-Gault. Conferir com a bula e o protocolo da instituição." }));
+}
 const normTxt = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 let pickSec = "med", pickCat = "", pickQ = "";
 
@@ -4659,7 +4942,7 @@ function renderRxPick(){
   const out = [];
   cats.filter(c => !pickCat || c.c === pickCat).forEach((c, ci) => {
     const rows = [];
-    c.it.forEach(([desc, vars], ii) => {
+    c.it.forEach(([desc, vars, dz], ii) => {
       if (qt.length && !hit(desc + " " + c.c)) return;
       vars.forEach(([dose, via, freq, obs], vi) => {
         const pos = [dose, via, freq].filter(Boolean).join(" · ");
@@ -4668,6 +4951,7 @@ function renderRxPick(){
           pos ? el("span", { class: "rxp-p", text: pos }) : null,
           obs ? el("span", { class: "rxp-o", text: obs }) : null));
       });
+      if (dz) rows.push(rxDoseBox(dz));   // doses de referência do medicamento, logo abaixo das posologias
     });
     if (rows.length) out.push(el("div", { class: "rxp-cat" }, cats.length > 1 ? el("h4", { text: c.c }) : null, ...rows));
   });
@@ -4680,7 +4964,7 @@ function onRxPick(e){
   const p = cur(); if (!p) return;
   const [ci, ii, vi] = b.dataset.pick.split(".").map(Number);
   const c = RX_CAT[ci], [desc, vars] = c.it[ii], [dose, via, freq, obs] = vars[vi];
-  presc(p).items.push({ id: uid(), sec: c.sec, st: "nova", desc, dose, via, freq, ini: "", hor: "", obs });
+  presc(p).items.push({ id: uid(), sec: c.sec, st: "nova", desc, cat: desc, dose, via, freq, ini: "", hor: "", obs });
   changed(); renderRx();
   b.classList.add("added"); setTimeout(() => b.classList.remove("added"), 900);
   toast("Adicionado: " + desc);
@@ -4725,7 +5009,8 @@ function rxItemEl(it){
       inp("dose", "Dose"), via,
       inp("freq", "Frequência", { list: "rxFreqList" }), ini,
       inp("hor", "Horários"),
-      inp("obs", "Observação / justificativa", { autocapitalize: "sentences" })));
+      inp("obs", "Observação / justificativa", { autocapitalize: "sentences" })),
+    rxDoseBox(RX_DOSES.get(it.cat) || RX_DOSES.get(String(it.desc || "").trim())));
   return row;
 }
 function renderRx(){
@@ -4897,7 +5182,7 @@ function cleanPresc(x){
   const out = { data: S(x.data), peso: S(x.peso), alergias: S(x.alergias), autor: S(x.autor), preceptor: S(x.preceptor), obs: S(x.obs), items: [] };
   if (Array.isArray(x.items)) out.items = x.items.slice(0, 300).filter(i => i && typeof i === "object").map(i => ({
     id: S(i.id) || uid(), sec: RX_SECS.some(([k]) => k === i.sec) ? i.sec : "med", st: RX_ST.some(([k]) => k === i.st) ? i.st : "manter",
-    desc: S(i.desc), dose: S(i.dose), via: S(i.via), freq: S(i.freq), ini: S(i.ini), hor: S(i.hor), obs: S(i.obs), horAuto: !!i.horAuto }));
+    desc: S(i.desc), ...(i.cat ? { cat: S(i.cat) } : {}), dose: S(i.dose), via: S(i.via), freq: S(i.freq), ini: S(i.ini), hor: S(i.hor), obs: S(i.obs), horAuto: !!i.horAuto }));
   return out;
 }
 /* chamada quando a sincronização traz mudanças de outro aparelho */
@@ -4911,7 +5196,7 @@ function onRemoteChange(changedCurrent){
   if (!cur() || !id){ setView("list"); toast("Este paciente foi alterado em outro aparelho"); return; }
   const p = cur();
   if (p.tpl !== store.mode){ openPatient(id, view); return; }
-  fillForm(); if (view === "rx") renderRx(); if (view === "ps") renderPs(); if (view === "alta") renderSa();
+  fillForm(); if (view === "rx") renderRx(); if (view === "ps") renderPs(); if (view === "alta") renderSa(); if (view === "interc") renderIc();
   $("#ptName").textContent = ptLabel(p);
 }
 /* estado dos itens do menu que dependem do modelo */
@@ -5118,14 +5403,10 @@ function mvParse(txt, p){
     const txt = t.replace(/^[-•»]\s*/, "");
     if (ehSub && conds.length) conds[conds.length - 1].subs.push(txt); else conds.push({ t: txt, subs: [] });
   });
-  if (conds.length){
-    if (fk.cdl) rows.push({ id: "cdl", rotulo: "Condutas", resumo: conds.map(x => "- " + x.t + x.subs.map(y => "\n   - " + y).join("")).join("\n"),
-      vazio: () => !keysOf(fk.cdl).some(k => !/_n$/.test(k) && String(d[k] || "").trim()),
-      aplicar(){ keysOf(fk.cdl).forEach(k => delete d[k]); conds.slice(0, fk.cdl.n).forEach((x, n) => { const i = n + 1; d[`cdl_${i}`] = x.t; x.subs.slice(0, fk.cdl.ns).forEach((y, j) => d[`cdl_${i}_${j + 1}`] = y); if (x.subs.length) d[`cdl_${i}_n`] = String(Math.min(fk.cdl.ns, x.subs.length)); }); d.cdl_n = String(Math.min(fk.cdl.n, conds.length)); } });
-    else if (fk.cond) rows.push({ id: "cond", rotulo: "Condutas", resumo: conds.map(x => "- " + x.t + (x.subs.length ? " (" + x.subs.join("; ") + ")" : "")).join("\n"),
-      vazio: () => !Array.from({ length: fk.cond.n }, (_, i) => String(d[`cond_${i + 1}`] || "").trim()).some(Boolean),
-      aplicar(){ for (let i = 1; i <= fk.cond.n; i++) delete d[`cond_${i}`]; conds.slice(0, fk.cond.n).forEach((x, n) => d[`cond_${n + 1}`] = x.t + (x.subs.length ? " (" + x.subs.join("; ") + ")" : "")); } });
-  }
+  const ck = fk.cdl ? "cdl" : fk.cond && fk.cond.t === "outline" ? "cond" : "", fo = fk[ck];
+  if (conds.length && fo) rows.push({ id: ck, rotulo: "Condutas", resumo: conds.map(x => "- " + x.t + x.subs.map(y => "\n   - " + y).join("")).join("\n"),
+    vazio: () => !keysOf(fo).some(k => !/_n$/.test(k) && String(d[k] || "").trim()),
+    aplicar(){ keysOf(fo).forEach(k => delete d[k]); conds.slice(0, fo.n).forEach((x, n) => { const i = n + 1; d[`${ck}_${i}`] = x.t; x.subs.slice(0, fo.ns).forEach((y, j) => d[`${ck}_${i}_${j + 1}`] = y); if (x.subs.length) d[`${ck}_${i}_n`] = String(Math.min(fo.ns, x.subs.length)); }); d[ck + "_n"] = String(Math.min(fo.n, conds.length)); } });
   // campos simples viram linhas da lista; os do mesmo sistema ficam juntos numa linha só
   const GRUPOS = [["Identificação", /^(nome|idade|sexo|leito|peso|altura|adm_hosp|adm_cti|dih)$/], ["Sinais vitais", /^(pas|pad|fc|fr|fr_pac|spo2|tmax|tax|hgt|o2|dor_evn)$/],
     ["Alergias", /^alergias/], ["Neurológico", /^(neuro_escala|gcs_[ovm]|rass|pupilas|cam)$/], ["Respiratório", /^(vent_modo|cn_l|tot|tot_data|tqt|tqt_data|ausculta)$/],
@@ -6748,6 +7029,63 @@ $("#btnSaText").addEventListener("click", () => {
   $("#mailTo").value = $("#mailTo").value || ls.get(MAIL_KEY) || "";
   $("#dlgTitle").textContent = "Sumário de alta"; dlg.showModal();
 });
+
+/* =====================================================================
+   INTERCONSULTAS (pedido do autor, 01/12/2026; só na enfermaria)
+   Uma aba por paciente para colar as respostas das interconsultas solicitadas: especialidade, data e a resposta
+   como foi colada. Chaves itc_n, itc_i_esp, itc_i_dt, itc_i_txt (não entram no texto da evolução).
+   ===================================================================== */
+const IC_MAX = 30, IC_COLS = ["esp", "dt", "txt"];
+const icN = d => { let u = 0; for (let i = 1; i <= IC_MAX; i++) if (IC_COLS.some(c => String(d[`itc_${i}_${c}`] || "").trim())) u = i; return Math.min(IC_MAX, Math.max(u, Number(d.itc_n) || 0)); };
+const icTexto = (d, i) => [[d[`itc_${i}_esp`], d[`itc_${i}_dt`] ? brDate(d[`itc_${i}_dt`]) : ""].filter(Boolean).join(" – "), String(d[`itc_${i}_txt`] || "").trim()].filter(Boolean).join("\n");
+function renderIc(){
+  const p = cur(), box = $("#interc"); if (!p || p.tpl !== "enf"){ box.replaceChildren(); return; }
+  const d = p.data, n = icN(d);
+  const cards = Array.from({ length: n }, (_, x) => { const i = x + 1;
+    return el("section", { class: "sec ic-card" },
+      el("div", { class: "sec-h" }, el("span", { class: "letter l2", text: String(i) }), el("h2", { text: String(d[`itc_${i}_esp`] || "").trim() || "Interconsulta " + i }),
+        el("div", { class: "ic-acts" },
+          el("button", { class: "btn", type: "button", "data-ic-copy": String(i), text: "Copiar" }),
+          el("button", { class: "btn icon", type: "button", "data-ic-del": String(i), title: "Apagar interconsulta", "aria-label": `Apagar interconsulta ${i}`, text: "×" }))),
+      el("div", { class: "sec-body" }, el("div", { class: "row" },
+        el("div", { class: "fld w-l" }, el("label", { for: `f_itc_${i}_esp`, text: "Especialidade" }), el("div", { class: "inp" }, el("input", { id: `f_itc_${i}_esp`, "data-ic": `itc_${i}_esp`, type: "text", autocapitalize: "sentences", placeholder: "Ex.: Nefrologia" }))),
+        el("div", { class: "fld w-m" }, el("label", { for: `f_itc_${i}_dt`, text: "Data da resposta" }), el("div", { class: "inp" }, el("input", { id: `f_itc_${i}_dt`, "data-ic": `itc_${i}_dt`, type: "date" }))),
+        el("div", { class: "fld w-full" }, el("label", { for: `f_itc_${i}_txt`, text: "Resposta (cole aqui)" }), el("div", { class: "inp" }, el("textarea", { id: `f_itc_${i}_txt`, "data-ic": `itc_${i}_txt`, rows: "6" }))))));
+  });
+  box.replaceChildren(
+    el("p", { class: "sub ic-top", text: "Cole aqui as respostas das interconsultas solicitadas. Ficam guardadas na ficha do paciente (e na conta, cifradas) e não entram no texto da evolução." }),
+    ...(n ? cards : [el("p", { class: "hint", text: "Nenhuma interconsulta ainda. Use “+ Adicionar interconsulta”." })]));
+  box.querySelectorAll("[data-ic]").forEach(x => { x.value = d[x.dataset.ic] || ""; });
+  requestAnimationFrame(() => box.querySelectorAll("textarea[data-ic]").forEach(saFit));
+}
+$("#interc").addEventListener("input", e => {
+  const x = e.target.closest("[data-ic]"), p = cur(); if (!x || !p) return;
+  if (x.value === "") delete p.data[x.dataset.ic]; else p.data[x.dataset.ic] = x.value;
+  if (x.tagName === "TEXTAREA") saFit(x);
+  if (/_esp$/.test(x.dataset.ic)) x.closest(".ic-card").querySelector("h2").textContent = x.value.trim() || "Interconsulta " + x.dataset.ic.split("_")[1];
+  changed();
+});
+$("#interc").addEventListener("click", e => {
+  const p = cur(); if (!p) return;
+  const c = e.target.closest("[data-ic-copy]"), r = e.target.closest("[data-ic-del]");
+  if (c){ const t = icTexto(p.data, c.dataset.icCopy); copyText(t).then(ok => toast(ok && t ? "Interconsulta copiada" : t ? "Não foi possível copiar" : "Interconsulta vazia")); return; }
+  if (r){
+    const d = p.data, at = Number(r.dataset.icDel), n = icN(d);
+    if (IC_COLS.some(x => String(d[`itc_${at}_${x}`] || "").trim()) && !confirm("Apagar esta interconsulta?")) return;
+    for (let y = at; y <= IC_MAX; y++) IC_COLS.forEach(x => { const nx = d[`itc_${y + 1}_${x}`]; if (y < IC_MAX && nx != null) d[`itc_${y}_${x}`] = nx; else delete d[`itc_${y}_${x}`]; });
+    d.itc_n = String(Math.max(0, n - 1));
+    changed(); renderIc();
+  }
+});
+$("#btnIcAdd").addEventListener("click", () => {
+  const p = cur(); if (!p || p.tpl !== "enf") return;
+  const n = icN(p.data); if (n >= IC_MAX){ toast("Máximo de " + IC_MAX + " interconsultas"); return; }
+  p.data.itc_n = String(n + 1); p.data[`itc_${n + 1}_dt`] = todayISO();
+  changed(); renderIc();
+  const f = document.getElementById(`f_itc_${n + 1}_esp`); if (f){ f.focus(); f.scrollIntoView({ block: "center" }); }
+});
+$("#btnIcPrint").addEventListener("click", () => { saveNow(); doPrint(); });
+addEventListener("beforeprint", () => { if (view === "interc") $("#interc").querySelectorAll("textarea[data-ic]").forEach(saFit); });
 
 /* ---------- aviso de versão nova (27/11/2026) ----------
    A página fica aberta por muito tempo (aba do PC, app do Android) e só troca de versão quando é recarregada.
