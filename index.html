@@ -293,8 +293,16 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 .ex-nav .btn{flex:0 1 auto}
 #exP4 > .ex-nav{margin:0 0 14px}
 .ex-verbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px 12px;margin:0 0 12px}
-.ex-verbar .fld{flex:1 1 13rem;margin:0}
+.ex-verbar .fld{flex:0 1 17rem;margin:0}
 .ex-verbar > .btn{min-height:50px}
+@media (max-width:600px){
+  .ex-verbar{gap:8px}
+  .ex-verbar .fld{flex:1 1 100%}
+  .ex-verbar > .btn,.ex-verx summary{min-height:42px;padding:0 10px;font-size:.82rem}
+  .ex-verbar > .btn,.ex-verx:not([open]){flex:1 1 0}
+  .ex-verx summary{width:100%;justify-content:center}
+  .ex-ver-cab .sub{font-size:.8rem}
+}
 .ex-verx{flex:0 1 auto;position:relative}
 .ex-verx summary{list-style:none;min-height:50px;display:inline-flex;align-items:center}
 .ex-verx summary::-webkit-details-marker{display:none}
@@ -310,10 +318,18 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 .ex-mais summary{cursor:pointer;font-weight:700;color:var(--muted)}
 /* tabela única com rolagem para os lados; a coluna do exame fica fixa */
 .ex-tabw{margin:0 0 8px}
-.ex-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius);background:var(--card)}
+/* tabela com altura máxima e rolagem própria (pedido do autor, 03/12/2026: a barra lateral ficava lá embaixo, depois de
+   todos os exames): as duas barras ficam sempre à vista, com as datas (topo) e o exame (esquerda) fixos */
+.ex-scroll{overflow:auto;max-height:max(320px,calc(100vh - 130px));border:1px solid var(--line);border-radius:var(--radius);background:var(--card);overscroll-behavior:contain}
 .ex-tab1{width:auto;min-width:100%}
 .ex-tab1 td{min-width:3.6em}
 .ex-tab1 .ex-c0{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:inset -1px 0 0 var(--line)}
+.ex-tab1 thead th{position:sticky;top:0;z-index:2;background:var(--card);box-shadow:inset 0 -1px 0 var(--line)}
+.ex-tab1 thead th.ex-c0{left:0;z-index:3}
+.ex-tab.ex-tab1 th.ex-c0{white-space:nowrap;max-width:none;min-width:0;overflow-wrap:normal}
+.ex-tab1 .ex-sig{display:inline-block;max-width:11em;white-space:normal;text-align:left;vertical-align:middle;overflow-wrap:break-word}
+.ex-tab1 .v{white-space:nowrap}
+.ex-tab.ex-tab1 th,.ex-tab.ex-tab1 td{padding:4px 7px}
 .ex-tab1 tbody tr:nth-child(even) .ex-c0{background:color-mix(in srgb,var(--band) 40%,var(--card))}
 .ex-tab1 tr.g-ini:not(:first-child) > *{border-top:2px solid color-mix(in srgb,var(--accent) 45%,var(--line))}
 .ex-sig{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;text-decoration:underline dotted color-mix(in srgb,var(--accent) 60%,transparent);text-underline-offset:3px}
@@ -328,7 +344,6 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 .ex-grafv{margin:6px 0 0;padding-left:18px;font-size:.85rem;columns:2 160px}
 .ex-grafv li.alt{color:var(--accent);font-weight:700}
 .ex-tab1 th.ex-c0 .u{white-space:nowrap}
-.ex-tab1 .ex-c0{overflow-wrap:break-word}
 .ex-nota{margin:0 2px 6px;font-size:.8rem}
 .ex-cults{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .ex-cult{border:1px solid var(--line);border-radius:var(--radius);background:var(--card);overflow:hidden;break-inside:avoid}
@@ -464,7 +479,8 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
   /* a impressão leva sempre a folha da etapa 4 (A4 deitada, tabela única) */
   body[data-view="ex"] #exP1,body[data-view="ex"] #exP2,body[data-view="ex"] #exP3{display:none!important}
   body[data-view="ex"] #exP4{display:block!important}
-  body[data-view="ex"] .ex-scroll{overflow:visible;border:1px solid #cfcfcf;border-radius:2mm}
+  body[data-view="ex"] .ex-scroll{overflow:visible;max-height:none!important;border:1px solid #cfcfcf;border-radius:2mm}
+  body[data-view="ex"] .ex-tab1 thead th{position:static;box-shadow:none}
   body[data-view="ex"] .ex-tab1{width:100%;min-width:0}
   body[data-view="ex"] .ex-tab1 td{min-width:0}
   body[data-view="ex"] .ex-tab.ex-tab1{font-size:7.4pt}
@@ -1281,7 +1297,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-03f";
+const APP_VERSAO = "2026-12-03g";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -6786,9 +6802,11 @@ function exTabela(u, filtro, maxcol){
           el("button", { type: "button", class: "ex-sig", "data-exgraf": s.sigla, text: s.sigla }), s.unidade ? el("span", { class: "u", text: s.unidade }) : null),
         ...cel.map((pt, i) => { if (!pt) return el("td", { class: "vazio", text: "–" });
           const emo = exEmojis(s, pt); if (emo.length) usou = true;
-          return el("td", { class: [pt.alterado ? "alt" : "", i === ult ? "ult" : ""].join(" ").trim() || null, title: emo.map(e => e[1]).join(" · ") || null },
+          // resultado com texto longo (ex.: "0,374 (valor de referência…)"): na tabela só o número e "…"; o texto todo ao passar o mouse
+          const tx = exTxt(pt.texto), longo = tx.length > 18, dica = [longo ? tx : "", ...emo.map(e => e[1])].filter(Boolean).join(" · ");
+          return el("td", { class: [pt.alterado ? "alt" : "", i === ult ? "ult" : ""].join(" ").trim() || null, title: dica || null },
             emo.length ? el("span", { class: "ex-emo", "aria-label": emo.map(e => e[1]).join(". "), text: emo.map(e => e[0]).join("") }) : null,
-            document.createTextNode(exTxt(pt.texto) + (pt.alterado ? "*" : ""))); }));
+            el("span", { class: "v", text: (longo ? exNum(pt.valor) : tx) + (pt.alterado ? "*" : "") + (longo ? " …" : "") })); }));
     });
     return el("div", { class: "ex-tabw", "data-exu": exReg(u) },
       blocos.length > 1 ? el("p", { class: "ex-parte", text: `Datas ${bc[0].slice(0, 5)} a ${bc[bc.length - 1].slice(0, 5)} (parte ${bi + 1} de ${blocos.length})` }) : null,
@@ -6803,8 +6821,18 @@ const exNotas = (u, usou) => el("div", { class: "ex-notas" },
   el("p", { class: "sub ex-nota" }, u.resultados.some(r => r.alterado) ? document.createTextNode("* resultado sinalizado pelo laboratório") : null,
     el("span", { class: "ex-noprint", text: (u.resultados.some(r => r.alterado) ? " · " : "") + "toque no exame para ver o gráfico da evolução" })),
   usou ? el("p", { class: "sub ex-nota ex-emo-leg", text: EX_EMO_LEG }) : null);
-// rola as tabelas da tela até a data mais recente (à direita)
-const exRolaFim = box => requestAnimationFrame(() => box.querySelectorAll(".ex-scroll").forEach(s => { s.scrollLeft = s.scrollWidth; }));
+// rola as tabelas da tela até a data mais recente (à direita) e ajusta a altura da caixa da tabela à tela, para as duas
+// barras de rolagem ficarem à vista (pedido do autor, 03/12/2026): cabe a partir de onde começa; se o topo estiver baixo
+// (celular), a caixa ocupa a tela abaixo do cabeçalho fixo e basta rolar a página até ela
+function exAltura(box){
+  const hdr = document.querySelector("header.top"), topo = hdr && getComputedStyle(hdr).position === "sticky" ? hdr.offsetHeight : 0;
+  box.querySelectorAll(".ex-tabw .ex-scroll").forEach(s => {
+    const y = s.getBoundingClientRect().top + window.scrollY, livre = window.innerHeight - y - 16;
+    s.style.maxHeight = Math.max(320, livre >= 420 ? livre : window.innerHeight - topo - 24) + "px";
+  });
+}
+const exRolaFim = box => requestAnimationFrame(() => { exAltura(box); box.querySelectorAll(".ex-scroll").forEach(s => { s.scrollLeft = s.scrollWidth; }); });
+window.addEventListener("resize", () => { if (view === "ex"){ const b = exStep === 2 ? $("#exVer") : exStep === 4 ? $("#exPrev") : null; if (b) exAltura(b); } });
 // culturas liberadas, culturas/antibiogramas em andamento e os demais pendentes
 const exDOrd = br => { const [d, m, a] = String(br).slice(0, 10).split("/").map(Number); return Date.UTC(a, m - 1, d) || 0; };
 const exOrdBr = br => Math.round(exDOrd(br) / 864e5);
@@ -7044,7 +7072,7 @@ function exVerRender(){
           temCult ? el("label", { class: "opt" }, el("input", { type: "checkbox", "data-exvc": "cult", checked: cfg.cult ? true : null }), el("span", { text: "Culturas e antibiogramas" })) : null,
           temLaud ? el("label", { class: "opt" }, el("input", { type: "checkbox", "data-exvc": "laud", checked: cfg.laud ? true : null }), el("span", { text: "Laudos sem evolução" })) : null)) : null)) : null,
     u ? el("button", { class: "btn", type: "button", id: "exVerGraf", text: "📈 Gráficos" }) : null,
-    u ? el("button", { class: "btn", type: "button", id: "exVerCopy", text: "Copiar (formato prontuário)" }) : null);
+    u ? el("button", { class: "btn", type: "button", id: "exVerCopy", text: "Copiar", title: "Copiar no formato do prontuário" }) : null);
   const box = $("#exVer");
   if (!u){ exPoe(box, el("h3", { class: "ex-ver-n", text: x.rotulo }), el("p", { class: "ex-pac-erro", text: x.erro })); return; }
   const tab = exTabela(u, s => cfg.oc.has(s.sigla) ? [] : exFiltraD(s.pontos, [cfg.d], p => p.ord), 0);
@@ -7118,6 +7146,7 @@ function exPrevRender(){
       lf.length ? el("h3", { class: "ex-sec" }, el("span", { text: "Laudos sem evolução (texto)" })) : null, lf.length ? exLaudTab(lf) : null,
       !tab.nos.length && !cult.length && !lf.length ? el("p", { class: "sub", text: "Nada da folha neste paciente." }) : null);
   }));
+  exRolaFim($("#exPrev"));
 }
 // a impressão sempre leva a folha (mesmo com Ctrl+P em outra etapa)
 window.addEventListener("beforeprint", () => { if (view === "ex" && exItens().length) exPrevRender(); });
