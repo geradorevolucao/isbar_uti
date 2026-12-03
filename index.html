@@ -1180,7 +1180,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-03a";
+const APP_VERSAO = "2026-12-03b";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -5220,6 +5220,15 @@ function menuState(){
    ===================================================================== */
 const MV_TIT = [
   [/^(?:situa[cç][aã]o|lista de problemas(?:\s*\/\s*hma)?|problemas)\s*:?\s*$/i, "prob"],
+  // títulos do modelo antigo do autor (29/11–03/12/2026): "| ATB:", "|HPP", "|MUC: …", "|HSoc", "|Exames laboratoriais:", "|Culturas:"
+  [/^(?:atb|antimicrobianos|antibioticoterapia)\s*:?\s*$/i, "atb"],
+  [/^(?:hpp|hist[oó]ria patol[oó]gica pregressa)\s*:?\s*$/i, "ant"],
+  [/^(?:muc|medica[cç](?:[oõ]es|[aã]o) de uso cont[ií]nuo)\s*:\s*(.*)$/i, "muc"],
+  [/^(?:muc)\s*$/i, "muc"],
+  [/^(?:hsoc|hse|hist[oó]ria social|h[aá]bitos(?: de vida)?)\s*:?\s*(.*)$/i, "soc"],
+  [/^(?:exames laboratoriais|laboratoriais|laborat[oó]rio)\s*:?\s*$/i, "ec", "a) Laboratoriais:"],
+  [/^(?:exames de imagem|imagem)\s*:?\s*$/i, "ec", "b) Imagem:"],
+  [/^culturas\s*:?\s*$/i, "ec", "c) Culturas:"],
   [/^identifica[cç][aã]o\s*:?\s*$/i, "ident"],
   [/^(?:contexto|hma|hist[oó]ria da doen[cç]a atual)\s*:?\s*$/i, "ctx"],
   [/^antimicrobianos em uso\s*:\s*(.*)$/i, "atbs"],
@@ -5228,9 +5237,51 @@ const MV_TIT = [
   [/^(?:evolu[cç][aã]o di[aá]ria|evolu[cç][aã]o)\s*:?\s*$/i, "evol"],
   [/^(?:descri[cç][aã]o do exame|ao exame|exame f[ií]sico)\s*:?\s*$/i, "exame"],
   [/^exames complementares\s*:?\s*$/i, "ec"],
-  [/^(?:condutas?|conduta do dia|plano)\s*:?\s*$/i, "cond"],
-  [/^(?:antibi[oó]ticos|hist[oó]ria pregressa.*|subst[aâ]ncias al[eé]rgicas|sinais vitais|protocolos multidisciplinares|avalia[cç][aã]o do risco.*|evolu[cç][aã]o m[eé]dica|#.*)\s*:?\s*$/i, "skip"]];
-const MV_NOVO = /^\s*([-•»#]|\d{1,2}[).]\s|[a-e]\)\s|\(\d{1,2}\/\d{1,2}|\d{2}\/\d{2}\/\d{4}\s*[-–])/i;
+  [/^conduta do dia\s*:?\s*$/i, "cdia"],
+  [/^(?:condutas?(?:,[^:]*)?|plano)\s*:?\s*$/i, "cond"],
+  [/^(?:antibi[oó]ticos|hist[oó]ria pregressa.*|subst[aâ]ncias al[eé]rgicas|sinais vitais|evolu[cç][aã]o m[eé]dica)\s*:?\s*$/i, "skip"]];
+// blocos do formulário do MV que não são texto do autor (Pádua, protocolos, risco de TEV/Caprini, planejamento terapêutico):
+// ignorados até o próximo título do texto
+const MV_LIXO = /^(?:\*?\s*pontua[cç][aã]o (?:de )?(?:p[aá]dua|caprini)|protocolos multidisciplinares|avalia[cç][aã]o do risco|planejamento terap[eê]utico)/i;
+// linha nova (não é continuação da anterior): marcador, número, data, item ". " / "·" ou rótulo curto "ACV:", "MMII:"
+const MV_NOVO = /^\s*([-•»#·]|\.\s|\d{1,2}[).]\s|[a-e]\)\s|\(\d{1,2}\/\d{1,2}|\d{2}\/\d{2}\/\d{4}\s*[-–]|[A-ZÀ-Ú][A-Za-zÀ-ú]{1,5}\s?:\s)/;
+/* Limpa o texto copiado do MV com Ctrl+A (amostra do autor, 03/12/2026): tira o cabeçalho e o rodapé de cada página
+   (que cortam frases ao meio), as linhas da assinatura digital e os campos vazios do formulário, e remonta os sinais
+   vitais que vêm em colunas ("PA:", "FR:", … e depois "130/70", "20", … e as unidades). */
+function mvLimpa(txt){
+  let ls = String(txt).replace(/\r/g, "").replace(/\u00a0/g, " ").split("\n");
+  const out = [];
+  const CAB_FIM = /^evolu[cç][aã]o m[eé]dica\s+\d{2}\/\d{2}\/\d{4}\s*$/i;
+  const CAB = /^(?:andar\/ala\/leito|dt\. ?interna[cç][aã]o|dt\. ?registro|paciente|data nascimento|m[aã]e|m[eé]dico assistente|nome social)\b.*:|^grupo santa casa|pront\.-atend/i;
+  const RODAPE = /^assinatura\/carimbo$|,\s*fone:|^m[eé]dico\(a\):|^https?:\/\/|^valide o documento|^c[oó]digo:\s*\S+$|^documento assinado digitalmente|\bcpf\s*[\d.\-]{11,14}\b.*gmt|^estado:\s*assinatura|^nota: todas as informa|^evolu[cç][aã]o m[eé]dica$|^tipo de evolu[cç][aã]o:|^\|\|.*\|\|$|^(?:especialidade|proporcionalidade terap[eê]utica|cid(?:\s+(?:principal|\d+))?)\s*:\s*$/i;
+  for (let i = 0; i < ls.length; i++){
+    const t = ls[i].trim();
+    if (/^andar\/ala\/leito:?$/i.test(t)){   // cabeçalho da página: até "Evolução Médica dd/mm/aaaa"
+      let j = i + 1; while (j < ls.length && j < i + 25 && !CAB_FIM.test(ls[j].trim())) j++;
+      if (j < ls.length && j < i + 25){ i = j; continue; }
+    }
+    if (CAB.test(t) || RODAPE.test(t)) continue;
+    out.push(ls[i]);
+  }
+  // sinais vitais em colunas: N rótulos sem valor, depois N valores, depois as unidades
+  const rot = l => /^([A-Za-zÀ-ú0-9 .\/]{1,40}):\s*$/.exec(l.trim()), valor = l => /\d/.test(l) && l.trim().length <= 12 && !rot(l);
+  for (let i = 0; i < out.length; i++){
+    let k = 0; while (i + k < out.length && rot(out[i + k])) k++;
+    if (k < 2) continue;
+    let ok = true; for (let x = 0; x < k; x++) if (!(out[i + k + x] && valor(out[i + k + x]))) ok = false;
+    if (!ok) continue;
+    const pares = Array.from({ length: k }, (_, x) => rot(out[i + x])[1].trim() + ": " + out[i + k + x].trim());
+    let fim = i + 2 * k; while (fim < out.length && out[fim].trim() && !/\d/.test(out[fim]) && out[fim].trim().length <= 12 && !rot(out[fim])) fim++;   // unidades
+    out.splice(i, fim - i, ...pares); i += k - 1;
+  }
+  return out;
+}
+const mvDataCurta = t => {   // "17/11" ou "17/11/26": ano atual (ou o anterior, se a data ficar no futuro)
+  const m = /(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/.exec(t || ""); if (!m) return "";
+  const h = new Date(); let a = m[3] ? Number(m[3].length === 2 ? "20" + m[3] : m[3]) : h.getFullYear();
+  if (!m[3] && new Date(a, Number(m[2]) - 1, Number(m[1])) - h > 7 * 864e5) a--;
+  return `${a}-${pad2(m[2])}-${pad2(m[1])}`;
+};
 // junta as linhas quebradas pelo MV: linha nova só quando começa com marcador, número, data ou depois de linha vazia
 function mvJunta(ls){
   const out = [];
@@ -5252,16 +5303,29 @@ function mvParse(txt, p){
   eachField(model, f => { keysOf(f).forEach(k => mk.add(k)); fk[f.k] = f; });
   const tem = k => mk.has(k), ach = (...ks) => ks.find(tem);
   // 1) separa por títulos
-  const secs = {}; let sec = "topo";
-  txt.replace(/\r/g, "").split("\n").forEach(raw => {
-    const t = raw.trim().replace(/^\|\s*/, "");
+  const secs = {}; let sec = "topo", lixo = false;
+  const linhas = mvLimpa(txt), temTexto = k => (secs[k] || []).some(l => l.trim());
+  linhas.forEach((raw, i) => {
+    const t = raw.trim().replace(/^[|#]+\s*/, "");
+    // "Lista de problemas/HMA" seguida de um CID ("M545 - DOR LOMBAR BAIXA"): é o campo do formulário do MV, não o texto
+    if (/^lista de problemas\s*\/\s*hma\s*:?$/i.test(t)){ const nx = linhas.slice(i + 1).find(l => l.trim()); if (nx && /^[A-Z]\d{2,4}(?:\.\d)?\s*-\s*\S/.test(nx.trim())){ lixo = true; return; } }
+    if (MV_LIXO.test(t) || (/^conduta do dia\s*:?$/i.test(t) && temTexto("cond"))){ lixo = true; return; }
     const h = MV_TIT.find(([re]) => re.test(t));
-    if (h){ sec = h[1]; secs[sec] = secs[sec] || []; const m = t.match(h[0]); if (m[1] && m[1].trim()) secs[sec].push(m[1].trim()); return; }
+    if (lixo){ if (!h || /^(cond|cdia|skip)$/.test(h[1])) return; lixo = false; }
+    if (h){
+      sec = h[1] === "cdia" ? "cond" : h[1]; secs[sec] = secs[sec] || [];
+      if (h[2]) secs[sec].push(h[2]); else if (sec === "ec") secs.ec.push("e) Geral:");   // título "Exames complementares" fecha o subtítulo anterior
+      const m = t.match(h[0]); if (m[1] && m[1].trim()) secs[sec].push(m[1].trim()); return;
+    }
+    // "# DIH: …", "# Peso ~130 kg" vão para a identificação; outras linhas "#" soltas (ex.: "# SAV") são marcações do autor
+    if (/^\s*#/.test(raw) && sec !== "atb"){ if (/^(dih|peso|altura|leito)\b/i.test(t)) (secs.topo = secs.topo || []).push(t.replace(/^peso\s*~?\s*/i, "Peso: ").replace(/^dih\s*:?/i, "DIH:")); if (sec === "topo" || /^(dih|peso|altura|leito)\b/i.test(t)) return; }
     (secs[sec] = secs[sec] || []).push(raw.replace(/\s+$/, ""));
   });
   const rows = [], sobras = [], vals = {};   // vals: chave → valor dos campos simples
   const sobra = (onde, t) => { if (t && t.trim() && !/^-$/.test(t.trim())) sobras.push((onde ? onde + ": " : "") + t.trim()); };
   const put = (k, v, rotulo) => { if (k && tem(k) && v != null && String(v).trim() !== "") vals[k] = { v: String(v).trim(), rotulo: rotulo || (fk[k] && fk[k].l) || k }; else if (v) sobra(rotulo, String(v)); };
+  // acrescenta ao que já veio para o mesmo campo (linha nova nos campos de texto longo; "; " nos de uma linha)
+  const add = (k, v, rotulo) => { if (!v || !String(v).trim()) return; if (k && vals[k]) vals[k].v += (fk[k] && fk[k].t === "area" ? "\n" : "; ") + String(v).trim(); else put(k, v, rotulo); };
   // 2) identificação e cabeçalho do MV (só para campos vazios por padrão)
   const ident = [...(secs.ident || []), ...(secs.topo || []), ...(secs.skip || [])];
   [...(secs.prob || []).filter(l => /^\s*(nome|idade|sexo|peso|leito)\s*:/i.test(l))].forEach(l => ident.push(l));
@@ -5275,7 +5339,7 @@ function mvParse(txt, p){
     else if (c === "peso") put("peso", (v.match(/[\d,.]+/) || [""])[0], "Peso");
     else if (c === "altura") put("altura", (v.match(/[\d,.]+/) || [""])[0], "Altura");
     else if (c === "leito") put("leito", v, "Leito");
-    else if (c === "dih") put("dih", (v.match(/\d+/) || [""])[0], "DIH");
+    else if (c === "dih"){ if (mvData(v)) put("adm_hosp", mvData(v), "Admissão hospitalar"); else put("dih", (v.match(/\d+/) || [""])[0], "DIH"); }
     else if (/^(admissao scbh|admissao|dt\. internacao|data de admissao)$/.test(c)) put("adm_hosp", mvData(v), "Admissão hospitalar");
     else if (/^admissao (cti|uec)$/.test(c)) put("adm_cti", mvData(v), "Admissão no CTI");
     else if (c === "pa"){ const q = /(\d{2,3})\s*\/\s*(\d{2,3})/.exec(v); if (q){ put("pas", q[1], "PA sistólica"); put("pad", q[2], "PA diastólica"); } }
@@ -5287,12 +5351,20 @@ function mvParse(txt, p){
   }));
   // 3) problemas / situações
   const probs = []; const fP = fk.prob;
+  const subSin = l => { const n = normTxt(l), lista = fP ? subsOf(fP) : [];
+    if (lista.some(([, sl]) => normTxt(sl) === n)) return l;
+    const pl = /^plano/.test(n) && lista.find(([, sl]) => /^plano/.test(normTxt(sl)));   // "Plano terapêutico" → "Plano de cuidados"
+    return pl ? pl[1] : l; };
   mvJunta((secs.prob || []).filter(l => !/^\s*(nome|idade|sexo|peso|leito)\s*:/i.test(l))).forEach(({ t }) => {
     if (!t || /^#/.test(t)) return;
     let m = /^(\d{1,2})[).]\s*(.+)$/.exec(t);
     if (m){ probs.push({ t: m[2].trim(), subs: [] }); return; }
     m = /^[-•»]\s*([^:]{1,40}):\s*(.*)$/.exec(t);
-    if (m && probs.length && fP && subsOf(fP).length){ probs[probs.length - 1].subs.push([m[1].trim(), m[2].trim()]); return; }
+    if (m && probs.length && fP && subsOf(fP).length){ probs[probs.length - 1].subs.push([subSin(m[1].trim()), m[2].trim()]); return; }
+    const ult = probs[probs.length - 1];
+    // itens " . exame" ou "· …" embaixo de um subtópico ("- Propedêutica:") continuam nele, um por linha
+    if (ult && ult.subs.length && /^[.·]\s/.test(t)){ const sb = ult.subs[ult.subs.length - 1]; sb[1] = (sb[1] ? sb[1] + "\n" : "") + t.replace(/^[.·]\s*/, "- "); return; }
+    if (ult && /^[.·]\s/.test(t)){ sobra("Problema " + probs.length, t); return; }   // CTI (sem subtópicos): fica à parte, com o subtópico
     if (m && probs.length){ sobra("Problema " + probs.length, t); return; }
     probs.push({ t: t.replace(/^[-•»]\s*/, ""), subs: [] });
   });
@@ -5315,10 +5387,43 @@ function mvParse(txt, p){
       vazio: () => !Array.from({ length: fk[k].n }, (_, i) => String(d[`${k}_${i + 1}_nome`] || "").trim()).some(Boolean),
       aplicar(){ keysOf(fk[k]).forEach(x => delete d[x]); itens.slice(0, fk[k].n).forEach((o, n) => Object.entries(o).forEach(([c, v]) => { if (v) d[`${k}_${n + 1}_${c}`] = v; })); d[k + "_n"] = String(Math.min(fk[k].n, itens.length)); } });
   };
+  // modelo antigo do autor: "| ATB:" / "# Atual: Oxacilina (17/11 - ) + Ceftriaxona (26/11-)" / "# Prévios: X (06/11 - 09/11) >> Y + Z (17/11 - 26/11)"
+  if (secs.atb){
+    const blocos = { atbs: [], atbp: [] }; let alvo = null;
+    mvJunta(secs.atb.map(l => l.replace(/^\s*#\s*/, "- "))).forEach(({ t }) => {
+      const x = t.replace(/^[-•»]\s*/, ""), m = /^(atua(?:l|is)|em uso|pr[eé]vios?)\s*:\s*(.*)$/i.exec(x);
+      if (m){ alvo = /^pr/i.test(m[1]) ? "atbp" : "atbs"; if (m[2]) blocos[alvo].push(m[2]); } else if (alvo) blocos[alvo].push(x);
+    });
+    const itens = (k, txtA) => { const out = [];
+      txtA.join(" ").split(/\s*>>\s*/).forEach(reg => {
+        const dtReg = /\(([^)]*)\)\s*\.?$/.exec(reg.trim());
+        reg.split(/\s+\+\s+/).forEach(parte => {
+          const q = /^(.*?)\s*(?:\(([^)]*)\))?\s*\.?$/.exec(parte.trim()); if (!q || !q[1].trim() || q[1].trim() === "-") return;
+          const ds = (q[2] != null ? q[2] : dtReg ? dtReg[1] : "").split(/\s*-\s*/);
+          const o = { nome: q[1].trim() };
+          if (k === "atbs"){ const d1 = mvDataCurta(ds[0]); if (d1) o.d1 = d1; }
+          else { const a = mvDataCurta(ds[0]), b = mvDataCurta(ds[1]); if (a) o.ini = a; if (b) o.fim = b; }
+          out.push(o);
+        });
+      }); return out; };
+    [["atbs", blocos.atbs], ["atbp", blocos.atbp]].forEach(([k, b]) => {
+      const its = itens(k, b); if (!its.length || !fk[k]) { if (b.length) sobra(k === "atbs" ? "Antimicrobianos em uso" : "Antimicrobianos prévios", b.join(" ")); return; }
+      rows.push({ id: k, rotulo: fk[k].l, resumo: its.map(o => "- " + [o.nome, o.d1 && "D1 " + brDate(o.d1), o.ini && "início " + brDate(o.ini), o.fim && "término " + brDate(o.fim)].filter(Boolean).join(" | ")).join("\n"),
+        vazio: () => !Array.from({ length: fk[k].n }, (_, i) => String(d[`${k}_${i + 1}_nome`] || "").trim()).some(Boolean),
+        aplicar(){ keysOf(fk[k]).forEach(x => delete d[x]); its.slice(0, fk[k].n).forEach((o, n) => Object.entries(o).forEach(([c, v]) => { if (v) d[`${k}_${n + 1}_${c}`] = v; })); d[k + "_n"] = String(Math.min(fk[k].n, its.length)); } });
+    });
+  }
   atbLista("atbs", secs.atbs); atbLista("atbp", secs.atbp);
   // 6) antecedentes (linhas "» Rótulo: valor")
+  const habK = ach("social", adm ? "hse" : "habitos", "habitos", "hse"), habR = cti ? "Social" : adm ? "HSE" : "Hábitos";
   mvJunta(secs.ant || []).forEach(({ t }) => {
-    const m = /^[-•»]?\s*([^:]{1,40}):\s*(.*)$/.exec(t); if (!m){ sobra("Antecedentes", t); return; }
+    const m = /^[-•»]?\s*([^:]{1,40}):\s*(.*)$/.exec(t);
+    if (!m){ const x = t.replace(/^[-•»]\s*/, ""), n = normTxt(x);
+      if (/alergi/.test(n)){ if (cti){ if (/^(nega|nao)/.test(n)) put("alergias_sn", "Não", "Alergias"); else { put("alergias_sn", "Sim", "Alergias"); put("alergias", x, "Alergias – quais"); } } else put("alergias", /^nega/.test(n) ? "Nega" : x, "Alergias"); }
+      else if (/etilis|tabag|drogas/.test(n)) add(habK, x, habR);
+      else if (/interna[cç]|cirurgi/.test(n) && tem("cirurgias")) add("cirurgias", x, "Cirurgias/internações prévias");
+      else sobra("Antecedentes", t);
+      return; }
     const c = normTxt(m[1]), v = m[2].trim(); if (!v) return;
     if (/^(comorbidades|hpp)/.test(c)) put("comorb", v, "Comorbidades");
     else if (/^(medicac|muc)/.test(c)) put(ach("meds", "muc"), v, "Medicações de uso contínuo");
@@ -5329,6 +5434,8 @@ function mvParse(txt, p){
     else if (/^cirurgias/.test(c)) put("cirurgias", v, "Cirurgias prévias");
     else sobra("Antecedentes", t);
   });
+  if (secs.muc) put(ach("meds", "muc"), mvPara(mvJunta(secs.muc)), "Medicações de uso contínuo");
+  if (secs.soc) mvJunta(secs.soc).forEach(({ t }) => add(habK, t.replace(/^[-•»]\s*/, ""), habR));
   // 7) evolução do dia
   if (secs.evol){
     const its = mvJunta(secs.evol);
@@ -5342,9 +5449,11 @@ function mvParse(txt, p){
     } else put(ach("evol"), mvPara(its), "Evolução diária");
   }
   // 8) exame físico (linhas "» Sistema: achados")
+  const EX_SIG = [[/^(acv|ac|cv|aparelho cardiovascular)$/, "cardiovascular"], [/^(ar|ap|resp|aparelho respiratorio)$/, "respiratorio"], [/^(ad|abd|tgi|gi|aparelho digestivo)$/, "abdome"],
+    [/^(mmii|mmss|mmii e mmss|membros|ext|membros inferiores)$/, "extremidades"], [/^(sn|snc|neuro|nrl|exame neurologico)$/, "neurologico"], [/^(eg|ectoscopia|estado geral)$/, "ectoscopia"]];
   mvJunta(secs.exame || []).forEach(({ t }) => {
     const m = /^[-•»]?\s*([^:]{2,40}):\s*(.*)$/.exec(t); if (!m){ sobra("Exame", t); return; }
-    const c = normTxt(m[1]), v = m[2].trim(), seg = v.split(/\s+\|\s+/); if (!v) return;
+    const c0 = normTxt(m[1]).trim(), sg = EX_SIG.find(([re]) => re.test(c0)), c = sg ? sg[1] : c0, v = m[2].trim(), seg = v.split(/\s+\|\s+/); if (!v) return;
     if (/^dados vitais|^sinais vitais/.test(c)){ seg.forEach(x => { const q = /^([^:]+):\s*(.+)$/.exec(x); if (!q) return; const cc = normTxt(q[1]);
       if (cc === "pa"){ const pq = /(\d{2,3})\s*\/\s*(\d{2,3})/.exec(q[2]); if (pq){ put("pas", pq[1], "PA sistólica"); put("pad", pq[2], "PA diastólica"); } }
       else if (cc === "fc") put("fc", (q[2].match(/\d+/) || [""])[0], "FC"); else if (cc === "fr") put(ach("fr_pac", "fr"), (q[2].match(/\d+/) || [""])[0], "FR");
@@ -5353,7 +5462,7 @@ function mvParse(txt, p){
       return; }
     if (!cti){   // enfermaria: cada sistema no seu campo de texto
       const alvo = /^ectoscopia|^geral/.test(c) ? "ef_geral" : /^cardio/.test(c) ? "ef_acv" : /^respir/.test(c) ? "ef_ar" : /^abdome|^gastro/.test(c) ? "ef_abd" : /^extrem/.test(c) ? "ef_ext" : /^neuro/.test(c) ? "ef_neuro" : /^outros|^pele/.test(c) ? "ef_outros" : null;
-      if (alvo) put(alvo, v, m[1].trim()); else sobra("Exame", t); return; }
+      if (alvo) add(alvo, v, fk[alvo] ? fk[alvo].l : m[1].trim()); else sobra("Exame", t); return; }
     // CTI: campos estruturados quando o texto é claro; o resto no texto livre do sistema ou à parte
     if (/^neuro/.test(c)){ const resto = [];
       seg.forEach(x => { let q;
@@ -5386,8 +5495,9 @@ function mvParse(txt, p){
   const ecs = {}; let sub = null;
   mvJunta(secs.ec || []).forEach(({ t }) => {
     const m = /^([a-e])\)\s*([^:]+):?\s*(.*)$/i.exec(t);
-    if (m){ const c = normTxt(m[2]); sub = /^lab/.test(c) ? "lab" : /^imagem/.test(c) ? "img" : /^cultura/.test(c) ? "cult" : "out"; ecs[sub] = ecs[sub] || []; if (m[3]) ecs[sub].push(m[3]); return; }
-    (ecs[sub || "out"] = ecs[sub || "out"] || []).push(t);
+    if (m){ const c = normTxt(m[2]); if (/^geral$/.test(c)){ sub = null; return; } sub = /^lab/.test(c) ? "lab" : /^imagem/.test(c) ? "img" : /^cultura/.test(c) ? "cult" : "out"; ecs[sub] = ecs[sub] || []; if (m[3]) ecs[sub].push(m[3]); return; }
+    const sem = sub || (/\b(tc|tcar|rnm|rm|usg|us|ultrass|rx|radiograf|angio ?tc|angiotc|ecott?|ecote|ecocardio|cintilo|endoscop|eda|colonosc|doppler|pet)\b/i.test(t.replace(/^[-•»]\s*/, "")) ? "img" : "out");
+    (ecs[sem] = ecs[sem] || []).push(t);
   });
   if (ecs.lab) put(ach("ec_lab", "ext_lab"), ecs.lab.filter(Boolean).map(x => x.replace(/^-\s*(?=\()/, "")).join("\n"), "Laboratoriais");
   if (ecs.img) put(ach("imagem", "ec_img", "ext_img"), ecs.img.join("\n").replace(/\n{3,}/g, "\n\n").trim(), "Imagem");
