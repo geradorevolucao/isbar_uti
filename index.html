@@ -277,15 +277,15 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 .ex-tab th,.ex-tab td{padding:5px 8px;white-space:nowrap;border-bottom:1px solid var(--line)}
 .ex-tab thead th{color:var(--muted);font-size:.72rem;font-weight:700;text-align:center;letter-spacing:.03em}
 .ex-tab thead th:first-child{text-align:left}
-.ex-tab th[scope=row]{text-align:left;font-weight:700;color:var(--ink);width:1%}
+.ex-tab th[scope=row]{text-align:left;font-weight:700;color:var(--ink);width:1%;white-space:normal;min-width:4.5em;max-width:13em;overflow-wrap:anywhere}
 .ex-tab tbody tr:nth-child(even){background:color-mix(in srgb,var(--band) 40%,var(--card))}
 .ex-tab tbody tr:last-child th,.ex-tab tbody tr:last-child td{border-bottom:0}
 .ex-tab td{text-align:center}
 .ex-tab td.ult{font-weight:700}
-.ex-tab .u{display:block;color:var(--muted);font-weight:400;font-size:.68rem;line-height:1.1}
+.ex-tab .u{display:inline;margin-left:5px;color:var(--muted);font-weight:400;font-size:.68rem}
 .ex-tab td.alt{font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,transparent)}
 .ex-tab td.vazio{color:var(--line)}
-.ex-emo{display:block;font-size:.95em;line-height:1;margin:0 0 1px;letter-spacing:1px}
+.ex-emo{display:inline;font-size:.85em;line-height:1;margin-right:3px;letter-spacing:0}
 .ex-tab td.sp{width:1%;padding:3px 8px}
 .ex-spark{display:block;width:64px;height:20px}
 .ex-spark polyline{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
@@ -359,9 +359,24 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 .ex-micro svg{width:46px;height:46px;flex:none}
 .ex-micro strong{display:block;font-style:italic}
 .ex-micro small{display:block;color:var(--muted);font-size:.78rem}
-.ex-abg-b{margin:10px 0 4px;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
-.ex-abg-h{display:flex;flex-direction:column;gap:2px;padding:8px 10px;background:color-mix(in srgb,var(--band) 55%,var(--card));font-size:.8rem}
-.ex-abg-h .t{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.ex-abg-b{margin:0;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;min-width:0}
+/* menos espaço vazio (pedido do autor, 03/12/2026): microrganismos e antibiogramas lado a lado, antibiograma em lista de 2 colunas */
+.ex-cults + .ex-cults{margin-top:12px}
+.ex-cults.so{grid-template-columns:1fr}
+.ex-micros{display:flex;flex-wrap:wrap;gap:6px 10px;margin:2px 0 6px}
+.ex-micros .ex-micro{flex:1 1 240px;margin:0}
+.ex-abgs{display:grid;gap:8px;margin:8px 0 2px}
+.ex-abgs.n2{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));align-items:start}
+.ex-atbl{list-style:none;margin:0;padding:0;columns:2 250px;column-gap:0;column-rule:1px solid var(--line);font-size:.82rem}
+.ex-abgs.n2 .ex-atbl{columns:1}
+.ex-atbl li{display:flex;align-items:baseline;gap:6px;padding:3px 10px;border-bottom:1px solid var(--line);break-inside:avoid}
+.ex-atbl .ex-sir{margin:0;flex:none}
+.ex-atbl .nm{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.ex-atbl .cim{color:var(--muted);font-size:.88em;white-space:nowrap}
+.ex-atbl .it{flex:0 1 auto;color:var(--muted);font-size:.88em;text-align:right;max-width:55%;overflow-wrap:normal;word-break:normal}
+.ex-atbl li.sir-r .nm,.ex-atbl li.sir-r .it{color:var(--ex-pos);font-weight:700}
+.ex-abg-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding:6px 10px;background:color-mix(in srgb,var(--band) 55%,var(--card));font-size:.8rem}
+.ex-abg-h .t{flex-basis:100%;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
 .ex-abg-h .org em{font-size:.95rem;font-weight:700}
 .ex-abg-b .ex-atb{margin:0}
 .ex-abg-b .ex-atb th:first-child,.ex-abg-b .ex-atb td:first-child{padding-left:10px}
@@ -371,7 +386,6 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 .ex-atb thead th{font-size:.7rem;color:var(--muted)}
 .ex-atb td{overflow-wrap:anywhere}
 .ex-atb td:last-child{min-width:7.5em}
-@media (min-width:760px){.ex-cult.atb{grid-column:span 2}}
 .ex-atb tr.r td{color:var(--ex-pos);font-weight:700}
 .ex-sir{display:inline-block;min-width:1.5em;text-align:center;margin-right:6px;padding:0 4px;border-radius:5px;font-weight:700;font-size:.78rem;color:#fff}
 .ex-sir.s{background:#2E7D32}.ex-sir.i{background:#C99A00}.ex-sir.r{background:#B71C1C}.ex-sir.x{background:var(--muted)}
@@ -407,45 +421,58 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
   body[data-view="ex"] .ex-form,body[data-view="ex"] .ex-bar,body[data-view="ex"] .ex-noprint,body[data-view="ex"] header.top{display:none!important}
   body[data-view="ex"] #ex{page:exames;max-width:none}
   body[data-view="ex"] #ex,body[data-view="ex"] #ex *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  body[data-view="ex"] .ex-head{margin:0 0 4mm;padding:3.5mm 5mm;border-radius:2.5mm;color:#fff}
-  body[data-view="ex"] .ex-head .n{font-size:13pt}
-  body[data-view="ex"] .ex-head .t,body[data-view="ex"] .ex-head .m{font-size:8pt}
-  body[data-view="ex"] .ex-sec{margin:4mm 0 2.5mm;font-size:8pt}
-  body[data-view="ex"] .ex-cards{columns:1;column-gap:5mm}
+  body[data-view="ex"] .ex-head{margin:0 0 3mm;padding:2.5mm 4mm;border-radius:2.5mm;color:#fff}
+  body[data-view="ex"] .ex-head .n{font-size:12pt;margin:.5mm 0 1mm}
+  body[data-view="ex"] .ex-head .t,body[data-view="ex"] .ex-head .m{font-size:7.5pt}
+  body[data-view="ex"] .ex-sec{margin:3mm 0 2mm;font-size:8pt;break-after:avoid}
+  body[data-view="ex"] .ex-cards{columns:1;column-gap:4mm}
   body[data-view="ex"] .ex-cards.dois{columns:2}
-  body[data-view="ex"] .ex-card{margin:0 0 4mm;border-color:#cfcfcf;border-radius:2mm}
-  body[data-view="ex"] .ex-card-h{padding:1.4mm 3mm;font-size:7.5pt}
+  body[data-view="ex"] .ex-card{margin:0 0 3mm;border-color:#cfcfcf;border-radius:2mm}
+  body[data-view="ex"] .ex-card-h{padding:1.1mm 3mm;font-size:7.3pt;break-after:avoid}
   body[data-view="ex"] .ex-card-b{overflow:visible}
-  body[data-view="ex"] .ex-tab{font-size:8.5pt}
-  body[data-view="ex"] .ex-tab th,body[data-view="ex"] .ex-tab td{padding:1.1mm 2.2mm;border-bottom-color:#e2e2e2}
-  body[data-view="ex"] .ex-tab thead th{font-size:7pt}
-  body[data-view="ex"] .ex-tab .u{font-size:6.5pt}
-  body[data-view="ex"] .ex-spark{width:16mm;height:5mm}
+  body[data-view="ex"] .ex-tab{font-size:8.2pt}
+  body[data-view="ex"] .ex-tab th,body[data-view="ex"] .ex-tab td{padding:.75mm 2mm;border-bottom-color:#e2e2e2}
+  body[data-view="ex"] .ex-tab thead th{font-size:6.8pt}
+  body[data-view="ex"] .ex-tab .u{font-size:6.3pt;margin-left:1mm}
+  body[data-view="ex"] .ex-tab td.sp{padding:.4mm 2mm}
+  body[data-view="ex"] .ex-emo{font-size:6.8pt;margin-right:.6mm}
+  body[data-view="ex"] .ex-spark{width:15mm;height:4.2mm}
   body[data-view="ex"] .ex-tab tr{break-inside:avoid}
   body[data-view="ex"] .ex-cards.um .ex-card{break-inside:auto}
-  body[data-view="ex"] .ex-card-h{break-after:avoid}
-  body[data-view="ex"] .ex-cults{grid-template-columns:1fr 1fr;gap:4mm}
-  body[data-view="ex"] .ex-cult-h{padding:1.4mm 3mm;font-size:8pt}
-  body[data-view="ex"] .ex-cult-b{padding:2mm 3mm;font-size:8.5pt}
+  body[data-view="ex"] .ex-nota,body[data-view="ex"] .ex-parte{font-size:7pt;margin-bottom:1.5mm}
+  /* culturas: os cartões grandes podem continuar na página seguinte (antes pulavam inteiros e deixavam a folha vazia) */
+  body[data-view="ex"] .ex-cults{grid-template-columns:1fr 1fr;gap:3mm}
+  body[data-view="ex"] .ex-cults.so{display:block}
+  body[data-view="ex"] .ex-cults + .ex-cults{margin-top:3mm}
+  body[data-view="ex"] .ex-cult{display:block;overflow:visible;border-radius:2mm}
+  body[data-view="ex"] .ex-cult:not(.atb){break-inside:avoid}
+  body[data-view="ex"] .ex-cult.atb{break-inside:auto}
+  body[data-view="ex"] .ex-cult-h{padding:1.1mm 3mm;font-size:7.8pt;break-after:avoid;border-radius:2mm 2mm 0 0}
+  body[data-view="ex"] .ex-cult-b{padding:1.5mm 2.5mm;font-size:8pt}
+  body[data-view="ex"] .ex-cult-b p{margin:.3mm 0}
   body[data-view="ex"] .ex-abg span{font-size:7.5pt;padding:.4mm 2.5mm}
-  body[data-view="ex"] .ex-nota,body[data-view="ex"] .ex-parte{font-size:7.5pt}
   body[data-view="ex"] .ex-grafs{grid-template-columns:repeat(3,1fr)}
   body[data-view="ex"] .ex-pac{margin:0}
   body[data-view="ex"] .ex-pac + .ex-pac{break-before:page}
-  body[data-view="ex"] .ex-micro{padding:1.5mm 2.5mm;margin:1mm 0 2mm}
-  body[data-view="ex"] .ex-micro svg{width:10mm;height:10mm}
-  body[data-view="ex"] .ex-atb{font-size:8pt}
-  body[data-view="ex"] .ex-abg-b{break-inside:avoid;margin:2mm 0 1mm}
-  body[data-view="ex"] .ex-abg-h{padding:1.5mm 2.5mm;font-size:7.5pt}
-  body[data-view="ex"] .ex-cult.atb{grid-column:1 / -1}
-  body[data-view="ex"] .ex-micro strong{font-size:9pt}
-  body[data-view="ex"] .ex-micro small{font-size:7.5pt}
-  body[data-view="ex"] .ex-abg-h .org em{font-size:9.5pt}
-  body[data-view="ex"] .ex-atb th,body[data-view="ex"] .ex-atb td{padding:.7mm 1.5mm}
-  body[data-view="ex"] .ex-atb tr{break-inside:avoid}
-  body[data-view="ex"] .ex-st{font-size:6.8pt}
-  body[data-view="ex"] .ex-sir{font-size:7pt}
-  body[data-view="ex"] .ex-leg{font-size:6.8pt}
+  body[data-view="ex"] .ex-micros{gap:1.5mm 3mm;margin:0 0 1.5mm}
+  body[data-view="ex"] .ex-micros .ex-micro{flex-basis:60mm;padding:1mm 2mm}
+  body[data-view="ex"] .ex-micro svg{width:8mm;height:8mm}
+  body[data-view="ex"] .ex-micro strong{font-size:8.5pt}
+  body[data-view="ex"] .ex-micro small{font-size:7pt}
+  body[data-view="ex"] .ex-abgs{gap:2.5mm;margin:1.5mm 0 .5mm}
+  body[data-view="ex"] .ex-abgs.n2{grid-template-columns:1fr 1fr}
+  body[data-view="ex"] .ex-abg-b{overflow:visible;border-radius:2mm;break-inside:auto}
+  body[data-view="ex"] .ex-abg-h{padding:1mm 2.5mm;font-size:7.3pt;gap:.3mm 4mm;break-after:avoid;border-radius:2mm 2mm 0 0}
+  body[data-view="ex"] .ex-abg-h .t{font-size:6.8pt}
+  body[data-view="ex"] .ex-abg-h .org em{font-size:8.5pt}
+  body[data-view="ex"] .ex-atbl{columns:2;font-size:7.6pt}
+  body[data-view="ex"] .ex-abgs.n2 .ex-atbl{columns:1}
+  body[data-view="ex"] .ex-atbl li{padding:.45mm 2mm;gap:1.5mm}
+  body[data-view="ex"] .ex-st{font-size:6.6pt}
+  body[data-view="ex"] .ex-sir{font-size:6.6pt;padding:0 1mm}
+  body[data-view="ex"] .ex-and{font-size:7.5pt;margin-top:1mm}
+  body[data-view="ex"] .ex-leg{font-size:6.6pt;margin-top:1.5mm}
+  body[data-view="ex"] .ex-list li{margin:.6mm 0;font-size:8pt}
 }
 #sc{max-width:max(900px,var(--wmax));margin:0 auto}
 .sc-cat h3{margin:18px 2px 8px;font-size:.95rem;color:var(--muted);font-weight:600}
@@ -1204,7 +1231,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-03d";
+const APP_VERSAO = "2026-12-03e";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -6627,32 +6654,51 @@ function exCultCards(linhas){
     return el("article", { class: "ex-cult " + st[0] + (tabelas.length ? " atb" : ""), "data-k": k0 + "|" + kn, "data-o": String(c.o) },
       el("div", { class: "ex-cult-h" }, el("span", { class: "nm", text: nome }), el("span", { class: "ex-st " + st[0], text: st[1] }), el("span", { class: "dt", text: c.data, title: c.sol ? "Pedido " + c.sol + " no Biomega" : null })),
       el("div", { class: "ex-cult-b" },
-        ...micros.map(({ m, txt }) => el("div", { class: "ex-micro" }, exMicroSvg(m), el("div", {}, el("strong", { text: exOrg(txt) }), el("small", { text: exMicroTxt(m) })))),
+        // microrganismos lado a lado (pedido do autor, 03/12/2026: menos espaço vazio na tela e na impressão)
+        micros.length ? el("div", { class: "ex-micros" }, ...micros.map(({ m, txt }) => el("div", { class: "ex-micro" }, exMicroSvg(m), el("div", {}, el("strong", { text: exOrg(txt) }), el("small", { text: exMicroTxt(m) }))))) : null,
         ...textos.map(({ v, r, rot }) => el("p", {}, rot ? el("strong", { text: rot + ": " }) : null, document.createTextNode(v + (r.unidade && !normTxt(v).includes(normTxt(r.unidade)) ? " " + r.unidade : "")))),
-        // antibiograma no formato do laudo (foto do autor, 27/11/2026): material, microrganismo isolado e a tabela
-        // "Antimicrobiano | Interpretação" com o texto do laboratório, mais o selo S/I/R colorido
-        ...tabelas.map(t => { const cim = t.linhas.some(l => l.cim); return el("div", { class: "ex-abg-b" },
-          el("div", { class: "ex-abg-h" }, el("span", { class: "t", text: t.titulo }),
-            t.material ? el("span", {}, el("b", { text: "Material: " }), document.createTextNode(exNomeGrupo(t.material))) : null,
-            t.painel ? el("span", {}, el("b", { text: "Painel: " }), document.createTextNode(t.painel.replace(/\s+/g, " "))) : null,
-            t.org ? el("span", { class: "org" }, el("b", { text: "Microrganismo isolado: " }), el("em", { text: exOrg(t.org) })) : null),
-          el("table", { class: "ex-atb" },
-          el("thead", {}, el("tr", {}, el("th", { scope: "col", text: "Antimicrobiano" }), cim ? el("th", { scope: "col", text: "CIM" }) : null, el("th", { scope: "col", text: "Interpretação" }))),
-          el("tbody", {}, ...t.linhas.map(l => el("tr", { class: l.sir === "R" ? "r" : "" },
-            el("td", { text: l.atb.replace(/\//g, "/​") }), cim ? el("td", { text: l.cim }) : null,
-            el("td", {}, el("span", { class: "ex-sir " + (l.sir && l.sir !== "N" ? l.sir.toLowerCase() : "x"), text: l.sir && l.sir !== "N" ? l.sir : "–" }),
-              document.createTextNode(l.sir && l.v.replace(/\W/g, "").length <= 3 ? EX_SIR_NOME[l.sir] : l.v))))))); }),
+        // antibiograma no formato do laudo (foto do autor, 27/11/2026): material, microrganismo isolado e, para cada
+        // antimicrobiano, o selo S/I/R colorido e o texto do laboratório. Desde 03/12/2026 (PDF do autor com folhas
+        // quase vazias), em lista de duas colunas, e dois antibiogramas do mesmo cartão lado a lado
+        exAbgs(tabelas),
         ...andam.map(t => el("p", { class: "ex-and", text: t })),
         el("details", { class: "ex-cult-raw ex-noprint" }, el("summary", { text: "Linhas do laudo (como vieram do Biomega)" + (c.sol ? " · pedido " + c.sol : "") }),
           el("ul", {}, ...[...rs, ...pend].map(r => el("li", {}, el("b", { text: exNomeGrupo(r.exame || r.grupo) + ": " }), document.createTextNode(r.pendente ? "em andamento" : exTxt(String(r.resultado)) + (r.unidade ? " " + r.unidade : ""))))))));
   });
 }
+// antibiogramas de um cartão: o mesmo microrganismo e material em painéis separados (ex.: aztreonam e
+// ceftazidima-avibactam liberados depois) vira um só, sem repetir antimicrobiano
+function exAbgs(tabelas){
+  const tabs = [];
+  tabelas.forEach(t => {
+    const ja = t.org && tabs.find(x => x.org && normTxt(x.org) === normTxt(t.org) && normTxt(x.material || "") === normTxt(t.material || "")
+      && !t.linhas.some(l => x.linhas.some(y => normTxt(y.atb) === normTxt(l.atb))));
+    if (ja){ ja.linhas = [...ja.linhas, ...t.linhas]; if (t.painel && t.painel !== ja.painel) ja.painel = [ja.painel, t.painel].filter(Boolean).join(" + "); }
+    else tabs.push({ ...t, linhas: [...t.linhas] });
+  });
+  if (!tabs.length) return null;
+  return el("div", { class: "ex-abgs" + (tabs.length > 1 ? " n2" : "") }, ...tabs.map(t => el("div", { class: "ex-abg-b" },
+    el("div", { class: "ex-abg-h" }, el("span", { class: "t", text: t.titulo }),
+      t.org ? el("span", { class: "org" }, el("b", { text: "Microrganismo isolado: " }), el("em", { text: exOrg(t.org) })) : null,
+      t.material ? el("span", {}, el("b", { text: "Material: " }), document.createTextNode(exNomeGrupo(t.material))) : null,
+      t.painel ? el("span", {}, el("b", { text: "Painel: " }), document.createTextNode(t.painel.replace(/\s+/g, " "))) : null),
+    el("ul", { class: "ex-atb ex-atbl", "aria-label": "Antimicrobiano e interpretação" }, ...t.linhas.map(l => {
+      const sir = l.sir && l.sir !== "N" ? l.sir : "";
+      return el("li", { class: sir ? "sir-" + sir.toLowerCase() : "" },
+        el("span", { class: "ex-sir " + (sir ? sir.toLowerCase() : "x"), text: sir || "–" }),
+        el("span", { class: "nm", text: l.atb.replace(/\//g, "/\u200b") }),
+        l.cim ? el("span", { class: "cim", text: "CIM " + l.cim }) : null,
+        el("span", { class: "it", text: l.sir && l.v.replace(/\W/g, "").length <= 3 ? EX_SIR_NOME[l.sir] : l.v }));
+    })))));
+}
 // legenda dos desenhos (só aparece quando há microrganismo)
 const exLegenda = () => el("p", { class: "ex-leg", text: "Desenho do microrganismo: violeta = Gram-positivo, rosa = Gram-negativo, marrom = levedura. S = sensível · I = sensível aumentando a exposição · R = resistente. Forma e Gram: Murray, Medical Microbiology, 9ª ed., 2021." });
 const exPos = sigla => EX_POS.has(sigla) ? EX_POS.get(sigla) : EX_POS.size;
 // cultura: pelo nome do exame/material ou, desde 27/11/2026, por um microrganismo no resultado em texto
-const exEhCultura = r => /cultur|antibiogram|bacterioscop|\bgram\b|teste de sensibilidade|\btsa\b|aspirado traqueal|ponta de cateter|lavado broncoalveolar|\bswab\b/.test(normTxt(`${r.grupo || ""} ${r.exame || ""}`))
-  || (!r.pendente && BIO.numero(String(r.resultado || "")) === null && !!exMicro(String(r.resultado || "")));
+// "Quebras cromossômicas" traz "Cultura sem agente indutor" no laudo (PDF do autor, 03/12/2026): citogenética não é cultura
+const exEhCultura = r => { const t = normTxt(`${r.grupo || ""} ${r.exame || ""}`); if (/cromossom|cariotip|citogenet/.test(t)) return false;
+  return /cultur|antibiogram|bacterioscop|\bgram\b|teste de sensibilidade|\btsa\b|aspirado traqueal|ponta de cateter|lavado broncoalveolar|\bswab\b/.test(t)
+    || (!r.pendente && BIO.numero(String(r.resultado || "")) === null && !!exMicro(String(r.resultado || ""))); };
 // marcadores na tabela (pedido do autor, 27/11/2026): 🔥 potássio acima de 6, 🩸 hemoglobina abaixo de 7 e ⚠️ mudança brusca
 // em relação ao exame anterior (creatinina subindo, hemoglobina caindo). Limiares:
 //  - K > 6,0 mmol/L (limiar do autor; hipercalemia moderada a partir de 6,0 – UK Kidney Association, Clinical Practice
@@ -6727,7 +6773,10 @@ const exCultLinhas = u => u.resultados.filter(r => exEhCultura(r) && (r.pendente
 // culturas da folha: todas (folha vazia), as dos dias escolhidos e as escolhidas uma a uma (pela chave do cartão)
 const exCultNos = (u, jan = exFolhaJan()) => {
   const c = exCultCards(exCultLinhas(u)).filter(a => !jan || jan.ck.has(a.dataset.k) || (jan.dCult !== undefined && Number(a.dataset.o) >= exCorteD(jan.dCult)));
-  return c.length ? [el("div", { class: "ex-cults" }, ...c), c.some(a => a.querySelector(".ex-micro, .ex-atb")) ? exLegenda() : null].filter(Boolean) : []; };
+  // cartões pequenos em grade (dois por linha); cartão com antibiograma ocupa a linha e pode continuar na página seguinte
+  const nos = []; c.forEach(a => { const atb = a.classList.contains("atb"), ult = nos[nos.length - 1];
+    if (!atb && ult && !ult.classList.contains("so")) ult.append(a); else nos.push(el("div", { class: "ex-cults" + (atb ? " so" : "") }, a)); });
+  return c.length ? [...nos, c.some(a => a.querySelector(".ex-micro, .ex-atb")) ? exLegenda() : null].filter(Boolean) : []; };
 /* ---------- montar a folha de impressão (pedido do autor, 03/12/2026) ----------
    A busca traz todo o período escolhido (ex.: 180 dias); a folha leva só o que o autor incluir, cada item com os
    próprios dias (contados de hoje para trás): grupo inteiro ou exame a exame (procurado pelo nome dentro do grupo),
@@ -6878,7 +6927,7 @@ function exMostra(){
   $("#exOut").hidden = false; $("#exAll").hidden = true;
   const jan = exFolhaJan(); exSelRender([u.resultados]);
   $("#exCab").replaceChildren(el("div", { class: "t", text: "Exames laboratoriais · Biomega" }), el("div", { class: "n", text: u.rotulo }),
-    el("div", { class: "m" }, el("span", { text: "Prontuário " + u.pront }), el("span", { text: jan ? `Exames escolhidos (busca: últimos ${u.dias} dias)` : `Últimos ${u.dias} dias` }), el("span", { text: "Emitido em " + exQuando(new Date()) })));
+    el("div", { class: "m" }, u.rotulo === "Prontuário " + u.pront ? null : el("span", { text: "Prontuário " + u.pront }), el("span", { text: jan ? `Exames escolhidos (busca: últimos ${u.dias} dias)` : `Últimos ${u.dias} dias` }), el("span", { text: "Emitido em " + exQuando(new Date()) })));
   const { nos, ordem } = exTabelas(u, jan);
   $("#exTabs").replaceChildren(...nos);
   $("#exTabNota").hidden = !u.resultados.some(r => r.alterado);
