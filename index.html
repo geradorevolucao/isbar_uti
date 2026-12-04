@@ -230,7 +230,7 @@ body[data-view="list"] header.top,body[data-view="rx"] header.top{padding-bottom
 .h-card-t{font-weight:700;font-size:clamp(1.2rem,2.2vw,1.6rem);color:var(--accent)}
 .h-card-s{font-size:clamp(.95rem,1.4vw,1.08rem);color:var(--muted)}
 .h-card-n{margin-top:auto;font-size:.95rem;color:var(--muted)}
-body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .bottom{display:none}
+body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .bottom,body[data-view="fd"] .bottom{display:none}
 #ex{max-width:max(1100px,var(--wmax));margin:0 auto}
 .ex-form{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
 .ex-cab{margin:18px 2px 8px;font-weight:700;color:var(--accent)}
@@ -488,77 +488,77 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
   body[data-view="ex"] .ex-form,body[data-view="ex"] .ex-bar,body[data-view="ex"] .ex-noprint,body[data-view="ex"] header.top{display:none!important}
   body[data-view="ex"] #ex{page:exames;max-width:none}
   body[data-view="ex"] #ex,body[data-view="ex"] #ex *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  body[data-view="ex"] .ex-head{margin:0 0 3mm;padding:2.5mm 4mm;border-radius:2.5mm;color:#fff}
-  body[data-view="ex"] .ex-head .n{font-size:12pt;margin:.5mm 0 1mm}
-  body[data-view="ex"] .ex-head .t,body[data-view="ex"] .ex-head .m{font-size:7.5pt}
-  body[data-view="ex"] .ex-sec{margin:3mm 0 2mm;font-size:8pt;break-after:avoid}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-head{margin:0 0 3mm;padding:2.5mm 4mm;border-radius:2.5mm;color:#fff}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-head .n{font-size:12pt;margin:.5mm 0 1mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-head .t,:is(body[data-view="ex"],body[data-view="fd"]) .ex-head .m{font-size:7.5pt}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-sec{margin:3mm 0 2mm;font-size:8pt;break-after:avoid}
   /* a impressão leva sempre a folha da etapa 4 (A4 deitada, tabela única) */
   body[data-view="ex"] #exP1,body[data-view="ex"] #exP2,body[data-view="ex"] #exP3{display:none!important}
   body[data-view="ex"] #exP4{display:block!important}
-  body[data-view="ex"] .ex-scroll{overflow:visible;max-height:none!important;border:1px solid #cfcfcf;border-radius:2mm}
-  body[data-view="ex"] .ex-tab1 thead th{position:static;box-shadow:none}
-  body[data-view="ex"] .ex-tab1{width:100%;min-width:0}
-  body[data-view="ex"] .ex-tab1 td{min-width:0}
-  body[data-view="ex"] .ex-tab.ex-tab1{font-size:7.4pt}
-  body[data-view="ex"] .ex-tab.ex-tab1 th,body[data-view="ex"] .ex-tab.ex-tab1 td{padding:.6mm 1.1mm}
-  body[data-view="ex"] .ex-tab.ex-tab1 .ex-emo{font-size:5.8pt;margin-right:.3mm}
-  body[data-view="ex"] .ex-tab1 .ex-c0{position:static;box-shadow:none;border-right:1px solid #cfcfcf;min-width:19mm}
-  body[data-view="ex"] .ex-tab1 thead{display:table-header-group}
-  body[data-view="ex"] .ex-sig{text-decoration:none}
-  body[data-view="ex"] .ex-tabw{margin:0 0 2mm}
-  body[data-view="ex"] .ex-head .ex-per{margin-top:.8mm;opacity:1}
-  body[data-view="ex"] .ex-laud{font-size:7.8pt}
-  body[data-view="ex"] .ex-laud td.res{min-width:0}
-  body[data-view="ex"] .ex-tab{font-size:8pt}
-  body[data-view="ex"] .ex-tab th,body[data-view="ex"] .ex-tab td{padding:.75mm 2mm;border-bottom-color:#e2e2e2}
-  body[data-view="ex"] .ex-tab thead th{font-size:6.8pt}
-  body[data-view="ex"] .ex-tab .u{font-size:6.3pt;margin-left:1mm}
-  body[data-view="ex"] .ex-emo{font-size:6.8pt;margin-right:.6mm}
-  body[data-view="ex"] .ex-tab tr{break-inside:avoid}
-  body[data-view="ex"] .ex-nota,body[data-view="ex"] .ex-parte{font-size:7pt;margin-bottom:1.5mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-scroll{overflow:visible;max-height:none!important;border:1px solid #cfcfcf;border-radius:2mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab1 thead th{position:static;box-shadow:none}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab1{width:100%;min-width:0}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab1 td{min-width:0}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab.ex-tab1{font-size:7.4pt}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab.ex-tab1 th,:is(body[data-view="ex"],body[data-view="fd"]) .ex-tab.ex-tab1 td{padding:.6mm 1.1mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab.ex-tab1 .ex-emo{font-size:5.8pt;margin-right:.3mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab1 .ex-c0{position:static;box-shadow:none;border-right:1px solid #cfcfcf;min-width:19mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab1 thead{display:table-header-group}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-sig{text-decoration:none}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tabw{margin:0 0 2mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-head .ex-per{margin-top:.8mm;opacity:1}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-laud{font-size:7.8pt}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-laud td.res{min-width:0}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab{font-size:8pt}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab th,:is(body[data-view="ex"],body[data-view="fd"]) .ex-tab td{padding:.75mm 2mm;border-bottom-color:#e2e2e2}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab thead th{font-size:6.8pt}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab .u{font-size:6.3pt;margin-left:1mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-emo{font-size:6.8pt;margin-right:.6mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab tr{break-inside:avoid}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-nota,:is(body[data-view="ex"],body[data-view="fd"]) .ex-parte{font-size:7pt;margin-bottom:1.5mm}
   /* culturas: os cartões grandes podem continuar na página seguinte (antes pulavam inteiros e deixavam a folha vazia) */
-  body[data-view="ex"] .ex-cults{grid-template-columns:repeat(3,1fr);gap:3mm}
-  body[data-view="ex"] .ex-cults.so{display:block}
-  body[data-view="ex"] .ex-cults + .ex-cults{margin-top:3mm}
-  body[data-view="ex"] .ex-cult{display:block;overflow:visible;border-radius:2mm}
-  body[data-view="ex"] .ex-cult:not(.atb){break-inside:avoid}
-  body[data-view="ex"] .ex-cult.atb{break-inside:auto}
-  body[data-view="ex"] .ex-cult-h{padding:1.1mm 3mm;font-size:7.8pt;break-after:avoid;border-radius:2mm 2mm 0 0}
-  body[data-view="ex"] .ex-cult-b{padding:1.5mm 2.5mm;font-size:8pt}
-  body[data-view="ex"] .ex-cult-b p{margin:.3mm 0}
-  body[data-view="ex"] .ex-abg span{font-size:7.5pt;padding:.4mm 2.5mm}
-  body[data-view="ex"] .ex-grafs{grid-template-columns:repeat(3,1fr)}
-  body[data-view="ex"] .ex-pac{margin:0}
-  body[data-view="ex"] .ex-pac + .ex-pac{break-before:page}
-  body[data-view="ex"] .ex-micros{gap:1.5mm 3mm;margin:0 0 1.5mm}
-  body[data-view="ex"] .ex-micros .ex-micro{flex-basis:60mm;padding:1mm 2mm}
-  body[data-view="ex"] .ex-micro svg{width:8mm;height:8mm}
-  body[data-view="ex"] .ex-micro strong{font-size:8.5pt}
-  body[data-view="ex"] .ex-micro small{font-size:7pt}
-  body[data-view="ex"] .ex-abgs{gap:2.5mm;margin:1.5mm 0 .5mm}
-  body[data-view="ex"] .ex-abgs.n2{grid-template-columns:1fr 1fr}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-cults{grid-template-columns:repeat(3,1fr);gap:3mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-cults.so{display:block}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-cults + .ex-cults{margin-top:3mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-cult{display:block;overflow:visible;border-radius:2mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-cult:not(.atb){break-inside:avoid}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-cult.atb{break-inside:auto}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-cult-h{padding:1.1mm 3mm;font-size:7.8pt;break-after:avoid;border-radius:2mm 2mm 0 0}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-cult-b{padding:1.5mm 2.5mm;font-size:8pt}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-cult-b p{margin:.3mm 0}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-abg span{font-size:7.5pt;padding:.4mm 2.5mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-grafs{grid-template-columns:repeat(3,1fr)}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-pac{margin:0}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-pac + .ex-pac{break-before:page}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-micros{gap:1.5mm 3mm;margin:0 0 1.5mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-micros .ex-micro{flex-basis:60mm;padding:1mm 2mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-micro svg{width:8mm;height:8mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-micro strong{font-size:8.5pt}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-micro small{font-size:7pt}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-abgs{gap:2.5mm;margin:1.5mm 0 .5mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-abgs.n2{grid-template-columns:1fr 1fr}
   /* cada antibiograma fica inteiro na mesma página (prints do autor, 03/12/2026: as colunas se dividiam entre duas folhas);
      o cartão da cultura pode continuar na página seguinte, mas só entre um bloco e outro */
-  body[data-view="ex"] .ex-abg-b{overflow:visible;border-radius:2mm;break-inside:avoid}
-  body[data-view="ex"] .ex-micros,body[data-view="ex"] .ex-micro,body[data-view="ex"] .ex-cult-b > p{break-inside:avoid}
-  body[data-view="ex"] .ex-laud tr{break-inside:auto}
-  body[data-view="ex"] .ex-laud tr.multi{break-inside:avoid}
-  body[data-view="ex"] .ex-laud .lc{margin:0 0 1mm}
-  body[data-view="ex"] .ex-laud .lc.int{display:none}
-  body[data-view="ex"] .ex-amo{break-inside:avoid;margin:0 0 2.5mm}
-  body[data-view="ex"] .ex-amo-h{font-size:7.8pt;margin:0 0 1mm}
-  body[data-view="ex"] .ex-tab.ex-amot{font-size:7.6pt;width:auto;min-width:0}
-  body[data-view="ex"] .ex-abg-h{padding:1mm 2.5mm;font-size:7.3pt;gap:.3mm 4mm;break-after:avoid;border-radius:2mm 2mm 0 0}
-  body[data-view="ex"] .ex-abg-h .t{font-size:6.8pt}
-  body[data-view="ex"] .ex-abg-h .org em{font-size:8.5pt}
-  body[data-view="ex"] .ex-atbl{columns:3;font-size:7.6pt}
-  body[data-view="ex"] .ex-abgs.n2 .ex-atbl{columns:2}
-  body[data-view="ex"] .ex-atbl li{padding:.45mm 2mm;gap:1.5mm}
-  body[data-view="ex"] .ex-st{font-size:6.6pt}
-  body[data-view="ex"] .ex-sir{font-size:6.6pt;padding:0 1mm}
-  body[data-view="ex"] .ex-and{font-size:7.5pt;margin-top:1mm}
-  body[data-view="ex"] .ex-leg{font-size:6.6pt;margin-top:1.5mm}
-  body[data-view="ex"] .ex-list li{margin:.6mm 0;font-size:8pt}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-abg-b{overflow:visible;border-radius:2mm;break-inside:avoid}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-micros,:is(body[data-view="ex"],body[data-view="fd"]) .ex-micro,:is(body[data-view="ex"],body[data-view="fd"]) .ex-cult-b > p{break-inside:avoid}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-laud tr{break-inside:auto}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-laud tr.multi{break-inside:avoid}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-laud .lc{margin:0 0 1mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-laud .lc.int{display:none}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-amo{break-inside:avoid;margin:0 0 2.5mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-amo-h{font-size:7.8pt;margin:0 0 1mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab.ex-amot{font-size:7.6pt;width:auto;min-width:0}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-abg-h{padding:1mm 2.5mm;font-size:7.3pt;gap:.3mm 4mm;break-after:avoid;border-radius:2mm 2mm 0 0}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-abg-h .t{font-size:6.8pt}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-abg-h .org em{font-size:8.5pt}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-atbl{columns:3;font-size:7.6pt}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-abgs.n2 .ex-atbl{columns:2}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-atbl li{padding:.45mm 2mm;gap:1.5mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-st{font-size:6.6pt}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-sir{font-size:6.6pt;padding:0 1mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-and{font-size:7.5pt;margin-top:1mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-leg{font-size:6.6pt;margin-top:1.5mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-list li{margin:.6mm 0;font-size:8pt}
 }
 #sc{max-width:max(900px,var(--wmax));margin:0 auto}
 .sc-cat h3{margin:18px 2px 8px;font-size:.95rem;color:var(--muted);font-weight:600}
@@ -840,6 +840,48 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
 .toast.show{opacity:1}
 
+
+/* ---------- folha diária (pedido do autor, 04/12/2026) ---------- */
+#fd{max-width:max(1100px,var(--wmax));margin:0 auto}
+.fd-top{display:grid;gap:12px;margin:8px 0 18px}
+.fd-gs{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.fd-g{border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;margin:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
+.fd-g legend{display:flex;gap:10px;align-items:center;font-weight:700;padding:0 6px}
+.fd-g legend .btn{min-height:34px;padding:4px 12px;font-size:.8rem}
+.fd-g > .btn{min-height:38px;font-size:.82rem}
+.fd-exo{display:grid;gap:6px;width:100%}
+.fd-exo select{max-width:12em;padding:8px;border:1px solid var(--line);border-radius:var(--radius);background:var(--field);color:var(--ink);font:inherit}
+.fd-av{color:var(--accent)}
+.fd-acts{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.fd-sheet{max-width:210mm;margin:0 auto 18px;border:1px solid var(--line);border-radius:var(--radius);padding:14px;background:var(--card);display:grid;gap:10px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.fd-sh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--accent)}
+.fd-st{display:flex;gap:8px;align-items:center;font-weight:700;font-size:.9rem;margin-bottom:6px}
+.fd-l{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:.85rem;flex:none}
+.fd-ta{display:block;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;font:inherit;font-size:.92rem;line-height:1.45;background:var(--field);color:var(--ink);resize:vertical}
+.fd-ta.fd-pauta{line-height:28px;padding-top:4px;background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,var(--line) 31px,var(--line) 32px);background-attachment:local;line-height:32px}
+.fd-vits{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;margin-bottom:8px}
+.fd-v{display:grid;gap:2px;font-size:.75rem;color:var(--muted)}
+.fd-v input{border:1px solid var(--line);border-radius:var(--radius);padding:8px;font:inherit;font-size:.9rem;background:var(--field);color:var(--ink);min-width:0}
+#fdPrint{display:none;font-family:Verdana,Geneva,sans-serif;color:#000;background:#fff}
+#fdPrint.fd-medir{display:block;position:absolute;left:-10000px;top:0;width:194mm;visibility:hidden}
+.fd-pag{height:281mm;box-sizing:border-box;display:flex;flex-direction:column;gap:1.6mm;overflow:hidden;font-size:8.6pt}
+.fd-pag + .fd-pag{break-before:page}
+.fd-pcab{display:flex;justify-content:space-between;align-items:baseline;border-bottom:.6mm solid #7A2E3B;padding-bottom:1mm;color:#7A2E3B;font-size:10pt;flex:none}
+.fd-pb{position:relative;border:.3mm solid #b9b9b9;border-radius:2mm;padding:1.4mm 2.5mm 1.8mm;display:flex;flex-direction:column;min-height:0;overflow:hidden;box-sizing:border-box}
+.fd-ph{display:flex;gap:2mm;align-items:center;font-weight:700;color:#7A2E3B;font-size:8pt;flex:none;margin-bottom:1mm}
+.fd-ph .fd-l{width:5mm;height:5mm;font-size:7.5pt;background:#7A2E3B;color:#fff}
+.fd-i{flex:0 0 17mm}.fd-s{flex:0 0 40mm}.fd-b{flex:0 0 52mm}.fd-a{flex:1 1 auto}.fd-r{flex:0 0 66mm}
+.fd-pt{--fs:9pt;flex:1 1 auto;min-height:0;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--fs);line-height:1.3}
+.fd-a .fd-pt,.fd-r .fd-pt{--fs:11pt}
+.fd-a .fd-pt.fd-pauta,.fd-r .fd-pt.fd-pauta{--lh:calc(var(--fs) * 1.7)}
+.fd-pt.fd-pauta{--lh:calc(var(--fs) * 1.55);line-height:var(--lh);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--lh) - .3mm),#c8c8c8 calc(var(--lh) - .3mm),#c8c8c8 var(--lh))}
+.fd-pb:has(.corta)::after{content:"… continua na ficha";position:absolute;right:2.5mm;bottom:.6mm;font-size:6.5pt;background:#fff;color:#7A2E3B;padding:0 1mm}
+.fd-pv{display:grid;gap:1.2mm;margin-bottom:1.2mm;flex:none}
+.fd-pv.n8{grid-template-columns:repeat(8,1fr)}.fd-pv.n10{grid-template-columns:repeat(5,1fr)}
+.fd-pvi{border:.3mm solid #b9b9b9;border-radius:1.5mm;height:10mm;padding:.6mm 1.4mm;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between}
+.fd-pvi span{font-size:6.5pt;color:#555}.fd-pvi b{font-size:9pt}
+@page folhadia{size:A4 portrait;margin:8mm}
+
 /* ---------- impressão ---------- */
 @page exames{size:A4 landscape;margin:9mm 8mm}
 @page passometro{size:A4 portrait;margin:13mm 13mm}
@@ -866,6 +908,13 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   body[data-view="alta"] .sa-top,body[data-view="alta"] .sa-copy{display:none!important}
   body[data-view="interc"] .ic-acts,body[data-view="interc"] .ic-top{display:none!important}
   body[data-view="ps"] #psPrint{display:block;page:passometro}
+  body[data-view="fd"] main,body[data-view="fd"] footer.refs{display:none!important}
+  body[data-view="fd"] #fdPrint{display:block}
+  #fdPrint .ex-noprint{display:none!important}
+  body[data-view="fd"]{padding:0;margin:0;width:auto;min-width:0}
+  #fdPrint .fd-pag{page:folhadia}
+  #fdPrint .ex-pac{page:exames;margin:0}
+  #fdPrint,#fdPrint *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body[data-view="ps"]{padding:0;margin:0;width:auto;min-width:0}
   #psPrint *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   #rxPrint *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -920,6 +969,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
       <button class="h-card" type="button" data-hm="enf"><span class="h-card-t">Evolução enfermaria</span><span class="h-card-s">Clínica médica</span><span class="h-card-n" data-hm-n="enf"></span></button>
       <button class="h-card" type="button" data-hm="nota"><span class="h-card-t">Notas</span><span class="h-card-s">Bloco de notas por paciente</span><span class="h-card-n" data-hm-n="nota"></span></button>
       <button class="h-card" type="button" data-hm="ex"><span class="h-card-t">Extração e análise de exames</span><span class="h-card-s">Biomega: tabela evolutiva, gráficos, culturas e pendentes</span><span class="h-card-n">Para imprimir</span></button>
+      <button class="h-card" type="button" data-hm="fd"><span class="h-card-t">Folha diária</span><span class="h-card-s">ISBAR em A4 para imprimir, digitar ou escrever à mão, com os exames</span></button>
       <button class="h-card" type="button" data-hm="sc"><span class="h-card-t">Escores e calculadoras</span><span class="h-card-s">SOFA, APACHE II, NEWS2, gasometria, Wells, CKD-EPI e outros</span><span class="h-card-n" id="hmScN">33 calculadoras</span></button>
       <button class="h-card" type="button" data-hm="all"><span class="h-card-t">Meus pacientes</span><span class="h-card-s">Todos os prontuários</span><span class="h-card-n" data-hm-n="all"></span></button>
     </div>
@@ -1055,6 +1105,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <div id="exPrev"></div>
   </div>
   </section>
+  <section id="fd" data-views="fd" aria-label="Folha diária"></section>
   <section id="sc" data-views="sc" aria-label="Escores e calculadoras">
     <div class="sc-top">
       <div class="fld w-full"><label for="scPac">Paciente (os dados da ficha entram preenchidos)</label><div class="inp"><select id="scPac"></select></div></div>
@@ -1076,6 +1127,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 </main>
 <div id="rxPrint"></div>
 <div id="psPrint"></div>
+<div id="fdPrint"></div>
 <datalist id="rxFreqList"></datalist>
 
 <footer class="refs" data-views="chart">
@@ -1323,7 +1375,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-04d";
+const APP_VERSAO = "2026-12-04e";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -3555,7 +3607,8 @@ function cleanupBlankPatients(){
 }
 
 function setView(v){
-  if (v !== "list" && v !== "ck" && v !== "sc" && v !== "ex" && !cur()) v = "list";
+  if (v !== "list" && v !== "ck" && v !== "sc" && v !== "ex" && v !== "fd" && !cur()) v = "list";
+  if (v === "fd" && view !== "fd") fdEd.clear();   // o que foi digitado na folha diária não fica guardado (decisão do autor)
   if (v === "rx") v = "chart";   // aba de prescrição retirada a pedido do autor (03/12/2026); os dados antigos ficam guardados
   if (v === "ps" && cur().tpl !== "cti") v = "chart";   // passômetro só no CTI
   if (v === "alta" && cur().tpl === "nota") v = "chart";   // sumário de alta: CTI e enfermaria
@@ -3572,7 +3625,7 @@ function setView(v){
   $("#btnAdm").hidden = !(v === "chart" && cur() && cur().tpl === "cti");
   menuState();
   $("#btnBack").textContent = backTo === "ck" ? "← Checklist" : "← Pacientes";
-  $("#btnBack").hidden = v === "ck" || v === "sc" || v === "ex" || !$("#btnBack").dataset.views.split(" ").includes(v);
+  $("#btnBack").hidden = v === "ck" || v === "sc" || v === "ex" || v === "fd" || !$("#btnBack").dataset.views.split(" ").includes(v);
   if (v === "list"){
     $("#vtitle").textContent = "Meus pacientes";
     document.title = "Anamnesia · Pacientes";
@@ -3581,6 +3634,10 @@ function setView(v){
     $("#vtitle").textContent = "Extração e análise de exames";
     document.title = "Anamnesia · Exames";
     renderEx();
+  } else if (v === "fd"){
+    $("#vtitle").textContent = "Folha diária";
+    document.title = "Anamnesia · Folha diária";
+    renderFd();
   } else if (v === "sc"){
     $("#vtitle").textContent = "Escores e calculadoras";
     document.title = "Anamnesia · Escores";
@@ -7317,23 +7374,25 @@ $("#ex").addEventListener("click", e => {
 });
 $("#exGrafX").addEventListener("click", () => $("#exGrafDlg").close());
 // etapa 4: a folha (o que vai para a impressão, em A4 deitada)
+// a folha de exames de um paciente (tela "Imprimir" da extração e folha extra da folha diária)
+function exPacSecao(x, jan, c){
+  const u = x.u, dias = c.dias;
+  const cab = el("div", { class: "ex-head" }, el("div", { class: "t", text: "Exames laboratoriais · Biomega" + (c.mod ? " · " + TPL_LABEL[c.mod] : "") }), el("div", { class: "n", text: x.rotulo }),
+    el("div", { class: "m" }, x.rotulo === "Prontuário " + x.pront ? null : el("span", { text: "Prontuário " + x.pront }), el("span", { text: `Busca: últimos ${dias} dias` }), el("span", { text: "Emitido em " + exQuando(c.em) })),
+    c.res ? el("div", { class: "m ex-per", text: "Na folha: " + c.res }) : null);
+  if (!u) return el("section", { class: "ex-pac" }, cab, el("p", { class: "ex-pac-erro", text: x.erro }));
+  const tab = exTabela(u, exFiltroFolha(jan, u), EX_MAXCOL_IMP), cult = exCultNos(u, jan), lf = exLaudFolha(exLaudos(u.resultados), jan);
+  const amo = jan ? exAmoFiltra(exAmostras(u.resultados), k => jan.cAmo(k)) : [];
+  return el("section", { class: "ex-pac" }, cab, ...tab.nos, tab.nos.length ? exNotas(u, tab.usou) : null,
+    amo.length ? el("h3", { class: "ex-sec" }, el("span", { text: "Urina e líquidos (por amostra)" })) : null, ...(amo.length ? exAmoTabs(amo) : []),
+    cult.length ? el("h3", { class: "ex-sec" }, el("span", { text: "Culturas e antibiogramas" })) : null, ...cult,
+    lf.length ? el("h3", { class: "ex-sec" }, el("span", { text: "Laudos sem evolução (texto)" })) : null, lf.length ? exLaudTab(lf) : null,
+    !tab.nos.length && !cult.length && !lf.length && !amo.length ? el("p", { class: "sub", text: "Nada da folha neste paciente." }) : null);
+}
 function exPrevRender(){
   const itens = exItens(), jan = exFolhaJan(), t = exModo() === "todos" ? exTodos : null, em = new Date(), res = exFolhaResumo(jan);
   $("#exPrevInfo").textContent = jan ? "Folha montada: " + res + "." : "Folha vazia: vão todos os exames e culturas do período buscado. Para escolher, volte a “Montar a impressão”.";
-  $("#exPrev").replaceChildren(...itens.map(x => {
-    const u = x.u, dias = u ? u.dias : t && t.dias;
-    const cab = el("div", { class: "ex-head" }, el("div", { class: "t", text: "Exames laboratoriais · Biomega" + (t ? " · " + TPL_LABEL[t.mod] : "") }), el("div", { class: "n", text: x.rotulo }),
-      el("div", { class: "m" }, x.rotulo === "Prontuário " + x.pront ? null : el("span", { text: "Prontuário " + x.pront }), el("span", { text: `Busca: últimos ${dias} dias` }), el("span", { text: "Emitido em " + exQuando(em) })),
-      res ? el("div", { class: "m ex-per", text: "Na folha: " + res }) : null);
-    if (!u) return el("section", { class: "ex-pac" }, cab, el("p", { class: "ex-pac-erro", text: x.erro }));
-    const tab = exTabela(u, exFiltroFolha(jan, u), EX_MAXCOL_IMP), cult = exCultNos(u, jan), lf = exLaudFolha(exLaudos(u.resultados), jan);
-    const amo = jan ? exAmoFiltra(exAmostras(u.resultados), k => jan.cAmo(k)) : [];
-    return el("section", { class: "ex-pac" }, cab, ...tab.nos, tab.nos.length ? exNotas(u, tab.usou) : null,
-      amo.length ? el("h3", { class: "ex-sec" }, el("span", { text: "Urina e líquidos (por amostra)" })) : null, ...(amo.length ? exAmoTabs(amo) : []),
-      cult.length ? el("h3", { class: "ex-sec" }, el("span", { text: "Culturas e antibiogramas" })) : null, ...cult,
-      lf.length ? el("h3", { class: "ex-sec" }, el("span", { text: "Laudos sem evolução (texto)" })) : null, lf.length ? exLaudTab(lf) : null,
-      !tab.nos.length && !cult.length && !lf.length && !amo.length ? el("p", { class: "sub", text: "Nada da folha neste paciente." }) : null);
-  }));
+  $("#exPrev").replaceChildren(...itens.map(x => exPacSecao(x, jan, { dias: x.u ? x.u.dias : t && t.dias, mod: t && t.mod, em, res })));
   exRolaFim($("#exPrev"));
 }
 // a impressão sempre leva a folha (mesmo com Ctrl+P em outra etapa)
@@ -7519,6 +7578,150 @@ function buildPsPrint(soId){
 $("#btnPsTodos").addEventListener("click", () => { saveNow(); buildPsPrint(); window.print(); });
 $("#btnPsUm").addEventListener("click", () => { saveNow(); buildPsPrint(store.currentBy[store.mode]); window.print(); });
 $("#btnSaPrint").addEventListener("click", () => { saveNow(); doPrint(); });
+/* =====================================================================
+   FOLHA DIÁRIA (pedido do autor, 04/12/2026)
+   Uma folha A4 por paciente escolhido (CTI e enfermaria), no formato ISBAR: I, S e B puxados da ficha (editáveis
+   aqui, sem gravar), A com os espaços dos dados vitais e um espaço grande, R com espaço para as condutas do dia
+   depois da discussão com a preceptoria/horizontal. A e R podem ser digitados (PC/tablet) ou escritos à mão (pautas).
+   Nada do que é digitado aqui é guardado (decisão do autor). Opção de uma folha extra de exames (Biomega) depois de
+   cada paciente, com os exames escolhidos em Extração › Montar a impressão.
+   ===================================================================== */
+const fdEd = new Map();   // "pid:campo" → texto digitado (só na memória da tela)
+let fdSel = new Set(), fdOpt = { i: true, s: true, b: true, ex: false, dias: 7 }, fdExCache = new Map(), fdOcupado = false;
+const fdLeitoN = d => { const l = String(d.leito || ""); return /^\d+$/.test(l) ? Number(l) : 999; };
+const fdPacs = () => Object.entries(store.patients).filter(([, p]) => p.tpl === "cti" || p.tpl === "enf")
+  .sort(([, a], [, b]) => (a.tpl === b.tpl ? 0 : a.tpl === "cti" ? -1 : 1) || fdLeitoN(a.data || {}) - fdLeitoN(b.data || {}) || ptLabel(a).localeCompare(ptLabel(b), "pt-BR"));
+// dados vitais de cada módulo (os mesmos itens do bloco Dados vitais da ficha) + diurese e balanço hídrico
+const FD_VIT = { cti: ["PA", "PAM", "FC", "FR", "SpO2", "Tmáx", "Diurese", "BH"], enf: ["PA", "FC", "FR", "Tax", "SpO2", "Suporte de O2", "Dor (EVN)", "Glicemias", "Diurese", "BH"] };
+// I, S e B como estão escritos na ficha (sem interpretação)
+function fdDaFicha(p){
+  const d = p.data || {}, v = k => String(d[k] == null ? "" : d[k]).trim(), cti = p.tpl === "cti";
+  const idade = v("idade") ? (/anos?$/i.test(v("idade")) ? v("idade") : v("idade") + " anos") : "";
+  const dd = cti && CALC.dcti(d);
+  const i = [admJ([v("nome"), idade, d.sexo === "F" ? "Feminino" : d.sexo === "M" ? "Masculino" : ""]),
+    admJ([v("leito") && "Leito " + v("leito"), cti ? v("adm_hosp") && "Admissão SCBH: " + brDate(v("adm_hosp")) : v("adm_hosp") && "Admissão: " + brDate(v("adm_hosp")),
+      cti && v("adm_cti") && "Admissão CTI: " + brDate(v("adm_cti")) + (dd ? ` (D${dd})` : ""), !cti && v("dih") && "DIH " + v("dih")])].filter(Boolean).join("\n");
+  const probs = []; for (let n = 1; n <= 12; n++){ const t = v(`prob_${n}`); if (t) probs.push(`${probs.length + 1}) ${t}`); }
+  const ctx = admUmaLinha(v(cti ? "motivo" : "contexto")).replace(/ \| /g, " ");
+  const atb = psAtbTxt(d, "atbs"), atbp = psAtbTxt(d, "atbp");
+  const b = [!cti && v("motivo") && "Motivo da internação: " + v("motivo"), ctx && "Contexto: " + ctx, v("comorb") && "Comorbidades: " + admUmaLinha(v("comorb")),
+    v(cti ? "meds" : "muc") && "Medicações de uso contínuo: " + admUmaLinha(v(cti ? "meds" : "muc")),
+    atb && "Antimicrobianos em uso: " + atb, atbp && "Antimicrobianos prévios: " + atbp].filter(Boolean).join("\n");
+  return { i, s: probs.join("\n"), b };
+}
+const fdTxt = (id, k) => { const key = id + ":" + k; if (fdEd.has(key)) return fdEd.get(key);
+  if (k === "i" || k === "s" || k === "b") return fdOpt[k] ? fdDaFicha(store.patients[id])[k] : "";
+  return ""; };
+const FD_BL = [["i", "I", "Identificação"], ["s", "S", "Situação · lista de problemas"], ["b", "B", "Background · contexto da internação e histórico prévio"],
+  ["a", "A", "Avaliação"], ["r", "R", "Recomendação · condutas do dia (após discussão com a preceptoria/horizontal)"]];
+function renderFd(){
+  const box = $("#fd"); if (!box) return;
+  const pacs = fdPacs();
+  [...fdSel].forEach(id => { if (!store.patients[id]) fdSel.delete(id); });
+  const jan = exFolhaJan(), res = exFolhaResumo(jan);
+  const grupo = (mod, rot) => { const l = pacs.filter(([, p]) => p.tpl === mod); if (!l.length) return null;
+    return el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: rot }), el("button", { class: "btn", type: "button", "data-fdmarca": mod, text: "Marcar todos" })),
+      ...l.map(([id, p]) => el("label", { class: "opt fd-pac" }, el("input", { type: "checkbox", "data-fdpid": id, checked: fdSel.has(id) ? true : null }), el("span", { text: ptLabel(p) })))); };
+  const chk = (k, txt) => el("label", { class: "opt" }, el("input", { type: "checkbox", "data-fdopt": k, checked: fdOpt[k] ? true : null }), el("span", { text: txt }));
+  const sel = [...fdSel].filter(id => store.patients[id]).sort((a, b) => pacs.findIndex(x => x[0] === a) - pacs.findIndex(x => x[0] === b));
+  box.replaceChildren(
+    el("div", { class: "fd-top" },
+      el("p", { class: "sub", text: "Uma folha A4 por paciente: Identificação, Situação e Background puxados da ficha (pode editar aqui); Avaliação e Recomendação para digitar ou escrever à mão no papel ou no tablet. O que for digitado aqui não fica guardado." }),
+      pacs.length ? el("div", { class: "fd-gs" }, grupo("cti", "CTI"), grupo("enf", "Enfermaria")) : el("p", { class: "sub", text: "Nenhum paciente do CTI ou da enfermaria." }),
+      el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "Puxar da ficha" })), el("div", { class: "opts" }, chk("i", "Identificação"), chk("s", "Situação"), chk("b", "Background")),
+        el("button", { class: "btn", type: "button", "data-fdacao": "recarrega", text: "Desfazer as edições (voltar ao que está na ficha)" })),
+      el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "Exames laboratoriais" })),
+        el("div", { class: "opts" }, chk("ex", "Incluir uma folha de exames depois de cada paciente (A4 deitada)")),
+        fdOpt.ex ? el("div", { class: "fd-exo" },
+          el("label", { for: "fdDias", text: "Buscar os últimos " }),
+          el("select", { id: "fdDias" }, ...[3, 7, 14, 30, 60].map(n => el("option", { value: String(n), text: n + " dias", selected: fdOpt.dias === n ? true : null }))),
+          el("p", { class: "sub", text: jan ? "Exames escolhidos (Extração › Montar a impressão): " + res + "." : "Nenhum exame escolhido em Extração › Montar a impressão: a folha leva todos os exames e culturas do período." }),
+          !session ? el("p", { class: "sub fd-av", text: "Para buscar os exames, entre na conta." }) : !bioCred() ? el("p", { class: "sub fd-av", text: "Para buscar os exames daqui, faça antes uma busca na Extração marcando “lembrar” a senha do portal." }) : null,
+          el("p", { class: "sub", text: "Os pacientes sem o prontuário do Biomega na ficha ficam sem a folha de exames." })) : null),
+      el("div", { class: "fd-acts" }, el("button", { class: "btn primary", type: "button", id: "fdGo", disabled: sel.length && !fdOcupado ? null : true, text: `Gerar PDF / imprimir (${sel.length})` }),
+        el("span", { class: "sub", id: "fdMsg" }))),
+    ...sel.map(id => fdFolhaTela(id)));
+}
+// folha de um paciente na tela (editável)
+function fdFolhaTela(id){
+  const p = store.patients[id], d = p.data || {}, cti = p.tpl === "cti";
+  const area = (k, rows, cls) => el("textarea", { class: "fd-ta" + (cls ? " " + cls : ""), rows: String(rows), "data-fdk": id + ":" + k, "aria-label": k }, fdTxt(id, k));
+  const vit = FD_VIT[p.tpl].map((l, n) => el("label", { class: "fd-v" }, el("span", { text: l }), el("input", { type: "text", "data-fdk": `${id}:v${n}`, value: fdTxt(id, "v" + n) })));
+  return el("article", { class: "fd-sheet" },
+    el("div", { class: "fd-sh" }, el("b", { text: ptLabel(p) }), el("span", { text: (cti ? "CTI" : "Enfermaria") + " · " + brDate(todayISO()) })),
+    ...FD_BL.map(([k, L, t]) => el("div", { class: "fd-sb" }, el("div", { class: "fd-st" }, el("span", { class: "fd-l", text: L }), el("span", { text: t })),
+      k === "a" ? el("div", { class: "fd-vits" }, ...vit) : null,
+      area(k, k === "a" ? 8 : k === "r" ? 7 : k === "i" ? 2 : k === "b" ? 6 : 4, k === "a" || k === "r" ? "fd-pauta" : ""))));
+}
+$("#fd").addEventListener("input", e => { const k = e.target.dataset && e.target.dataset.fdk; if (k) fdEd.set(k, e.target.value); });
+$("#fd").addEventListener("change", e => {
+  const t = e.target;
+  if (t.dataset.fdpid){ if (t.checked) fdSel.add(t.dataset.fdpid); else fdSel.delete(t.dataset.fdpid); renderFd(); }
+  else if (t.dataset.fdopt){ fdOpt[t.dataset.fdopt] = t.checked; renderFd(); }
+  else if (t.id === "fdDias"){ fdOpt.dias = Number(t.value) || 7; }
+});
+$("#fd").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.fdmarca){ const l = fdPacs().filter(([, p]) => p.tpl === b.dataset.fdmarca).map(([id]) => id), todos = l.every(id => fdSel.has(id));
+    l.forEach(id => todos ? fdSel.delete(id) : fdSel.add(id)); renderFd(); }
+  else if (b.dataset.fdacao === "recarrega"){ [...fdEd.keys()].filter(k => /:(i|s|b)$/.test(k)).forEach(k => fdEd.delete(k)); renderFd(); }
+  else if (b.id === "fdGo") fdGerar();
+});
+// exames de cada paciente (busca no Biomega com a mesma rotina da extração; só na memória)
+async function fdExames(ids){
+  const msg = $("#fdMsg"), unidade = (store.settings && store.settings.bioUnid) || "";
+  for (let n = 0; n < ids.length; n++){
+    const id = ids[n], p = store.patients[id], pront = String(p.data.bio_pront || "").replace(/\D/g, "");
+    const ch = id + ":" + fdOpt.dias + ":" + pront, x = { pid: id, rotulo: ptLabel(p), pront };
+    if (fdExCache.has(ch)) continue;
+    if (!pront){ fdExCache.set(ch, { ...x, erro: "Sem o prontuário do Biomega na ficha." }); continue; }
+    if (!session || !bioCred()){ fdExCache.set(ch, { ...x, erro: "Exames não buscados: entre na conta e lembre a senha do portal na Extração." }); continue; }
+    try {
+      msg.textContent = `Exames: paciente ${n + 1} de ${ids.length} (${ptLabel(p)})…`;
+      const u = await bioCarregar(pront, fdOpt.dias, unidade, t => { msg.textContent = `Exames: paciente ${n + 1} de ${ids.length} (${ptLabel(p)}): ${t}`; }, null);
+      fdExCache.set(ch, { ...x, u: { ...u, pid: id, rotulo: ptLabel(p) } });
+    } catch(err){ fdExCache.set(ch, { ...x, erro: bioErroBusca(err) }); }
+  }
+  msg.textContent = "";
+}
+// letra que diminui até o texto caber no quadro (I, S, B, A e R); se nem assim couber, avisa que continua na ficha
+function fdCabe(e, min, max){
+  for (let f = max; f >= min; f -= .25){ e.style.setProperty("--fs", f + "pt"); if (e.scrollHeight <= e.clientHeight + 1) return; }
+  e.classList.add("corta");
+}
+function fdMontaPrint(){
+  const out = $("#fdPrint"), ids = fdPacs().map(([id]) => id).filter(id => fdSel.has(id)), hoje = brDate(todayISO());
+  const jan = exFolhaJan(), res = exFolhaResumo(jan), em = new Date(), semEx = [];
+  out.replaceChildren(...ids.flatMap(id => {
+    const p = store.patients[id], cti = p.tpl === "cti";
+    const txt = k => String(fdTxt(id, k) || "").trim();
+    const bl = (k, L, t, extra) => el("div", { class: "fd-pb fd-" + k }, el("div", { class: "fd-ph" }, el("span", { class: "fd-l", text: L }), el("span", { text: t })), extra || null,
+      el("div", { class: "fd-pt fd-pauta", text: txt(k) }));
+    const vits = el("div", { class: "fd-pv n" + FD_VIT[p.tpl].length }, ...FD_VIT[p.tpl].map((l, n) => el("div", { class: "fd-pvi" }, el("span", { text: l }), el("b", { text: txt("v" + n) }))));
+    const folha = el("section", { class: "fd-pag" },
+      el("div", { class: "fd-pcab" }, el("b", { text: "Folha diária · " + (cti ? "CTI" : "Enfermaria") }), el("span", { text: hoje })),
+      ...FD_BL.map(([k, L, t]) => bl(k, L, t, k === "a" ? vits : null)));
+    if (!fdOpt.ex) return [folha];
+    const x = fdExCache.get(id + ":" + fdOpt.dias + ":" + String(p.data.bio_pront || "").replace(/\D/g, ""));
+    if (!x || !x.u){ semEx.push(ptLabel(p) + (x && x.erro ? " (" + x.erro.replace(/\.$/, "") + ")" : "")); return [folha]; }   // sem exames: não gasta folha
+    return [folha, exPacSecao(x, jan, { dias: fdOpt.dias, mod: p.tpl, em, res })];
+  }));
+  // medir com a largura da folha (A4 em pé, margens de 8 mm) e ajustar a letra de cada quadro
+  out.classList.add("fd-medir");
+  out.querySelectorAll(".fd-pt").forEach(e => { if (e.textContent) fdCabe(e, 6.5, e.closest(".fd-a,.fd-r") ? 11 : 9); });
+  out.classList.remove("fd-medir");
+  const m = $("#fdMsg"); if (m) m.textContent = semEx.length ? "Sem folha de exames: " + semEx.join("; ") + "." : "";
+}
+async function fdGerar(){
+  const ids = fdPacs().map(([id]) => id).filter(id => fdSel.has(id)); if (!ids.length) return;
+  fdOcupado = true; const go = $("#fdGo"); if (go) go.disabled = true;
+  try { if (fdOpt.ex) await fdExames(ids); fdMontaPrint(); fdImprimindo = true; window.print(); }
+  finally { fdOcupado = false; if (view === "fd"){ const g = $("#fdGo"); if (g) g.disabled = false; } }
+}
+let fdImprimindo = false;
+// Ctrl+P na tela da folha diária: monta com o que já foi buscado
+window.addEventListener("beforeprint", () => { if (view === "fd" && !fdImprimindo) fdMontaPrint(); fdImprimindo = false; });
+
 
 /* =====================================================================
    TEXTO DE ADMISSÃO DO CTI (pedido do autor, 16/11/2026)
@@ -7960,7 +8163,7 @@ $("#homeAcct").addEventListener("click", openAccountEntry);
 $("#homeCode2").addEventListener("click", openCodeDlg);
 $("#homeMenuStep").addEventListener("click", e => {
   const b = e.target.closest("[data-hm]"); if (!b) return;
-  if (b.dataset.hm === "sc" || b.dataset.hm === "ex"){ hideHome(); setView(b.dataset.hm); return; }
+  if (b.dataset.hm === "sc" || b.dataset.hm === "ex" || b.dataset.hm === "fd"){ hideHome(); setView(b.dataset.hm); return; }
   listFilter = b.dataset.hm; listQuery = ""; $("#search").value = "";
   hideHome(); setView("list");
 });
