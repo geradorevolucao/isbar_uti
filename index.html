@@ -1199,6 +1199,52 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .ex-p2-go{flex:0 1 auto;min-height:50px;padding:0 18px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font:inherit;font-size:1rem;font-weight:600;cursor:pointer;box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 30%,transparent)}
 .ex-vcard .ex-amot th[scope=row],.ex-vcard .ex-amot thead th:first-child{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:inset -1px 0 0 var(--line)}
 @media (max-width:600px){.ex-vh .dl2{display:none}.ex-vh{font-size:.92rem}.ex-p2-links{flex:none}.ex-mini{font-size:.7rem;padding:4px 8px}.ex-p2-go{flex:1 1 auto;min-width:0;font-size:.9rem;padding:0 12px;line-height:1.2}}
+/* ---------- extração, etapa 3 no modelo do autor (05/12/2026) ---------- */
+#exP3{max-width:1100px;margin:0 auto}
+#exP3 .ex-sel{border:0;background:none;padding:0;margin:0 0 12px}
+.ex-dica{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--steel) 70%,transparent);border-radius:12px;background:color-mix(in srgb,var(--steel) 22%,var(--card));color:var(--ink);font-size:.92rem;line-height:1.4}
+.ex-gtabs{display:flex;gap:8px;overflow-x:auto;margin:0 0 12px;padding:2px 0 4px;scrollbar-width:thin}
+.ex-gtab{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:84px;min-height:68px;padding:8px 12px;border:1px solid #C9CDD3;border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:.85rem;cursor:pointer}
+.ex-gtab svg{width:26px;height:26px}
+.ex-gtab.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ex-gtab.on svg{background:#fff;border-radius:8px;padding:2px}
+.ex-tempo{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 12px}
+.ex-tempo > label{font-size:.85rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--ink)}
+.ex-tchip{min-height:38px;padding:0 12px;border:1px solid #C9CDD3;border-radius:10px;background:#EEEEEC;color:var(--ink);font:inherit;font-size:.88rem;cursor:pointer}
+.ex-tchip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ex-selq{margin:0 0 10px;background:var(--card)}
+.ex-incall{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:0 0 10px;padding:6px 14px;border:2px solid var(--coral);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:.98rem;cursor:pointer;box-shadow:0 2px 8px color-mix(in srgb,var(--coral) 18%,transparent)}
+.ex-incall b{color:var(--coral);font-size:1.2rem;font-weight:400}
+.ex-incall.on{border-color:var(--accent);background:var(--accent);color:var(--accent-ink);box-shadow:none}
+.ex-incall.on b{color:inherit}
+#exP3 .ex-sel-list{max-height:none;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
+#exP3 .ex-sel-list li{padding:10px 12px}
+#exP3 .ex-sel-list .nm b{display:block;margin:0;font-size:1.02rem}
+#exP3 .ex-sel-list .inf{font-size:.82rem;color:var(--ink);opacity:.8}
+#exP3 .ex-sel-list .inf.um{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ex-inc{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border:1.5px solid var(--accent);border-radius:999px;background:var(--card);color:var(--accent);font:inherit;font-size:.9rem;font-weight:600;cursor:pointer;white-space:nowrap}
+.ex-inc:hover{border-color:var(--coral);color:var(--coral)}
+.ex-inc.on{background:var(--accent);color:var(--accent-ink)}
+.ex-inc.on:hover{background:color-mix(in srgb,var(--accent) 85%,#000);color:var(--accent-ink);border-color:var(--accent)}
+.ex-p3-pe{position:sticky;bottom:8px;z-index:4;margin:14px 0 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 -4px 18px rgba(27,42,65,.10)}
+#exP3 .ex-folha{margin:0 0 10px;padding:8px 10px;border:0;border-radius:12px;background:color-mix(in srgb,var(--band) 60%,var(--card));max-height:32vh;overflow:auto}
+#exP3 .ex-folha-h{flex-wrap:nowrap;justify-content:flex-start;gap:8px;font-size:.82rem;letter-spacing:.03em;text-transform:uppercase}
+#exP3 .ex-folha-h > span{min-width:0}
+@media (max-width:600px){#exP3 .ex-folha-h{font-size:.72rem;letter-spacing:.01em}#exP3 .ex-folha-h .vz{display:none}}
+#exP3 .ex-folha-h svg{width:18px;height:18px;flex:none}
+#exP3 .ex-folha-h .linkbtn{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:400}
+#exP3 .ex-folha-h .vz{text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted)}
+.ex-fchips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.ex-fchip{display:inline-flex;align-items:center;gap:4px;max-width:100%;min-height:34px;padding:2px 4px 2px 12px;border:1px solid #C9CDD3;border-radius:999px;background:var(--card);font-size:.85rem}
+.ex-fchip .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#exP3 .ex-fchip select{min-height:28px;max-width:9.5em;padding:0 2px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:.75rem;cursor:pointer}
+.ex-fchip .x{width:28px;height:28px;border:0;border-radius:50%;background:none;color:var(--ink);font-size:1.15rem;line-height:1;cursor:pointer}
+.ex-fchip .x:hover{background:var(--band)}
+.ex-p3-acts{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ex-p3-volta{min-height:44px;padding:0 16px;border:1px solid #C9CDD3;border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:.95rem;cursor:pointer}
+@media (max-width:600px){.ex-gtab{min-width:74px;font-size:.78rem;padding:6px 8px}.ex-inc{padding:0 10px;font-size:.82rem}.ex-p3-acts .ex-p2-go{flex:1 1 auto;min-width:0}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) :is(.ex-gtab,.ex-tchip:not(.on),.ex-p3-volta,.ex-fchip){background:var(--field);border-color:var(--line)}}
+:root[data-theme="dark"] :is(.ex-gtab,.ex-tchip:not(.on),.ex-p3-volta,.ex-fchip){background:var(--field);border-color:var(--line)}
 </style>
 </head>
 <body>
@@ -1379,8 +1425,12 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   </div>
   <!-- etapa 3: montar a impressão (cada item com o próprio tempo) -->
   <div id="exP3" class="ex-pg ex-noprint" hidden>
+    <!-- etapa 3 no modelo do autor (05/12/2026): grupos em abas, tempo com atalhos, "+ Incluir"/"✓ Incluído" e a folha embaixo -->
     <div id="exSel" class="ex-sel"></div>
-    <div class="ex-nav"><button class="btn" type="button" data-exstep="2">← Ver resultados</button><button class="btn primary" type="button" data-exstep="4">Ver a folha e imprimir →</button></div>
+    <div class="ex-p3-pe">
+      <div class="ex-folha" id="exFolhaBox"></div>
+      <div class="ex-p3-acts"><button class="ex-p3-volta" type="button" data-exstep="2">← Voltar</button><button class="ex-p2-go" type="button" data-exstep="4">Visualizar e imprimir <span aria-hidden="true">→</span></button></div>
+    </div>
   </div>
   <!-- etapa 4: a folha (A4 deitada) -->
   <div id="exP4" class="ex-pg" hidden>
@@ -1666,7 +1716,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-05g";
+const APP_VERSAO = "2026-12-05h";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -7612,6 +7662,12 @@ function exLaudTab(lista){
     el("tbody", {}, ...ls.map(x => el("tr", { class: x.campos.length > 1 ? "multi" : null }, el("th", { scope: "row", text: exNomeGrupo(x.nome) }), el("td", { class: "dt", text: x.data.slice(0, 5) }), res(x))))));
 }
 let exSelListas = [], exSelG = null, exSelQ = "", exSelDados = null;
+// abas dos grupos e atalhos de tempo (modelo do autor, 05/12/2026)
+const EX_G_CURTO = { [EX_G_BAS]: "Exames básicos", 5: "Demais exames", [EX_G_AMO]: "Urina", [EX_G_CULT]: "Culturas", [EX_G_LAUD]: "Outros" };
+const EX_G_ICO = { [EX_G_BAS]: "tubo", 5: "gota", [EX_G_AMO]: "urina", [EX_G_CULT]: "cult", [EX_G_LAUD]: "doc" };
+const EX_T_ATALHOS = [-1, 30, 15];
+// item já está na folha (para "✓ Incluído")
+const exNaFolha = x => exFolhaItens().some(y => y.t === x.t && (x.t === "g" ? y.g === x.g : x.t === "p" ? y.p === x.p : y.s === x.s));
 function exSelRender(listas){
   exSelListas = listas;
   const box = $("#exSel"), todos = exModo() === "todos";
@@ -7634,16 +7690,15 @@ function exSelRender(listas){
   if (!gs.length){ box.replaceChildren(el("p", { class: "sub", text: "Nenhum resultado nesta busca." })); return; }
   if (!gs.includes(exSelG)) exSelG = gs[0];
   exSelDados = { ser, laud, amo, cults, todos };
+  const dA = exDiasAdd();
   box.replaceChildren(
-    el("p", { class: "sub", text: "Escolha o grupo, o tempo e procure o exame pelo nome; toque em + para incluí-lo na folha. Cada item tem o próprio tempo (ex.: os 20 últimos hemogramas, um mielograma de 15 dias atrás e uma cultura de 7 dias atrás, tudo na mesma impressão). Com a folha vazia, a impressão leva todos os exames e culturas do período buscado." }),
-    el("div", { class: "row" },
-      el("div", { class: "fld w-m" }, el("label", { for: "exSelG", text: "Grupo" }), el("div", { class: "inp" },
-        el("select", { id: "exSelG" }, ...gs.map(g => el("option", { value: String(g), text: exGrupoRot(g), selected: g === exSelG ? true : null }))))),
-      el("div", { class: "fld w-m" }, el("label", { for: "exSelD", text: "Tempo ao incluir" }), el("div", { class: "inp" }, exDiasSel({ id: "exSelD" }, exDiasAdd()))),
-      el("div", { class: "fld w-m" }, el("label", { for: "exSelQ", text: "Procurar exame" }), el("div", { class: "inp" },
-        el("input", { id: "exSelQ", type: "search", autocomplete: "off", spellcheck: "false", placeholder: "Digite o nome ou a sigla", value: exSelQ })))),
-    el("div", { id: "exSelList" }),
-    el("div", { class: "ex-folha", id: "exFolhaBox" }));
+    el("p", { class: "ex-dica" }, el("span", { "aria-hidden": "true", text: "💡" }), el("span", { text: "Escolha os exames e toque para incluí-los na folha. Cada item pode ter o seu próprio tempo. Com a folha vazia, a impressão leva tudo o que foi buscado." })),
+    el("div", { class: "ex-gtabs", role: "tablist", "aria-label": "Grupo" }, ...gs.map(g => el("button", { class: "ex-gtab" + (g === exSelG ? " on" : ""), type: "button", role: "tab", "aria-selected": String(g === exSelG), "data-exg": String(g), title: exGrupoRot(g) },
+      exIco(EX_G_ICO[g] || "doc"), el("span", { text: EX_G_CURTO[g] || exGrupoRot(g) })))),
+    el("div", { class: "ex-tempo" }, el("label", { for: "exSelD", text: "Tempo:" }), el("span", { class: "ex-psel" }, exDiasSel({ id: "exSelD" }, dA)),
+      ...EX_T_ATALHOS.map(v => el("button", { class: "ex-tchip" + (v === dA ? " on" : ""), type: "button", "data-exdq": String(v), "aria-pressed": String(v === dA), text: v === -1 ? "Último" : v + " dias" }))),
+    el("div", { class: "ex-inp ex-selq" }, exIco("lupa"), el("input", { id: "exSelQ", type: "search", autocomplete: "off", spellcheck: "false", placeholder: "Digite o nome ou sigla do exame…", "aria-label": "Procurar exame", value: exSelQ })),
+    el("div", { id: "exSelList" }));
   exSelLista(); exFolhaLista();
 }
 // rótulo de um cartão de cultura (nome · data · situação · microrganismo)
@@ -7654,32 +7709,35 @@ function exSelLista(){
   const box = $("#exSelList"), D = exSelDados; if (!box || !D) return;
   const g = exSelG, d = exDiasAdd(), q = normTxt(exSelQ.trim()), jan = exFolhaJan();
   const bate = (...t) => !q || t.some(x => normTxt(x).includes(q));
-  const add = (at, aria, dis) => el("button", { class: "ex-add", type: "button", ...at, "aria-label": aria, title: aria, disabled: dis ? true : null, text: dis ? "✓" : "+" });
+  // "+ Incluir" / "✓ Incluído" (tocar de novo tira da folha)
+  const add = (at, aria, on) => el("button", { class: "ex-inc" + (on ? " on" : ""), type: "button", ...at, ...(on ? { "data-exrem": "1" } : {}), "aria-label": on ? aria.replace(/^Incluir/, "Tirar").replace(/ na folha/, " da folha") : aria, "aria-pressed": String(!!on), title: on ? "Toque para tirar da folha" : aria, text: on ? "✓ Incluído" : "+ Incluir" });
+  const tudo = (g, txt) => { const on = exNaFolha({ t: "g", g }); return el("button", { class: "ex-incall" + (on ? " on" : ""), type: "button", "data-exadd": "g", "data-g": String(g), ...(on ? { "data-exrem": "1" } : {}), "aria-pressed": String(on) },
+    el("b", { "aria-hidden": "true", text: on ? "✓" : "+" }), el("span", { text: (on ? "Incluídos: " : "Incluir ") + txt })); };
   const naFolha = txt => el("span", { class: "na", text: " · na folha: " + txt });
   let topo, linhas;
   if (g === EX_G_CULT){
-    topo = el("button", { class: "btn", type: "button", "data-exadd": "g", "data-g": String(g), text: `+ Todas as culturas (${exDiasTxt(d)})` });
+    topo = tudo(g, "todas as culturas");
     const porD = new Set(jan && jan.cCult ? exFiltraD(D.cults, jan.cCult, c => c.o) : []);
     linhas = D.todos ? [el("li", { class: "sub", text: "Em “Todos os leitos”, as culturas entram todas juntas, pelo tempo escolhido." })]
       : D.cults.filter(c => bate(c.rot)).map(c => { const ja = exFolhaCult.has(c.k);
         return el("li", {}, el("span", { class: "nm" }, el("span", { text: c.rot }), ja || porD.has(c) ? naFolha(ja ? "escolhida" : "pelo tempo das culturas") : null),
           add({ "data-exadd": "c", "data-k": c.k }, "Incluir " + c.rot + " na folha", ja)); });
   } else if (g === EX_G_AMO){
-    topo = el("button", { class: "btn", type: "button", "data-exadd": "g", "data-g": String(g), text: `+ Todas as amostras (${exDiasTxt(d)})` });
+    topo = tudo(g, "todas as amostras de urina e líquidos");
     linhas = [...D.amo.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).filter(x => bate(x.nome)).map(x => {
       const cr = jan ? jan.cAmo(x.nome) : undefined;
       return el("li", {}, el("span", { class: "nm" }, el("b", { text: x.nome }),
           el("span", { class: "inf", text: `${x.datas.size} coleta(s) · última em ${x.ult.slice(0, 5)}` }), cr ? naFolha(exCritTxt(cr)) : null),
-        add({ "data-exadd": "a", "data-s": x.nome }, `Incluir ${x.nome} na folha (${exDiasTxt(d)})`)); });
+        add({ "data-exadd": "a", "data-s": x.nome }, `Incluir ${x.nome} na folha (${exDiasTxt(d)})`, exNaFolha({ t: "a", s: x.nome }))); });
   } else if (g === EX_G_LAUD){
-    topo = el("button", { class: "btn", type: "button", "data-exadd": "g", "data-g": String(g), text: `+ Todos os laudos sem evolução (${exDiasTxt(d)})` });
+    topo = tudo(g, "todos os outros exames (laudos)");
     linhas = [...D.laud.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).filter(x => bate(x.nome)).map(x => {
       const cr = jan ? jan.cLaud(x.nome) : undefined;
       return el("li", {}, el("span", { class: "nm" }, el("b", { text: exNomeGrupo(x.nome) }),
           el("span", { class: "inf", text: `${x.n} laudo(s) · último em ${x.ult.data.slice(0, 5)}: ${exTxt(String(x.ult.resultado)).slice(0, 60)}` }), cr ? naFolha(exCritTxt(cr)) : null),
-        add({ "data-exadd": "l", "data-s": x.nome }, `Incluir ${x.nome} na folha (${exDiasTxt(d)})`)); });
+        add({ "data-exadd": "l", "data-s": x.nome }, `Incluir ${x.nome} na folha (${exDiasTxt(d)})`, exNaFolha({ t: "l", s: x.nome }))); });
   } else {
-    topo = el("button", { class: "btn", type: "button", "data-exadd": "g", "data-g": String(g), text: g === EX_G_BAS ? `+ Todos os exames básicos (${exDiasTxt(d)})` : `+ ${EX_FG[g]} inteiro (${exDiasTxt(d)})` });
+    topo = tudo(g, g === EX_G_BAS ? "todos os exames básicos" : "todos os demais exames");
     // hemograma e gasometrias: uma linha só por painel (o hemograma com o diferencial; a gasometria com pH, pCO2, pO2, HCO3, SatO2…)
     const paiLis = g !== EX_G_BAS ? [] : EX_PAINEIS_UNI.map(P => {
       const xs = [...D.ser.values()].filter(x => exPainel(x.sigla) === P.p).sort((a, b) => exPos(a.sigla) - exPos(b.sigla));
@@ -7687,28 +7745,33 @@ function exSelLista(){
       const ult = xs.reduce((a, x) => x.ult.ord > a.ult.ord ? x : a), n = Math.max(...xs.map(x => x.n)), cr = jan ? jan.cSig(xs[0].sigla) : undefined;
       const at = P.p === "g0" ? { "data-exadd": "g", "data-g": "0" } : { "data-exadd": "p", "data-p": P.p };
       return el("li", {}, el("span", { class: "nm" }, el("b", { text: P.rot }),
-          el("span", { class: "inf", text: xs.map(x => x.sigla).join(", ") + ` · ${n} coleta(s)` + (D.todos ? "" : ` · última em ${ult.ult.data.slice(0, 5)}`) }), cr ? naFolha(exCritTxt(cr)) : null),
-        add(at, `Incluir ${P.rot.toLowerCase()} na folha (${exDiasTxt(d)})`)); });
+          el("span", { class: "inf um", text: xs.map(x => x.sigla).join(", ") }),
+          el("span", { class: "inf", text: `${n} coleta(s)` + (D.todos ? "" : ` • última em ${ult.ult.data.slice(0, 5)}`) }), cr ? naFolha(exCritTxt(cr)) : null),
+        add(at, `Incluir ${P.rot.toLowerCase()} na folha (${exDiasTxt(d)})`, P.p === "g0" ? exNaFolha({ t: "g", g: 0 }) : exNaFolha({ t: "p", p: P.p }))); });
     linhas = [...paiLis, ...[...D.ser.values()].filter(x => g === EX_G_BAS ? exBasico(exGrupo(x.sigla)) && !exPainelUni(x.sigla) : exGrupo(x.sigla) === g).sort((a, b) => exPos(a.sigla) - exPos(b.sigla) || (a.sigla < b.sigla ? -1 : 1)).filter(x => bate(x.sigla, x.nome)).map(x => {
       const cr = jan ? jan.cSig(x.sigla) : undefined;
-      return el("li", {}, el("span", { class: "nm" }, el("b", { text: x.sigla }), x.nome && normTxt(x.nome) !== normTxt(x.sigla) ? document.createTextNode(x.nome) : null,
-          el("span", { class: "inf", text: D.todos ? `${x.n} resultado(s) em ${x.pac} paciente(s)` : `${x.n} resultado(s) · último: ${exTxt(x.ult.texto)} (${x.ult.data.slice(0, 5)})` }), cr ? naFolha(exCritTxt(cr)) : null),
-        add({ "data-exadd": "s", "data-s": x.sigla }, `Incluir ${x.sigla} na folha (${exDiasTxt(d)})`)); })].filter(Boolean);
+      return el("li", {}, el("span", { class: "nm" }, el("b", { text: x.sigla + (x.nome && normTxt(x.nome) !== normTxt(x.sigla) ? " " + x.nome : "") }),
+          el("span", { class: "inf", text: D.todos ? `${x.n} resultado(s) em ${x.pac} paciente(s)` : `${x.n} resultado(s) • último: ${exTxt(x.ult.texto)} em ${x.ult.data.slice(0, 5)}` }), cr ? naFolha(exCritTxt(cr)) : null),
+        add({ "data-exadd": "s", "data-s": x.sigla }, `Incluir ${x.sigla} na folha (${exDiasTxt(d)})`, exNaFolha({ t: "s", s: x.sigla }))); })].filter(Boolean);
   }
-  box.replaceChildren(el("div", { class: "ex-sel-all" }, topo),
+  box.replaceChildren(topo,
     el("ul", { class: "ex-sel-list" }, ...(linhas.length ? linhas : [el("li", { class: "sub", text: q ? "Nenhum exame com esse nome neste grupo." : "Nada neste grupo." })])));
 }
-const exItemRot = x => x.t === "g" ? (x.g === EX_G_CULT ? "Todas as culturas" : x.g === EX_G_LAUD ? "Todos os laudos sem evolução" : x.g === EX_G_BAS ? "Todos os exames básicos" : x.g === EX_G_AMO ? "Todas as amostras de urina e líquidos" : x.g === 0 ? "Hemograma completo" : EX_FG[x.g] + " (grupo inteiro)") : x.t === "p" ? exPainelRot(x.p) : x.t === "l" ? exNomeGrupo(x.s) : x.s;
+const exItemRot = x => x.t === "g" ? (x.g === EX_G_CULT ? "Todas as culturas" : x.g === EX_G_LAUD ? "Todos os laudos sem evolução" : x.g === EX_G_BAS ? "Todos os exames básicos" : x.g === EX_G_AMO ? "Todas as amostras de urina e líquidos" : x.g === 0 ? "Hemograma completo" : EX_FG[x.g] + " (grupo inteiro)") : x.t === "p" ? exPainelRot(x.p) : x.t === "l" ? exNomeGrupo(x.s) : x.t === "s" ? exSigNome(x.s) : x.s;
+// sigla com o nome do exame ("Ur Ureia"), quando a busca traz o nome
+const exSigNome = sg => { const x = exSelDados && exSelDados.ser.get(sg); return x && x.nome && normTxt(x.nome) !== normTxt(sg) ? sg + " " + x.nome : sg; };
 function exFolhaLista(){
   const box = $("#exFolhaBox"); if (!box) return;
   const it = exFolhaItens(), ck = exSelDados && exSelDados.todos ? new Map() : exFolhaCult, n = it.length + ck.size;
-  const del = (at, aria) => el("button", { class: "btn ol-delsub", type: "button", ...at, "aria-label": aria, title: aria, text: "×" });
+  const del = (at, aria) => el("button", { class: "x", type: "button", ...at, "aria-label": aria, title: aria, text: "×" });
+  // modelo do autor (05/12/2026): "Na folha de impressão (N)" com uma etiqueta por item (nome, tempo e ×)
   box.replaceChildren(
-    el("div", { class: "ex-folha-h" }, el("span", { text: n ? `Na folha (${n})` : "Na folha: nada escolhido · imprime todos os exames e culturas do período buscado" }),
-      n ? el("button", { class: "btn", type: "button", "data-exsel": "limpar", text: "Esvaziar a folha" }) : null),
-    n ? el("ul", {}, ...it.map((x, i) => el("li", {}, el("span", { class: "nm", text: exItemRot(x) }),
+    el("div", { class: "ex-folha-h" }, exIco("doc"), el("span", { text: `Na folha de impressão (${n})` }),
+      n ? null : el("span", { class: "vz", text: "nada escolhido: vai tudo o que foi buscado" }),
+      n ? el("button", { class: "linkbtn", type: "button", "data-exsel": "limpar", text: "Esvaziar" }) : null),
+    n ? el("div", { class: "ex-fchips" }, ...it.map((x, i) => el("span", { class: "ex-fchip" }, el("span", { class: "nm", text: exItemRot(x), title: exItemRot(x) }),
         exDiasSel({ "data-exdias": String(i), "aria-label": "Tempo de " + exItemRot(x) }, Number(x.d) || 0), del({ "data-exdel": String(i) }, "Tirar " + exItemRot(x) + " da folha"))),
-      ...[...ck].map(([k, r]) => el("li", {}, el("span", { class: "nm", text: r }), el("span", { class: "sub", text: "escolhida" }), del({ "data-exdelk": k }, "Tirar " + r + " da folha")))) : "");
+      ...[...ck].map(([k, r]) => el("span", { class: "ex-fchip" }, el("span", { class: "nm", text: r, title: r }), del({ "data-exdelk": k }, "Tirar " + r + " da folha")))) : null);
 }
 function exFolhaAdd(x){
   const it = exFolhaItens().filter(y => !(y.t === x.t && (x.t === "g" ? y.g === x.g : x.t === "p" ? y.p === x.p : y.s === x.s)));
@@ -7721,16 +7784,22 @@ function exFolhaResumo(jan){
   if (jan.ck.size) p.push(`culturas escolhidas: ${jan.ck.size}`);
   return p.join(" · ");
 }
-$("#exSel").addEventListener("input", e => { if (e.target.id === "exSelQ"){ exSelQ = e.target.value; exSelLista(); } });
-$("#exSel").addEventListener("change", e => {
+$("#exP3").addEventListener("input", e => { if (e.target.id === "exSelQ"){ exSelQ = e.target.value; exSelLista(); } });
+const exDiasAddPoe = v => { store.settings = store.settings || {}; store.settings.exDiasAdd = v; saveSoon(); };
+$("#exP3").addEventListener("change", e => {
   const t = e.target;
-  if (t.id === "exSelG"){ exSelG = Number(t.value); exSelQ = ""; const q = $("#exSelQ"); if (q) q.value = ""; exSelLista(); }
-  else if (t.id === "exSelD"){ store.settings = store.settings || {}; store.settings.exDiasAdd = Number(t.value) || 0; saveSoon(); exSelLista(); }
+  if (t.id === "exSelD"){ exDiasAddPoe(Number(t.value) || 0); exSelRender(exSelListas); }
   else if (t.dataset.exdias != null){ const it = exFolhaItens(), i = Number(t.dataset.exdias); if (it[i]){ it[i] = { ...it[i], d: Number(t.value) || 0 }; exFolhaGuarda(it); exSelLista(); } }
 });
-$("#exSel").addEventListener("click", e => {
+$("#exP3").addEventListener("click", e => {
+  const tg = e.target.closest("[data-exg]"); if (tg){ exSelG = Number(tg.dataset.exg); exSelQ = ""; exSelRender(exSelListas); return; }
+  const tq = e.target.closest("[data-exdq]"); if (tq){ exDiasAddPoe(Number(tq.dataset.exdq)); exSelRender(exSelListas); return; }
   const b = e.target.closest("[data-exadd],[data-exdel],[data-exdelk],[data-exsel]"); if (!b || b.disabled) return;
   const d = exDiasAdd();
+  // "✓ Incluído": tocar de novo tira o item da folha
+  if (b.dataset.exrem){ const a = b.dataset.exadd, x = a === "g" ? { t: "g", g: Number(b.dataset.g) } : a === "p" ? { t: "p", p: b.dataset.p } : { t: a, s: b.dataset.s };
+    if (a === "c") exFolhaCult.delete(b.dataset.k); else exFolhaGuarda(exFolhaItens().filter(y => !(y.t === x.t && (x.t === "g" ? y.g === x.g : x.t === "p" ? y.p === x.p : y.s === x.s))));
+    exSelLista(); exFolhaLista(); return; }
   if (b.dataset.exadd === "g") exFolhaAdd({ t: "g", g: Number(b.dataset.g), d });
   else if (b.dataset.exadd === "s") exFolhaAdd({ t: "s", s: b.dataset.s, d });
   else if (b.dataset.exadd === "l") exFolhaAdd({ t: "l", s: b.dataset.s, d });
@@ -7742,7 +7811,6 @@ $("#exSel").addEventListener("click", e => {
   else if (b.dataset.exsel === "limpar"){ exFolhaGuarda([]); exFolhaCult.clear(); }
   else return;
   exSelLista(); exFolhaLista();
-  if (b.dataset.exadd) toast("Incluído na folha");
 });
 const exQuando = d => d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
@@ -7840,6 +7908,7 @@ const EX_ICO = {
   frasco: '<path d="M9.5 2.5h5M10.5 2.5v6L5 19a1.5 1.5 0 0 0 1.3 2.2h11.4A1.5 1.5 0 0 0 19 19l-5.5-10.5v-6" fill="none" stroke="#1F3A5F" stroke-width="1.8" stroke-linejoin="round"/><path d="M7.6 15h8.8l2 4H5.6z" fill="#E4705C"/>',
   urina: '<path d="M12 2.5s-6.5 7.6-6.5 12.1a6.5 6.5 0 0 0 13 0C18.5 10.1 12 2.5 12 2.5z" fill="#7FB3E3"/><circle cx="15" cy="8" r="2" fill="#4A86C5"/>',
   cult: '<circle cx="12" cy="12" r="9" fill="none" stroke="#1F3A5F" stroke-width="1.8"/><circle cx="12" cy="12" r="6.3" fill="#E3ECF5"/><circle cx="9.5" cy="10" r="1.3" fill="#E4705C"/><circle cx="14" cy="9.5" r="1" fill="#E4705C"/><circle cx="13" cy="14" r="1.4" fill="#E4705C"/><circle cx="9.5" cy="14.5" r=".9" fill="#E4705C"/>',
+  doc: '<path d="M6 2.5h8.5L19 7v14.5H6z" fill="#fff" stroke="#1F3A5F" stroke-width="1.6" stroke-linejoin="round"/><path d="M14.5 2.5V7H19" fill="none" stroke="#1F3A5F" stroke-width="1.6"/><path d="M8.8 11h7.4M8.8 14h7.4M8.8 17h5" stroke="#9DB2CB" stroke-width="1.6" stroke-linecap="round"/>',
   lupa: '<circle cx="10.5" cy="10.5" r="6" fill="none" stroke="#1F3A5F" stroke-width="2.2"/><path d="M15 15l5.5 5.5" stroke="#1F3A5F" stroke-width="2.4" stroke-linecap="round"/>' };
 function exIco(d){ const t = document.createElement("template"); t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${EX_ICO[d] || d}</svg>`; return t.content.firstChild; }
 const exVH = (t, ic, extra) => el("h3", { class: "ex-vh" }, exIco(ic), el("span", { class: "nm", text: t }), extra || el("span", { class: "desl" }, document.createTextNode("Deslize"), el("span", { class: "dl2", text: " para o lado" }), document.createTextNode(" →")));
