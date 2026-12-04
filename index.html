@@ -334,8 +334,8 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 .ex-tab1 tr.g-ini:not(:first-child) > *{border-top:2px solid color-mix(in srgb,var(--accent) 45%,var(--line))}
 .ex-sig{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;text-decoration:underline dotted color-mix(in srgb,var(--accent) 60%,transparent);text-underline-offset:3px}
 .ex-sig:hover{color:var(--accent)}
-.ex-laud th[scope=row]{max-width:22em}
-.ex-laud td{text-align:left}
+.ex-tab.ex-laud th[scope=row]{min-width:11em;max-width:22em;white-space:normal;overflow-wrap:normal;word-break:normal}
+.ex-laud td,.ex-tab.ex-laud thead th{text-align:left}
 .ex-laud td.res{white-space:pre-line;min-width:16em;overflow-wrap:anywhere}
 .ex-laud td.res.alt{color:var(--accent);font-weight:700}
 .ex-laud td.dt{white-space:nowrap}
@@ -521,7 +521,11 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
   body[data-view="ex"] .ex-micro small{font-size:7pt}
   body[data-view="ex"] .ex-abgs{gap:2.5mm;margin:1.5mm 0 .5mm}
   body[data-view="ex"] .ex-abgs.n2{grid-template-columns:1fr 1fr}
-  body[data-view="ex"] .ex-abg-b{overflow:visible;border-radius:2mm;break-inside:auto}
+  /* cada antibiograma fica inteiro na mesma página (prints do autor, 03/12/2026: as colunas se dividiam entre duas folhas);
+     o cartão da cultura pode continuar na página seguinte, mas só entre um bloco e outro */
+  body[data-view="ex"] .ex-abg-b{overflow:visible;border-radius:2mm;break-inside:avoid}
+  body[data-view="ex"] .ex-micros,body[data-view="ex"] .ex-micro,body[data-view="ex"] .ex-cult-b > p{break-inside:avoid}
+  body[data-view="ex"] .ex-laud tr{break-inside:auto}
   body[data-view="ex"] .ex-abg-h{padding:1mm 2.5mm;font-size:7.3pt;gap:.3mm 4mm;break-after:avoid;border-radius:2mm 2mm 0 0}
   body[data-view="ex"] .ex-abg-h .t{font-size:6.8pt}
   body[data-view="ex"] .ex-abg-h .org em{font-size:8.5pt}
@@ -1297,7 +1301,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-03g";
+const APP_VERSAO = "2026-12-03i";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -6687,7 +6691,9 @@ function exCultCards(linhas){
   const MAT = [[/urina/, /urocult|urina/], [/sangue|hemo/, /hemocult|sangue/], [RESP, RESP], [/cateter/, /cateter/], [/liquor|lcr/, /liquor|lcr/], [/ferida|abscess|tecido|swab/, /ferida|abscess|tecido|swab/]];
   soltos.forEach(({ c, at }) => {
     const gen = genero(at.org), mat = normTxt(at.material), mesmoDia = cards.filter(x => x.data === c.data);
-    const doMesmo = gen && mesmoDia.find(x => x.micros.some(mm => genero(mm.txt) === gen));
+    // pelo gênero só numa cultura de material compatível (03/12/2026: um antibiograma de urina ia para a secreção pulmonar)
+    const matOk = x => !mat || !MAT.some(([a]) => a.test(mat)) || MAT.some(([a, b]) => a.test(mat) && b.test(normTxt(x.nome)));
+    const doMesmo = gen && mesmoDia.find(x => x.micros.some(mm => genero(mm.txt) === gen) && (x === c || matOk(x)));
     // pelo material, só no mesmo pedido e numa cultura sem microrganismo próprio (nunca junta microrganismos de culturas diferentes)
     const peloMat = !doMesmo && !(gen && c.micros.length) && mesmoDia.find(x => x !== c && x.ped === c.ped && !x.micros.length && MAT.some(([a, b]) => a.test(mat) && b.test(normTxt(x.nome))));
     const alvo = doMesmo || peloMat || c;
@@ -6748,6 +6754,13 @@ function exAbgs(tabelas){
 // legenda dos desenhos (só aparece quando há microrganismo)
 const exLegenda = () => el("p", { class: "ex-leg", text: "Desenho do microrganismo: violeta = Gram-positivo, rosa = Gram-negativo, marrom = levedura. S = sensível · I = sensível aumentando a exposição · R = resistente. Forma e Gram: Murray, Medical Microbiology, 9ª ed., 2021." });
 const exPos = sigla => EX_POS.has(sigla) ? EX_POS.get(sigla) : EX_POS.size;
+// exames sem evolução ao longo do tempo (pedido do autor, 03/12/2026: mielograma e imunofenotipagem entravam na tabela
+// porque o laudo começa com um número, "4640 …", "80 …"): pelo nome (mielograma, imunofenotipagem, sorologias,
+// autoanticorpos, anatomopatológico…) ou por um resultado em texto longo; vão para o quadro "Laudos sem evolução"
+const EX_SEM_EVOL = /mielograma|imunofenotip|citometria de fluxo|bi[o]psia|cari[o]tip|anatomopatol|citolog|histopatol|eletroforese|imunofixa|sorolog|anticorpo|fator antinuclear|\bfan\b|\banca\b|\bhla\b|genotip|mutac|jak2|bcr.?abl|vdrl|\bhiv\b|hbsag|anti.?hb[sce]|anti.?hcv|toxoplasm|citomegal|epstein|rubeola|sifilis|treponem|dengue|chikung|zika|leptospir|teste rapido|quebras cromossom/;
+const exSemEvol = r => { const t = normTxt(`${r.laudo || ""} ${r.grupo || ""} ${r.exame || ""}`), v = exTxt(String(r.resultado || ""));
+  return EX_SEM_EVOL.test(t) || (v.length > 40 && (v.match(/[a-zà-ú]{3,}/gi) || []).length >= 5); };
+const exSerie = res => BIO.series(res.filter(r => !exEhCultura(r) && !exSemEvol(r)), 1);
 // cultura: pelo nome do exame/material ou, desde 27/11/2026, por um microrganismo no resultado em texto
 // "Quebras cromossômicas" traz "Cultura sem agente indutor" no laudo (PDF do autor, 03/12/2026): citogenética não é cultura
 const exEhCultura = r => { const t = normTxt(`${r.grupo || ""} ${r.exame || ""}`); if (/cromossom|cariotip|citogenet/.test(t)) return false;
@@ -6782,7 +6795,7 @@ const EX_MAXCOL_IMP = 16;   // datas por parte na folha deitada (A4 paisagem; me
 const exGrafReg = new Map();
 const exReg = u => { if (!u.__k){ u.__k = String(exGrafReg.size + 1); exGrafReg.set(u.__k, u); } return u.__k; };
 function exTabela(u, filtro, maxcol){
-  const todas = BIO.series(u.resultados.filter(r => !exEhCultura(r)), 1);
+  const todas = exSerie(u.resultados);
   const ordem = todas.slice().sort((a, b) => exPos(a.sigla) - exPos(b.sigla) || (a.sigla < b.sigla ? -1 : a.sigla > b.sigla ? 1 : 0));
   const sel = ordem.map(s => ({ s, pts: filtro(s) })).filter(x => x.pts.length);
   if (!sel.length) return { nos: [], usou: false, ordem, sel };
@@ -6876,7 +6889,7 @@ function exFiltraD(lista, ds, ordOf){
    as culturas escolhidas uma a uma valem só para a busca atual de "Um paciente". */
 const EX_FG = [...EX_GRUPO_NOMES, "Culturas e antibiogramas", "Laudos sem evolução (texto)"];   // 0–5 tabela, 6 culturas, 7 laudos
 const EX_G_CULT = 6, EX_G_LAUD = 7;
-const exLaudos = res => res.filter(r => !r.pendente && !exEhCultura(r) && BIO.numero(String(r.resultado)) === null && String(r.resultado).trim().length > 2);
+const exLaudos = res => res.filter(r => !r.pendente && !exEhCultura(r) && (exSemEvol(r) || BIO.numero(String(r.resultado)) === null) && String(r.resultado).trim().length > 0);
 const exLaudNome = r => `${r.grupo && r.grupo !== r.exame ? r.grupo + " › " : ""}${r.exame}`;
 let exFolhaCult = new Map();   // culturas escolhidas uma a uma: chave → rótulo (só desta busca)
 const exFolhaItens = () => (store.settings && Array.isArray(store.settings.exFolha) ? store.settings.exFolha.filter(x => x && x.t) : []);
@@ -6893,7 +6906,10 @@ function exFolhaJan(){
   const g = {}, s = new Map(), l = new Map(), poe = (m, k, d) => { if (!m.has(k)) m.set(k, []); m.get(k).push(d); };
   it.forEach(x => { const d = Number(x.d) || 0; if (x.t === "g") (g[x.g] = g[x.g] || []).push(d); else if (x.t === "s") poe(s, x.s, d); else if (x.t === "l") poe(l, x.s, d); });
   const junta = (a, b) => a || b ? [...(a || []), ...(b || [])] : undefined;
-  return { cSig: sig => junta(g[exGrupo(sig)], s.get(sig)), cLaud: nome => junta(g[EX_G_LAUD], l.get(nome)), cCult: g[EX_G_CULT], ck, itens: it };
+  // exame incluído pela tabela que hoje é laudo sem evolução (ex.: mielograma incluído antes de 03/12/2026) vale para o laudo de mesmo nome
+  const sN = new Map(); s.forEach((ds, k) => sN.set(normTxt(k), ds));
+  const porNome = nome => { const ps = [nome, ...nome.split(" › ")].map(normTxt); return ps.reduce((a, k) => junta(a, sN.get(k)), undefined); };
+  return { cSig: sig => junta(g[exGrupo(sig)], s.get(sig)), cLaud: nome => junta(junta(g[EX_G_LAUD], l.get(nome)), porNome(nome)), cCult: g[EX_G_CULT], ck, itens: it };
 }
 const exFiltroFolha = jan => s => !jan ? s.pontos : exFiltraD(s.pontos, jan.cSig(s.sigla), p => p.ord);
 // laudos em texto que entram: cada exame (pelo nome) com os seus critérios
@@ -6908,7 +6924,7 @@ function exLaudTab(lista){
   const rs = lista.slice().sort((a, b) => exLaudNome(a).localeCompare(exLaudNome(b), "pt-BR") || exDOrd(a.data) - exDOrd(b.data));
   return el("div", { class: "ex-scroll ex-laudw" }, el("table", { class: "ex-tab ex-laud" },
     el("thead", {}, el("tr", {}, el("th", { scope: "col", text: "Exame" }), el("th", { scope: "col", text: "Data" }), el("th", { scope: "col", text: "Resultado" }))),
-    el("tbody", {}, ...rs.map(r => el("tr", {}, el("th", { scope: "row", text: exLaudNome(r) }), el("td", { class: "dt", text: r.data.slice(0, 5) }),
+    el("tbody", {}, ...rs.map(r => el("tr", {}, el("th", { scope: "row", text: exNomeGrupo(exLaudNome(r)) }), el("td", { class: "dt", text: r.data.slice(0, 5) }),
       el("td", { class: "res" + (r.alterado ? " alt" : ""), text: exTxt(String(r.resultado)) + (r.unidade ? " " + r.unidade : "") + (r.alterado ? " *" : "") }))))));
 }
 let exSelListas = [], exSelG = null, exSelQ = "", exSelDados = null;
@@ -6916,7 +6932,7 @@ function exSelRender(listas){
   exSelListas = listas;
   const box = $("#exSel"), todos = exModo() === "todos";
   const ser = new Map();   // sigla → resumo
-  listas.forEach(res => BIO.series(res.filter(r => !exEhCultura(r)), 1).forEach(s => {
+  listas.forEach(res => exSerie(res).forEach(s => {
     const ult = s.pontos[s.pontos.length - 1], x = ser.get(s.sigla);
     if (!x) ser.set(s.sigla, { sigla: s.sigla, nome: s.nome || "", n: s.pontos.length, pac: 1, ult });
     else { x.n += s.pontos.length; x.pac++; if (ult.ord > x.ult.ord) x.ult = ult; }
@@ -7052,7 +7068,7 @@ function exVerRender(){
   if (exVerIdx >= itens.length) exVerIdx = 0;
   const x = itens[exVerIdx], u = x.u, cfg = exVerCfg(), aberto = !!$("#exVerBar details[open]");
   // exames que podem ser escolhidos (só deste paciente)
-  const ser = u ? BIO.series(u.resultados.filter(r => !exEhCultura(r)), 1).sort((a, b) => exPos(a.sigla) - exPos(b.sigla) || (a.sigla < b.sigla ? -1 : 1)) : [];
+  const ser = u ? exSerie(u.resultados).sort((a, b) => exPos(a.sigla) - exPos(b.sigla) || (a.sigla < b.sigla ? -1 : 1)) : [];
   const grupos = EX_GRUPO_NOMES.map((nome, g) => [nome, ser.filter(s => exGrupo(s.sigla) === g).map(s => s.sigla)]).filter(([, l]) => l.length);
   const marc = ser.filter(s => !cfg.oc.has(s.sigla)).length;
   const temCult = u && u.resultados.some(r => exEhCultura(r)), temLaud = u && exLaudos(u.resultados).length > 0;
@@ -7112,7 +7128,7 @@ $("#exVerBar").addEventListener("click", e => {
 });
 // gráficos em janela (pedido do autor, 03/12/2026: a evolução só quando pedida): todo o período buscado
 function exGrafAbre(u, sigla, titulo, filtro){
-  const ser = BIO.series(u.resultados.filter(r => !exEhCultura(r)), 1).filter(s => sigla ? s.sigla === sigla : s.pontos.length >= 2 && (!filtro || filtro(s)))
+  const ser = exSerie(u.resultados).filter(s => sigla ? s.sigla === sigla : s.pontos.length >= 2 && (!filtro || filtro(s)))
     .sort((a, b) => exPos(a.sigla) - exPos(b.sigla) || (a.sigla < b.sigla ? -1 : 1));
   $("#exGrafTit").textContent = titulo;
   $("#exGrafBody").replaceChildren(el("p", { class: "sub", text: `${u.rotulo || ""} · todo o período buscado (${u.dias} dias)` }),
