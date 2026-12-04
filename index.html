@@ -339,6 +339,12 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 .ex-laud td.res{white-space:pre-line;min-width:16em;overflow-wrap:anywhere}
 .ex-laud td.res.alt{color:var(--accent);font-weight:700}
 .ex-laud td.dt{white-space:nowrap}
+.ex-laud td.res.campos{white-space:normal}
+.ex-laud .lc{margin:0 0 3px;white-space:pre-line}
+.ex-laud .lc:last-child{margin:0}
+.ex-laud .lc b{color:var(--muted);font-weight:700}
+.ex-laud .lc.dx{font-weight:700}
+.ex-laud .lc.dx b,.ex-laud .lc.alt{color:var(--accent)}
 .ex-grafdlg{padding:12px 14px;overflow:auto}
 .ex-amos{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:flex-start}
 .ex-amo{margin:0 0 12px;max-width:100%}
@@ -534,6 +540,8 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
   body[data-view="ex"] .ex-abg-b{overflow:visible;border-radius:2mm;break-inside:avoid}
   body[data-view="ex"] .ex-micros,body[data-view="ex"] .ex-micro,body[data-view="ex"] .ex-cult-b > p{break-inside:avoid}
   body[data-view="ex"] .ex-laud tr{break-inside:auto}
+  body[data-view="ex"] .ex-laud tr.multi{break-inside:avoid}
+  body[data-view="ex"] .ex-laud .lc{margin:0 0 1mm}
   body[data-view="ex"] .ex-amo{break-inside:avoid;margin:0 0 2.5mm}
   body[data-view="ex"] .ex-amo-h{font-size:7.8pt;margin:0 0 1mm}
   body[data-view="ex"] .ex-tab.ex-amot{font-size:7.6pt;width:auto;min-width:0}
@@ -1312,7 +1320,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-04b";
+const APP_VERSAO = "2026-12-04c";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -6924,6 +6932,11 @@ function exPainelDatas(u){
   exSerie(u.resultados).forEach(sr => sr.pontos.forEach(pt => { poe(exPainel(sr.sigla), pt.ord); poe("s:" + sr.sigla, pt.ord); }));
   const out = new Map(); m.forEach((v, k) => out.set(k, [...v].sort((a, b) => a - b))); return out;
 }
+// painéis que entram inteiros, como um exame só (pedido do autor, 04/12/2026): hemograma e gasometria arterial e venosa
+// (pH, pCO2, HCO3, pO2/SatO2 da mesma amostra são lidos juntos; Barletta, Ann Pharmacother 2024)
+const EX_PAINEIS_UNI = [{ p: "g0", rot: "Hemograma completo", busca: "hemograma" }, { p: "gA", rot: "Gasometria arterial", busca: "gasometria arterial gaso" }, { p: "gV", rot: "Gasometria venosa", busca: "gasometria venosa gaso" }];
+const exPainelUni = sig => EX_PAINEIS_UNI.find(x => x.p === exPainel(sig));
+const exPainelRot = p => (EX_PAINEIS_UNI.find(x => x.p === p) || {}).rot || p;
 // critérios { d, p }: d > 0 dias, 0 tudo, < 0 os |d| últimos; p = contar pelas coletas do painel (itens de grupo e "Mostrar na tela")
 function exFiltraCrit(sr, crits, pd){
   if (!crits || !crits.length) return [];
@@ -6934,6 +6947,29 @@ function exFiltraCrit(sr, crits, pd){
 }
 const exLaudos = res => res.filter(r => !r.pendente && !exEhCultura(r) && !exAmostra(r) && (exSemEvol(r) || BIO.numero(String(r.resultado)) === null) && String(r.resultado).trim().length > 0);
 const exLaudNome = r => `${r.grupo && r.grupo !== r.exame ? r.grupo + " › " : ""}${r.exame}`;
+// laudo sem evolução lido inteiro (pedido do autor, 04/12/2026: o anatomopatológico de medula vinha em 5 linhas, "› Macro",
+// "› Microscopia 2", "› Diagnóstico"…): a unidade é o laudo (nome do laudo + data + pedido), com os campos na ordem do laudo
+// e o diagnóstico/conclusão primeiro (ICSH, Lee, Int J Lab Hematol 2008; laudo estruturado: Schaad, Virchows Arch 2024)
+const exLaudGrupoNome = r => r.grupo || r.exame;
+const exLaudUni = r => `${r.data.slice(0, 10)}|${Math.floor((r.seq || 0) / 1e4)}`;
+const exLaudRot = t => { const x = String(t || "").trim(), n = normTxt(x);
+  return /^macro(scopia|scopica)?$/.test(n) ? "Macroscopia" : /^micro(scopia|scopica)?$/.test(n) ? "Microscopia" : exNomeGrupo(x); };
+function exLaudAgrupa(lista){
+  const por = new Map();
+  lista.forEach(r => { const nome = exLaudGrupoNome(r), k = nome + "|" + exLaudUni(r);
+    if (!por.has(k)) por.set(k, { nome, data: r.data, rs: [] }); por.get(k).rs.push(r); });
+  return [...por.values()].map(x => {
+    const campos = [];
+    x.rs.slice().sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0)).forEach(r => {
+      const rot = r.exame && r.exame !== r.grupo ? exLaudRot(r.exame) : "", base = normTxt(rot).replace(/\s*\d+$/, "");
+      const txt = exTxt(String(r.resultado)) + (r.unidade ? " " + r.unidade : ""), ant = campos[campos.length - 1];
+      if (ant && rot && ant.base === base) { ant.txt += " " + txt; ant.alt = ant.alt || r.alterado; }   // "Microscopia 2" continua a "Microscopia"
+      else campos.push({ rot: rot.replace(/\s*\d+$/, ""), base, txt, alt: !!r.alterado, dx: /diagnost|conclus/.test(base) });
+    });
+    campos.sort((a, b) => b.dx - a.dx);   // diagnóstico/conclusão primeiro; os demais na ordem do laudo (sort estável)
+    return { nome: x.nome, data: x.data, campos, alt: campos.some(c => c.alt) };
+  });
+}
 let exFolhaCult = new Map();   // culturas escolhidas uma a uma: chave → rótulo (só desta busca)
 const exFolhaItens = () => (store.settings && Array.isArray(store.settings.exFolha) ? store.settings.exFolha.filter(x => x && x.t) : []);
 function exFolhaGuarda(itens){
@@ -6946,15 +6982,16 @@ const exDiasAdd = () => { const v = store.settings && store.settings.exDiasAdd; 
 function exFolhaJan(){
   const it = exFolhaItens(), ck = exModo() === "todos" ? new Map() : exFolhaCult;
   if (!it.length && !ck.size) return null;
-  const g = {}, s = new Map(), l = new Map(), a = new Map(), poe = (m, k, d) => { if (!m.has(k)) m.set(k, []); m.get(k).push(d); };
-  it.forEach(x => { const d = Number(x.d) || 0; if (x.t === "g") (g[x.g] = g[x.g] || []).push(d); else if (x.t === "s") poe(s, x.s, d); else if (x.t === "l") poe(l, x.s, d); else if (x.t === "a") poe(a, x.s, d); });
+  const g = {}, s = new Map(), l = new Map(), a = new Map(), pp = new Map(), poe = (m, k, d) => { if (!m.has(k)) m.set(k, []); m.get(k).push(d); };
+  it.forEach(x => { const d = Number(x.d) || 0; if (x.t === "g") (g[x.g] = g[x.g] || []).push(d); else if (x.t === "s") poe(s, x.s, d); else if (x.t === "l") poe(l, x.s, d); else if (x.t === "a") poe(a, x.s, d); else if (x.t === "p") poe(pp, x.p, d); });
   const cp = (ds, p) => ds && ds.map(d => ({ d, p }));
   const junta = (a, b) => a || b ? [...(a || []), ...(b || [])] : undefined;
   // exame incluído pela tabela que hoje é laudo sem evolução (ex.: mielograma incluído antes de 03/12/2026) vale para o laudo de mesmo nome
   const sN = new Map(); s.forEach((ds, k) => sN.set(normTxt(k), ds));
   const porNome = nome => { const ps = [nome, ...nome.split(" › ")].map(normTxt); return ps.reduce((a, k) => junta(a, sN.get(k)), undefined); };
-  return { cSig: sig => junta(junta(cp(g[exGrupo(sig)], exBasico(exGrupo(sig))), exBasico(exGrupo(sig)) ? cp(g[EX_G_BAS], true) : undefined), cp(s.get(sig), false)),
-    cAmo: k => junta(g[EX_G_AMO], a.get(k)), cLaud: nome => junta(junta(g[EX_G_LAUD], l.get(nome)), porNome(nome)), cCult: g[EX_G_CULT], ck, itens: it };
+  return { cSig: sig => junta(junta(junta(cp(g[exGrupo(sig)], exBasico(exGrupo(sig))), exBasico(exGrupo(sig)) ? cp(g[EX_G_BAS], true) : undefined), cp(s.get(sig), false)), cp(pp.get(exPainel(sig)), true)),
+    cAmo: k => junta(g[EX_G_AMO], a.get(k)), cLaud: nome => { const pre = normTxt(nome) + " › ", ant = [...l].filter(([k]) => normTxt(k).startsWith(pre)).flatMap(([, ds]) => ds);
+      return junta(junta(junta(g[EX_G_LAUD], l.get(nome)), porNome(nome)), ant.length ? ant : undefined); }, cCult: g[EX_G_CULT], ck, itens: it };
 }
 const exFiltroFolha = (jan, u) => { if (!jan) return sr => sr.pontos; const pd = exPainelDatas(u); return sr => exFiltraCrit(sr, jan.cSig(sr.sigla), pd); };
 // urina e líquidos: por amostra (título do laudo), os critérios contam as coletas daquela amostra
@@ -6981,18 +7018,23 @@ function exAmoTabs(lista){
 }
 // laudos em texto que entram: cada exame (pelo nome) com os seus critérios
 function exLaudFiltra(lista, crit){
-  const por = new Map(); lista.forEach(r => { const k = exLaudNome(r); if (!por.has(k)) por.set(k, []); por.get(k).push(r); });
-  const ok = new Set(); por.forEach((rs, k) => exFiltraD(rs, crit(k), r => exOrdBr(r.data)).forEach(r => ok.add(r)));
+  const por = new Map(); lista.forEach(r => { const k = exLaudGrupoNome(r); if (!por.has(k)) por.set(k, []); por.get(k).push(r); });
+  const ok = new Set();
+  por.forEach((rs, k) => { const unis = [...new Map(rs.map(r => [exLaudUni(r), r.data])).entries()];
+    const fica = new Set(exFiltraD(unis, crit(k), u => exOrdBr(u[1])).map(u => u[0])); rs.forEach(r => { if (fica.has(exLaudUni(r))) ok.add(r); }); });
   return lista.filter(r => ok.has(r));
 }
 const exLaudFolha = (lista, jan) => !jan ? [] : exLaudFiltra(lista, k => jan.cLaud(k));
 // laudos sem evolução em tabela própria: exame, data e resultado (por exame, na ordem das datas)
 function exLaudTab(lista){
-  const rs = lista.slice().sort((a, b) => exLaudNome(a).localeCompare(exLaudNome(b), "pt-BR") || exDOrd(a.data) - exDOrd(b.data));
+  const ls = exLaudAgrupa(lista).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR") || exDOrd(a.data) - exDOrd(b.data));
+  const res = x => x.campos.length === 1 && !x.campos[0].rot
+    ? el("td", { class: "res" + (x.alt ? " alt" : ""), text: x.campos[0].txt + (x.alt ? " *" : "") })
+    : el("td", { class: "res campos" }, ...x.campos.map(c => el("div", { class: "lc" + (c.dx ? " dx" : "") + (c.alt ? " alt" : "") },
+        c.rot ? el("b", { text: c.rot + ": " }) : null, document.createTextNode(c.txt + (c.alt ? " *" : "")))));
   return el("div", { class: "ex-scroll ex-laudw" }, el("table", { class: "ex-tab ex-laud" },
     el("thead", {}, el("tr", {}, el("th", { scope: "col", text: "Exame" }), el("th", { scope: "col", text: "Data" }), el("th", { scope: "col", text: "Resultado" }))),
-    el("tbody", {}, ...rs.map(r => el("tr", {}, el("th", { scope: "row", text: exNomeGrupo(exLaudNome(r)) }), el("td", { class: "dt", text: r.data.slice(0, 5) }),
-      el("td", { class: "res" + (r.alterado ? " alt" : ""), text: exTxt(String(r.resultado)) + (r.unidade ? " " + r.unidade : "") + (r.alterado ? " *" : "") }))))));
+    el("tbody", {}, ...ls.map(x => el("tr", { class: x.campos.length > 1 ? "multi" : null }, el("th", { scope: "row", text: exNomeGrupo(x.nome) }), el("td", { class: "dt", text: x.data.slice(0, 5) }), res(x))))));
 }
 let exSelListas = [], exSelG = null, exSelQ = "", exSelDados = null;
 function exSelRender(listas){
@@ -7005,7 +7047,7 @@ function exSelRender(listas){
     else { x.n += s.pontos.length; x.pac++; if (ult.ord > x.ult.ord) x.ult = ult; }
   }));
   const laud = new Map();
-  listas.forEach(res => exLaudos(res).forEach(r => { const k = exLaudNome(r), x = laud.get(k);
+  listas.forEach(res => exLaudAgrupa(exLaudos(res)).forEach(l => { const k = l.nome, x = laud.get(k), r = { data: l.data, resultado: l.campos.map(c => (c.rot ? c.rot + ": " : "") + c.txt).join(" · ") };
     if (!x) laud.set(k, { nome: k, n: 1, ult: r }); else { x.n++; if (exDOrd(r.data) >= exDOrd(x.ult.data)) x.ult = r; } }));
   const amo = new Map();
   listas.forEach(res => exAmostras(res).forEach(r => { const k = exAmostra(r), x = amo.get(k) || { nome: k, datas: new Set(), ult: r.data };
@@ -7058,19 +7100,21 @@ function exSelLista(){
     topo = el("button", { class: "btn", type: "button", "data-exadd": "g", "data-g": String(g), text: `+ Todos os laudos sem evolução (${exDiasTxt(d)})` });
     linhas = [...D.laud.values()].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).filter(x => bate(x.nome)).map(x => {
       const cr = jan ? jan.cLaud(x.nome) : undefined;
-      return el("li", {}, el("span", { class: "nm" }, el("b", { text: x.nome }),
-          el("span", { class: "inf", text: `${x.n} resultado(s) · último em ${x.ult.data.slice(0, 5)}: ${exTxt(String(x.ult.resultado)).slice(0, 60)}` }), cr ? naFolha(exCritTxt(cr)) : null),
+      return el("li", {}, el("span", { class: "nm" }, el("b", { text: exNomeGrupo(x.nome) }),
+          el("span", { class: "inf", text: `${x.n} laudo(s) · último em ${x.ult.data.slice(0, 5)}: ${exTxt(String(x.ult.resultado)).slice(0, 60)}` }), cr ? naFolha(exCritTxt(cr)) : null),
         add({ "data-exadd": "l", "data-s": x.nome }, `Incluir ${x.nome} na folha (${exDiasTxt(d)})`)); });
   } else {
     topo = el("button", { class: "btn", type: "button", "data-exadd": "g", "data-g": String(g), text: g === EX_G_BAS ? `+ Todos os exames básicos (${exDiasTxt(d)})` : `+ ${EX_FG[g]} inteiro (${exDiasTxt(d)})` });
-    // hemograma: uma linha só, com o diferencial (Hb, Ht, índices, leucócitos e diferencial, plaquetas)
-    const hemo = g === EX_G_BAS ? [...D.ser.values()].filter(x => exGrupo(x.sigla) === 0).sort((a, b) => exPos(a.sigla) - exPos(b.sigla)) : [];
-    const hemoLi = hemo.length && bate("hemograma", ...hemo.map(x => x.sigla), ...hemo.map(x => x.nome)) ? (() => {
-      const ult = hemo.reduce((a, x) => x.ult.ord > a.ult.ord ? x : a), n = Math.max(...hemo.map(x => x.n)), cr = jan ? jan.cSig(hemo[0].sigla) : undefined;
-      return el("li", {}, el("span", { class: "nm" }, el("b", { text: "Hemograma completo" }),
-          el("span", { class: "inf", text: hemo.map(x => x.sigla).join(", ") + ` · ${n} coleta(s)` + (D.todos ? "" : ` · última em ${ult.ult.data.slice(0, 5)}`) }), cr ? naFolha(exCritTxt(cr)) : null),
-        add({ "data-exadd": "g", "data-g": "0" }, `Incluir o hemograma completo na folha (${exDiasTxt(d)})`)); })() : null;
-    linhas = [hemoLi, ...[...D.ser.values()].filter(x => g === EX_G_BAS ? exBasico(exGrupo(x.sigla)) && exGrupo(x.sigla) !== 0 : exGrupo(x.sigla) === g).sort((a, b) => exPos(a.sigla) - exPos(b.sigla) || (a.sigla < b.sigla ? -1 : 1)).filter(x => bate(x.sigla, x.nome)).map(x => {
+    // hemograma e gasometrias: uma linha só por painel (o hemograma com o diferencial; a gasometria com pH, pCO2, pO2, HCO3, SatO2…)
+    const paiLis = g !== EX_G_BAS ? [] : EX_PAINEIS_UNI.map(P => {
+      const xs = [...D.ser.values()].filter(x => exPainel(x.sigla) === P.p).sort((a, b) => exPos(a.sigla) - exPos(b.sigla));
+      if (!xs.length || !bate(P.busca, P.rot, ...xs.map(x => x.sigla), ...xs.map(x => x.nome))) return null;
+      const ult = xs.reduce((a, x) => x.ult.ord > a.ult.ord ? x : a), n = Math.max(...xs.map(x => x.n)), cr = jan ? jan.cSig(xs[0].sigla) : undefined;
+      const at = P.p === "g0" ? { "data-exadd": "g", "data-g": "0" } : { "data-exadd": "p", "data-p": P.p };
+      return el("li", {}, el("span", { class: "nm" }, el("b", { text: P.rot }),
+          el("span", { class: "inf", text: xs.map(x => x.sigla).join(", ") + ` · ${n} coleta(s)` + (D.todos ? "" : ` · última em ${ult.ult.data.slice(0, 5)}`) }), cr ? naFolha(exCritTxt(cr)) : null),
+        add(at, `Incluir ${P.rot.toLowerCase()} na folha (${exDiasTxt(d)})`)); });
+    linhas = [...paiLis, ...[...D.ser.values()].filter(x => g === EX_G_BAS ? exBasico(exGrupo(x.sigla)) && !exPainelUni(x.sigla) : exGrupo(x.sigla) === g).sort((a, b) => exPos(a.sigla) - exPos(b.sigla) || (a.sigla < b.sigla ? -1 : 1)).filter(x => bate(x.sigla, x.nome)).map(x => {
       const cr = jan ? jan.cSig(x.sigla) : undefined;
       return el("li", {}, el("span", { class: "nm" }, el("b", { text: x.sigla }), x.nome && normTxt(x.nome) !== normTxt(x.sigla) ? document.createTextNode(x.nome) : null,
           el("span", { class: "inf", text: D.todos ? `${x.n} resultado(s) em ${x.pac} paciente(s)` : `${x.n} resultado(s) · último: ${exTxt(x.ult.texto)} (${x.ult.data.slice(0, 5)})` }), cr ? naFolha(exCritTxt(cr)) : null),
@@ -7079,7 +7123,7 @@ function exSelLista(){
   box.replaceChildren(el("div", { class: "ex-sel-all" }, topo),
     el("ul", { class: "ex-sel-list" }, ...(linhas.length ? linhas : [el("li", { class: "sub", text: q ? "Nenhum exame com esse nome neste grupo." : "Nada neste grupo." })])));
 }
-const exItemRot = x => x.t === "g" ? (x.g === EX_G_CULT ? "Todas as culturas" : x.g === EX_G_LAUD ? "Todos os laudos sem evolução" : x.g === EX_G_BAS ? "Todos os exames básicos" : x.g === EX_G_AMO ? "Todas as amostras de urina e líquidos" : x.g === 0 ? "Hemograma completo" : EX_FG[x.g] + " (grupo inteiro)") : x.s;
+const exItemRot = x => x.t === "g" ? (x.g === EX_G_CULT ? "Todas as culturas" : x.g === EX_G_LAUD ? "Todos os laudos sem evolução" : x.g === EX_G_BAS ? "Todos os exames básicos" : x.g === EX_G_AMO ? "Todas as amostras de urina e líquidos" : x.g === 0 ? "Hemograma completo" : EX_FG[x.g] + " (grupo inteiro)") : x.t === "p" ? exPainelRot(x.p) : x.t === "l" ? exNomeGrupo(x.s) : x.s;
 function exFolhaLista(){
   const box = $("#exFolhaBox"); if (!box) return;
   const it = exFolhaItens(), ck = exSelDados && exSelDados.todos ? new Map() : exFolhaCult, n = it.length + ck.size;
@@ -7092,13 +7136,13 @@ function exFolhaLista(){
       ...[...ck].map(([k, r]) => el("li", {}, el("span", { class: "nm", text: r }), el("span", { class: "sub", text: "escolhida" }), del({ "data-exdelk": k }, "Tirar " + r + " da folha")))) : "");
 }
 function exFolhaAdd(x){
-  const it = exFolhaItens().filter(y => !(y.t === x.t && (x.t === "g" ? y.g === x.g : y.s === x.s)));
+  const it = exFolhaItens().filter(y => !(y.t === x.t && (x.t === "g" ? y.g === x.g : x.t === "p" ? y.p === x.p : y.s === x.s)));
   it.push(x); exFolhaGuarda(it);
 }
 // resumo do tempo de cada item (vai no cabeçalho da folha)
 function exFolhaResumo(jan){
   if (!jan) return "";
-  const p = jan.itens.map(x => `${x.t === "g" ? exGrupoRot(x.g) : x.s}: ${exDiasTxt(Number(x.d) || 0)}`);
+  const p = jan.itens.map(x => `${x.t === "g" ? exGrupoRot(x.g) : x.t === "p" ? exPainelRot(x.p) : x.t === "l" ? exNomeGrupo(x.s) : x.s}: ${exDiasTxt(Number(x.d) || 0)}`);
   if (jan.ck.size) p.push(`culturas escolhidas: ${jan.ck.size}`);
   return p.join(" · ");
 }
@@ -7116,6 +7160,7 @@ $("#exSel").addEventListener("click", e => {
   else if (b.dataset.exadd === "s") exFolhaAdd({ t: "s", s: b.dataset.s, d });
   else if (b.dataset.exadd === "l") exFolhaAdd({ t: "l", s: b.dataset.s, d });
   else if (b.dataset.exadd === "a") exFolhaAdd({ t: "a", s: b.dataset.s, d });
+  else if (b.dataset.exadd === "p") exFolhaAdd({ t: "p", p: b.dataset.p, d });
   else if (b.dataset.exadd === "c"){ const c = exSelDados.cults.find(x => x.k === b.dataset.k); if (c) exFolhaCult.set(c.k, c.rot); }
   else if (b.dataset.exdel != null){ const it = exFolhaItens(); it.splice(Number(b.dataset.exdel), 1); exFolhaGuarda(it); }
   else if (b.dataset.exdelk != null) exFolhaCult.delete(b.dataset.exdelk);
@@ -7155,7 +7200,7 @@ function exVerRender(){
   // exames que podem ser escolhidos (só deste paciente)
   const ser = u ? exSerie(u.resultados).sort((a, b) => exPos(a.sigla) - exPos(b.sigla) || (a.sigla < b.sigla ? -1 : 1)) : [];
   const grupos = [["Exames básicos", ser.filter(s => exBasico(exGrupo(s.sigla))).map(s => s.sigla)], ["Demais exames", ser.filter(s => exGrupo(s.sigla) === 5).map(s => s.sigla)]].filter(([, l]) => l.length);
-  const hemoV = ser.filter(s => exGrupo(s.sigla) === 0).map(s => s.sigla);
+  const paiV = EX_PAINEIS_UNI.map(P => [P.rot, ser.filter(s => exPainel(s.sigla) === P.p).map(s => s.sigla)]).filter(([, l]) => l.length);
   const caixa = (sel, txt, lista) => { const c = el("input", { type: "checkbox", ...sel }), n = lista.filter(s => !cfg.oc.has(s)).length; c.checked = n === lista.length; c.indeterminate = n > 0 && n < lista.length; return el("label", { class: "opt" }, c, el("span", { text: txt })); };
   const marc = ser.filter(s => !cfg.oc.has(s.sigla)).length;
   const temCult = u && u.resultados.some(r => exEhCultura(r)), temLaud = u && exLaudos(u.resultados).length > 0, temAmo = u && exAmostras(u.resultados).length > 0;
@@ -7170,8 +7215,8 @@ function exVerRender(){
         ...grupos.map(([nome, l]) => { const gcb = el("input", { type: "checkbox", "data-exvg": l.join("|") });
           const n = l.filter(s => !cfg.oc.has(s)).length; gcb.checked = n === l.length; gcb.indeterminate = n > 0 && n < l.length;
           return el("fieldset", {}, el("legend", {}, el("label", {}, gcb, el("span", { text: nome }))),
-            el("div", { class: "opts" }, nome === "Exames básicos" && hemoV.length ? caixa({ "data-exvg": hemoV.join("|") }, "Hemograma completo", hemoV) : null,
-              ...l.filter(s => !(nome === "Exames básicos" && hemoV.includes(s))).map(s => el("label", { class: "opt" }, el("input", { type: "checkbox", "data-exvs": s, checked: cfg.oc.has(s) ? null : true }), el("span", { text: s }))))); }),
+            el("div", { class: "opts" }, ...(nome === "Exames básicos" ? paiV.map(([rot, pl]) => caixa({ "data-exvg": pl.join("|") }, rot, pl)) : []),
+              ...l.filter(s => !(nome === "Exames básicos" && exPainelUni(s))).map(s => el("label", { class: "opt" }, el("input", { type: "checkbox", "data-exvs": s, checked: cfg.oc.has(s) ? null : true }), el("span", { text: s }))))); }),
         temCult || temLaud || temAmo ? el("fieldset", {}, el("div", { class: "opts" },
           temAmo ? el("label", { class: "opt" }, el("input", { type: "checkbox", "data-exvc": "amo", checked: cfg.amo ? true : null }), el("span", { text: "Urina e líquidos" })) : null,
           temCult ? el("label", { class: "opt" }, el("input", { type: "checkbox", "data-exvc": "cult", checked: cfg.cult ? true : null }), el("span", { text: "Culturas e antibiogramas" })) : null,
@@ -7183,7 +7228,7 @@ function exVerRender(){
   const pd = exPainelDatas(u), tab = exTabela(u, sr => cfg.oc.has(sr.sigla) ? [] : exFiltraCrit(sr, [{ d: cfg.d, p: true }], pd), 0);
   const amo = cfg.amo ? exAmoFiltra(exAmostras(u.resultados), () => [cfg.d]) : [];
   const cult = cfg.cult ? exCultNos(u, { cCult: [cfg.d], ck: new Map() }) : [];
-  const laud = cfg.laud ? exFiltraD(exLaudos(u.resultados), [cfg.d], r => exOrdBr(r.data)) : [];
+  const laud = cfg.laud ? exLaudFiltra(exLaudos(u.resultados), () => [cfg.d]) : [];
   const pend = u.resultados.filter(r => r.pendente && !exEhCultura(r));
   exPoe(box,
     el("div", { class: "ex-ver-cab" }, el("h3", { class: "ex-ver-n", text: x.rotulo }),
