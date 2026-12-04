@@ -265,6 +265,25 @@ body[data-view="ex"] #vtitle{font-weight:600;color:var(--ink)}
 .ex-inp input::placeholder{color:#6B7280;font-style:normal}
 .ex-inp select{appearance:none;-webkit-appearance:none;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 14px) 50%,calc(100% - 8px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:30px;white-space:normal}
 .ex-inp svg{width:24px;height:24px;flex:none;color:var(--ink)}
+.ex-inp-btn{display:grid;place-items:center;width:38px;height:38px;margin-right:-6px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink);cursor:pointer;flex:none}
+.ex-inp-btn:hover{background:rgba(0,0,0,.07)}
+.ex-inp-btn:disabled{opacity:.45;cursor:default}
+/* resultados da procura no Biomega (por nome ou prontuário) */
+.ex-bio{margin:-2px 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.ex-bio[hidden]{display:none}
+.ex-bio-h{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:.9rem;color:var(--ink)}
+.ex-bio-h b{flex:1;font-weight:600}
+.ex-bio-x{width:30px;height:30px;border:0;border-radius:50%;background:none;color:var(--ink);font-size:1.3rem;line-height:1;cursor:pointer}
+.ex-bio-l{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:320px;overflow:auto}
+.ex-bio-it{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-align:left;cursor:pointer;font:inherit}
+.ex-bio-it:hover:not(:disabled){border-color:var(--teal)}
+.ex-bio-it:disabled{opacity:.6;cursor:default}
+.ex-bio-it .tx{flex:1;min-width:0;display:grid;gap:2px}
+.ex-bio-it .n{font-weight:600;overflow-wrap:anywhere}
+.ex-bio-it small{color:var(--muted);font-size:.8rem}
+.ex-bio-it .mais{flex:none;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--coral);color:#fff;font-size:1.3rem;line-height:1}
+.ex-bio-it:disabled .mais{background:var(--muted)}
+.ex-bio p{margin:4px 0;font-size:.85rem;color:var(--muted)}
 .ex-add-pac{position:absolute;left:4px;right:4px;bottom:-26px;display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;border:2px solid var(--coral);border-radius:999px;background:var(--card);color:var(--coral);font-size:1.1rem;font-weight:500;cursor:pointer;box-shadow:0 3px 12px color-mix(in srgb,var(--coral) 28%,transparent)}
 .ex-add-pac span{font-size:1.6rem;line-height:1;font-weight:300}
 .ex-add-pac:hover{background:color-mix(in srgb,var(--coral) 8%,var(--card))}
@@ -1174,19 +1193,21 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   <div id="exP1" class="ex-pg">
     <!-- etapa 1 no modelo do autor (05/12/2026): pacientes adicionados pelo nome ou pelo prontuário, numa fila; "Buscar exames" busca todos -->
     <h1 class="ex-h1">Extração de exames</h1>
-    <div class="ex-form ex-card">
+    <!-- formulário próprio, sem campo de senha: o gerenciador de senhas do navegador não preenche o prontuário (05/12/2026) -->
+    <form class="ex-form ex-card" id="exFormPac" autocomplete="off" novalidate>
       <div class="ex-f">
-        <label for="exBusca">Paciente</label><span class="ex-fs">Nome do paciente</span>
-        <div class="ex-inp"><input id="exBusca" list="exPacs" placeholder="Pesquisar ou selecionar paciente…" autocomplete="off" autocapitalize="words"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 20c.8-4 3.6-6 7-6 1.5 0 2.8.4 3.9 1.1M16.5 14.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM20.5 21.5l-1.9-1.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+        <label for="exBusca">Paciente</label><span class="ex-fs">Nome do paciente: da sua lista ou procurado no Biomega</span>
+        <div class="ex-inp"><input id="exBusca" name="ex-paciente" list="exPacs" placeholder="Pesquisar ou selecionar paciente…" autocomplete="off" autocapitalize="words" enterkeyhint="search" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other"><button class="ex-inp-btn" type="button" id="exBioNome" title="Procurar no Biomega pelo nome" aria-label="Procurar no Biomega pelo nome"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 20c.8-4 3.6-6 7-6 1.5 0 2.8.4 3.9 1.1M16.5 14.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM20.5 21.5l-1.9-1.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
         <datalist id="exPacs"></datalist>
       </div>
-      <div class="ex-f"><label for="exPront">Prontuário</label><div class="ex-inp"><input id="exPront" inputmode="numeric" autocomplete="off" placeholder="Número do prontuário"></div></div>
+      <div class="ex-f"><label for="exPront">Prontuário</label><div class="ex-inp"><input id="exPront" name="ex-prontuario" inputmode="numeric" pattern="[0-9]*" autocomplete="off" placeholder="Número do prontuário" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other"><button class="ex-inp-btn" type="button" id="exBioPront" title="Procurar no Biomega pelo prontuário" aria-label="Procurar no Biomega pelo prontuário"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div></div>
+      <div class="ex-bio" id="exBio" hidden aria-live="polite"></div>
       <div class="ex-f"><label for="exDias">Período</label><div class="ex-inp ex-inp-sel"><select id="exDias">
         <option value="3">Últimos 3 dias</option><option value="7">Últimos 7 dias</option><option value="15">Últimos 15 dias</option><option value="30" selected>Últimos 30 dias</option><option value="60">Últimos 60 dias</option>
         <option value="90">Últimos 90 dias</option><option value="180">Últimos 180 dias</option><option value="365">Últimos 365 dias</option></select><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 10h16M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div></div>
       <div class="ex-f"><label for="exUnid">Unidade</label><div class="ex-inp ex-inp-sel"><select id="exUnid"></select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-4 8 4v13H4zM10 21v-4h4v4M12 8v5M9.5 10.5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></div></div>
       <button class="ex-add-pac" type="button" id="exAdd"><span aria-hidden="true">+</span> Adicionar paciente</button>
-    </div>
+    </form>
     <div class="ex-fila-box" aria-live="polite">
       <h2 class="ex-fila-t" id="exFilaT">Pacientes adicionados</h2>
       <ul class="ex-fila" id="exFila"></ul>
@@ -1195,13 +1216,13 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     </div>
     <div class="ex-cred">
       <p class="sub" id="exCredSaved" hidden>Portal: usuário <strong id="exCredUser"></strong> lembrado neste aparelho.</p>
-      <div id="exCredForm" hidden>
+      <form id="exCredForm" autocomplete="off" novalidate hidden>
         <div class="row">
-          <div class="fld w-m"><label for="exUser">Usuário do portal</label><div class="inp"><input id="exUser" autocomplete="off" autocapitalize="none" spellcheck="false"></div></div>
-          <div class="fld w-m"><label for="exPass">Senha do portal</label><div class="inp"><input id="exPass" type="password" autocomplete="off"></div></div>
+          <div class="fld w-m"><label for="exUser">Usuário do portal</label><div class="inp"><input id="exUser" name="portal-usuario" autocomplete="off" autocapitalize="none" spellcheck="false"></div></div>
+          <div class="fld w-m"><label for="exPass">Senha do portal</label><div class="inp"><input id="exPass" name="portal-senha" type="password" autocomplete="new-password"></div></div>
         </div>
         <label class="chk"><input type="checkbox" id="exRem"><span>Lembrar usuário e senha neste aparelho (cifrados com os prontuários)</span></label>
-      </div>
+      </form>
     </div>
     <button class="ex-go" type="button" id="exGo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Buscar exames</span></button>
     <p class="msg" id="exMsg" role="status"></p>
@@ -1443,20 +1464,20 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     </header>
     <div class="acct-body acct bio">
       <div class="row">
-        <div class="fld w-s"><label for="bioPront">Prontuário</label><div class="inp"><input id="bioPront" inputmode="numeric" autocomplete="off"></div></div>
+        <div class="fld w-s"><label for="bioPront">Prontuário</label><div class="inp"><input id="bioPront" name="bio-prontuario" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other"></div></div>
         <div class="fld w-s"><label for="bioDias">Período</label><div class="inp"><select id="bioDias">
           <option value="7">7 dias</option><option value="15">15 dias</option><option value="30" selected>30 dias</option><option value="60">60 dias</option>
           <option value="90">90 dias</option><option value="180">180 dias</option><option value="365">365 dias</option></select></div></div>
         <div class="fld w-m"><label for="bioUnid">Unidade</label><div class="inp"><select id="bioUnid"></select></div></div>
       </div>
       <p class="sub" id="bioCredSaved" hidden>Portal: usuário <strong id="bioCredUser"></strong> lembrado neste aparelho. Para trocar: ⋯ → Conta e sincronização → Biomega.</p>
-      <div id="bioCredForm" hidden>
+      <form id="bioCredForm" autocomplete="off" novalidate hidden>
         <div class="row">
-          <div class="fld w-m"><label for="bioUser">Usuário do portal</label><div class="inp"><input id="bioUser" autocomplete="off" autocapitalize="none" spellcheck="false"></div></div>
-          <div class="fld w-m"><label for="bioPass">Senha do portal</label><div class="inp"><input id="bioPass" type="password" autocomplete="off"></div></div>
+          <div class="fld w-m"><label for="bioUser">Usuário do portal</label><div class="inp"><input id="bioUser" name="portal-usuario" autocomplete="off" autocapitalize="none" spellcheck="false"></div></div>
+          <div class="fld w-m"><label for="bioPass">Senha do portal</label><div class="inp"><input id="bioPass" name="portal-senha" type="password" autocomplete="new-password"></div></div>
         </div>
         <label class="chk"><input type="checkbox" id="bioRem"><span>Lembrar usuário e senha neste aparelho (cifrados com os prontuários)</span></label>
-      </div>
+      </form>
       <div class="acts"><button class="btn primary" type="button" id="bioGo">Buscar exames</button></div>
       <p class="msg" id="bioMsg" role="status"></p>
       <div id="bioOut" hidden>
@@ -1494,7 +1515,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-05d";
+const APP_VERSAO = "2026-12-05e";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -3484,7 +3505,7 @@ function setBioCred(usuario, senha){
 function biomegaTestBox(){
   const saved = bioCred();
   const u = field("Usuário do portal", { type: "text", autocomplete: "off", autocapitalize: "none", spellcheck: "false" });
-  const p = field("Senha do portal", { type: "password", autocomplete: "off" });
+  const p = field("Senha do portal", { type: "password", autocomplete: "new-password" });
   const ui = u.querySelector("input"), pi = p.querySelector("input");
   if (saved){ ui.value = saved.usuario; pi.value = saved.senha; }
   const rem = checkbox("Lembrar usuário e senha neste aparelho (cifrados com os prontuários)", !!saved);
@@ -3664,6 +3685,8 @@ function openAcct(kind){
   const first = d.querySelector("#acctBody input"); if (first) setTimeout(() => first.focus(), 50);
 }
 function closeAcct(){ const d = $("#acct"); if (d.open) d.close(); }
+// conta fechada: tira os campos de senha da página (o gerenciador de senhas usava o campo de texto mais próximo, como o prontuário da Extração)
+$("#acct").addEventListener("close", () => setTimeout(() => { if (!$("#acct").open) $("#acctBody").replaceChildren(); }, 0));
 function openAccountEntry(){
   if (!syncCfg()) return openAcct("config");
   if (!session) return openAcct("login");
@@ -6742,6 +6765,7 @@ function renderEx(){
     .sort((a, b) => String(a[1].data.leito || "~").localeCompare(String(b[1].data.leito || "~"), "pt-BR", { numeric: true }));
   $("#exPacs").replaceChildren(...pts.map(([id, p]) => el("option", { value: exPacRot(p) })));
   exFila = exFila.filter(x => !x.pid || store.patients[x.pid]); exFilaRender();
+  setTimeout(() => { const pr = $("#exPront"); if (/\D/.test(pr.value)) pr.value = pr.value.replace(/\D/g, ""); }, 400);
   const c = bioCred();
   $("#exCredSaved").hidden = !c; $("#exCredForm").hidden = !!c;
   if (c) $("#exCredUser").textContent = c.usuario;
@@ -6769,22 +6793,116 @@ function exFilaRender(){
   $("#exFilaT").textContent = `Pacientes adicionados (${exFila.length})`;
   $("#exGo").querySelector("span").textContent = exFila.length > 1 ? `Buscar exames (${exFila.length} pacientes)` : "Buscar exames";
 }
-function exFilaPoe(pid, pront){
+// nome do portal (em maiúsculas) com só as iniciais maiúsculas: "MARIA DA SILVA" → "Maria da Silva"
+const exNomeTit = n => String(n || "").toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/ (D[aeo]s?|E) /g, m => m.toLowerCase());
+const exPidDoPront = pront => (Object.entries(store.patients).find(([, p]) => p.tpl !== "nota" && String(p.data.bio_pront || "").replace(/\D/g, "") === pront) || [""])[0];
+function exFilaPoe(pid, pront, nomeBio){
   const p = store.patients[pid];
   if (p && p.data.bio_pront !== pront){ p.data.bio_pront = pront; changed(pid); }   // o prontuário do Biomega fica guardado na ficha
   if (exFila.some(x => x.pront === pront)) return false;
-  exFila.push({ pid: p ? pid : "", pront, rotulo: p ? ptLabel(p) : "Prontuário " + pront, nome: p ? (p.data.nome || ptLabel(p)) : "Paciente sem ficha" }); return true;
+  const nome = p ? (p.data.nome || ptLabel(p)) : nomeBio || "Paciente sem ficha";
+  exFila.push({ pid: p ? pid : "", pront, rotulo: p ? ptLabel(p) : nomeBio || "Prontuário " + pront, nome });
+  if (!p && !nomeBio) exNomeDoPront(pront);   // só o número: procura o nome no Biomega em segundo plano
+  return true;
 }
 function exFilaAdd(){
-  const msg = $("#exMsg"), pid = exBuscaPid(), p = store.patients[pid], pront = $("#exPront").value.replace(/\D/g, "");
-  if (!pid && $("#exBusca").value.trim() && !pront){ msg.textContent = "Paciente não encontrado: escolha um nome da lista ou digite só o prontuário."; return false; }
-  if (!pid && !pront){ msg.textContent = "Escolha um paciente ou digite o número do prontuário."; return false; }
-  if (!pront){ msg.textContent = `Falta o prontuário do Biomega de ${ptLabel(p)}: digite o número.`; $("#exPront").focus(); return false; }
+  const msg = $("#exMsg"), txt = $("#exBusca").value.trim(), pid = exBuscaPid(), p = store.patients[pid], pront = $("#exPront").value.replace(/\D/g, "");
+  // nome que não está na sua lista, sem prontuário: procura no Biomega
+  if (!pid && txt && !pront){ exBioProcura({ nome: txt }); return false; }
+  if (!pid && !pront){ msg.textContent = "Escolha um paciente, digite o nome para procurar no Biomega ou digite o número do prontuário."; return false; }
+  if (!pront){ exBioProcura({ nome: p.data.nome || ptLabel(p) }, pid); return false; }   // paciente da lista sem prontuário: procura pelo nome
   const novo = exFilaPoe(pid, pront);
   $("#exBusca").value = ""; $("#exPront").value = ""; msg.textContent = novo ? "" : "Esse prontuário já está na lista.";
-  exFilaRender(); return true;
+  exBioFecha(); exFilaRender(); return true;
 }
+/* procura de pacientes no Biomega (pedido do autor, 05/12/2026): pelo nome (campo "Nome" da tela do portal, nos pedidos do
+   período escolhido) ou pelo prontuário; os resultados ficam só na memória da tela */
+let exBioRes = null, exBioPidAlvo = "", exBioN = 0;
+function exBioFecha(){ exBioRes = null; exBioPidAlvo = ""; $("#exBio").hidden = true; $("#exBio").replaceChildren(); }
+function exBioCred(){
+  if (!session){ $("#exMsg").textContent = "Para procurar no Biomega, entre na sua conta (Conta e sincronização)."; return false; }
+  const c = exCredDaTela();
+  if (c && (!c.usuario || !c.senha)){ $("#exMsg").textContent = "Informe o usuário e a senha do portal (abaixo) para procurar no Biomega."; $("#exUser").focus(); return false; }
+  return c || true;
+}
+async function exBioProcura(q, pidAlvo){
+  const c = exBioCred(); if (!c) return;
+  const box = $("#exBio"), msg = $("#exMsg"), n = ++exBioN, dias = Number($("#exDias").value) || 30, unidade = $("#exUnid").value;
+  const oq = q.nome ? `“${q.nome}”` : "prontuário " + q.prontuario;
+  exBioPidAlvo = pidAlvo || "";
+  box.hidden = false; box.replaceChildren(el("p", { text: `Procurando ${oq} no Biomega…` }));
+  msg.textContent = ""; $("#exBioNome").disabled = $("#exBioPront").disabled = true;
+  try {
+    const r = await bioChamar({ acao: "pacientes", ...q, dias, unidade, fim: todayISO() }, c === true ? null : c);
+    if (n !== exBioN) return;
+    if (!r || !r.ok) throw new Error(bioErro(r));
+    if (c !== true && c.lembrar && !bioCred()) setBioCred(c.usuario, c.senha);
+    if (Array.isArray(r.unidades) && r.unidades.length) bioGuardaUnids(r.unidades);
+    bioGuardaUnid(unidade || "");
+    exBioRes = { q, dias: r.dias || dias, lista: r.pacientes || [], mais: !!r.mais, naoFiltrou: !!r.naoFiltrou, forma: r.forma, mensagem: r.mensagem, unidade };
+    exBioMostra();
+    if (c !== true && bioCred()) renderEx();
+  } catch(err){
+    if (n !== exBioN) return;
+    box.replaceChildren(el("div", { class: "ex-bio-h" }, el("b", { text: "Procura no Biomega" }), el("button", { class: "ex-bio-x", type: "button", "data-exbio-fecha": "1", "aria-label": "Fechar", text: "×" })),
+      el("p", { text: "Não foi possível procurar: " + (err && err.message || err) }));
+  } finally { if (n === exBioN){ $("#exBioNome").disabled = $("#exBioPront").disabled = false; } }
+}
+function exBioMostra(){
+  const box = $("#exBio"), r = exBioRes; if (!r) return exBioFecha();
+  const tit = r.q.nome ? `No Biomega: “${r.q.nome}” (${r.lista.length}${r.mais ? "+" : ""})` : `No Biomega: prontuário ${r.q.prontuario}`;
+  const itens = r.lista.map((x, i) => {
+    const na = exFila.some(f => f.pront === x.prontuario), loc = store.patients[exPidDoPront(x.prontuario)];
+    const det = [`Pront: ${x.prontuario}`, x.idade && (/\d$/.test(x.idade) ? x.idade + " anos" : x.idade), x.sexo, x.nascimento && "nasc. " + x.nascimento,
+      x.ultimo && "último pedido " + x.ultimo.slice(0, 10), loc && "na sua lista: " + ptLabel(loc)].filter(Boolean).join(" · ");
+    return el("li", {}, el("button", { class: "ex-bio-it", type: "button", "data-exbio": String(i), disabled: na || null, title: na ? "Já está na lista" : "Adicionar à busca" },
+      el("span", { class: "tx" }, el("span", { class: "n", text: exNomeTit(x.nome) || "(sem nome)" }), el("small", { text: det + (na ? " · já adicionado" : "") })),
+      el("span", { class: "mais", "aria-hidden": "true", text: na ? "✓" : "+" })));
+  });
+  const notas = [];
+  if (!r.lista.length) notas.push(r.q.nome
+    ? `Ninguém com esse nome nos pedidos dos últimos ${r.dias} dias${r.unidade ? "" : " (unidade: padrão do portal; escolha a unidade do hospital)"}. O portal procura pelo começo do nome: confira a grafia, aumente o período ou use o prontuário.`
+    : `Nenhum pedido com esse prontuário${r.unidade ? "" : " (unidade: padrão do portal; escolha a unidade do hospital)"}.`);
+  if (r.mais) notas.push("Mostrando os 40 com pedido mais recente: digite mais do nome para refinar.");
+  if (r.naoFiltrou) notas.push("O portal devolveu pedidos de outros nomes, como se não tivesse aplicado o filtro de nome. Diagnóstico técnico (envie ao Claude): " + (r.forma || "sem forma"));
+  if (r.mensagem) notas.push("Mensagem do portal: " + r.mensagem);
+  box.hidden = false;
+  box.replaceChildren(el("div", { class: "ex-bio-h" }, el("b", { text: tit }), el("button", { class: "ex-bio-x", type: "button", "data-exbio-fecha": "1", "aria-label": "Fechar a procura", title: "Fechar", text: "×" })),
+    itens.length ? el("ul", { class: "ex-bio-l" }, ...itens) : null, ...notas.map(t => el("p", { text: t })));
+}
+// só o número do prontuário: o nome vem do Biomega (só com a senha do portal lembrada, sem pedir nada)
+async function exNomeDoPront(pront){
+  if (!session || !bioCred()) return;
+  try {
+    const r = await bioChamar({ acao: "pacientes", prontuario: pront, unidade: $("#exUnid").value, fim: todayISO() });
+    const x = r && r.ok && (r.pacientes || [])[0], f = exFila.find(y => y.pront === pront && !y.pid);
+    if (x && x.nome && f && f.nome === "Paciente sem ficha"){ f.nome = f.rotulo = exNomeTit(x.nome); exFilaRender(); }
+  } catch(e){ /* fica "Paciente sem ficha" */ }
+}
+$("#exBio").addEventListener("click", e => {
+  if (e.target.closest("[data-exbio-fecha]")) return exBioFecha();
+  const b = e.target.closest("[data-exbio]"); if (!b || !exBioRes) return;
+  const x = exBioRes.lista[Number(b.dataset.exbio)]; if (!x) return;
+  const pid = exBioPidAlvo || exPidDoPront(x.prontuario);
+  if (exFilaPoe(pid, x.prontuario, exNomeTit(x.nome))){ $("#exBusca").value = ""; $("#exPront").value = ""; $("#exMsg").textContent = ""; }
+  exFilaRender();
+  if (exBioRes.lista.length === 1 || exBioPidAlvo) exBioFecha(); else exBioMostra();
+});
+$("#exFormPac").addEventListener("submit", e => e.preventDefault());
 $("#exBusca").addEventListener("input", () => { const p = store.patients[exBuscaPid()]; if (p) $("#exPront").value = p.data.bio_pront || ""; });
+$("#exBusca").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); exFilaAdd(); } });
+$("#exBioNome").addEventListener("click", () => {
+  const txt = $("#exBusca").value.trim(), pid = exBuscaPid(), p = store.patients[pid];
+  if (!txt){ $("#exMsg").textContent = "Digite o nome (ao menos 3 letras) para procurar no Biomega."; $("#exBusca").focus(); return; }
+  exBioProcura({ nome: p ? (p.data.nome || ptLabel(p)) : txt }, pid);
+});
+$("#exBioPront").addEventListener("click", () => {
+  const pr = $("#exPront").value.replace(/\D/g, "");
+  if (!pr){ $("#exMsg").textContent = "Digite o número do prontuário para procurar no Biomega."; $("#exPront").focus(); return; }
+  exBioProcura({ prontuario: pr }, exBuscaPid());
+});
+// prontuário só aceita números: também impede que o gerenciador de senhas do navegador escreva um nome de usuário nele
+["#exPront", "#bioPront"].forEach(q => $(q).addEventListener("input", e => { const v = e.target.value, d = v.replace(/\D/g, ""); if (v !== d) e.target.value = d; }));
 $("#exAdd").addEventListener("click", exFilaAdd);
 $("#exPront").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); exFilaAdd(); } });
 $("#exP1").addEventListener("click", e => {

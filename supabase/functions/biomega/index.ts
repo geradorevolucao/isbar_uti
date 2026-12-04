@@ -4,6 +4,8 @@
 // Ações (campo "acao" do corpo JSON):
 //   "login"      → só testa o login; devolve as unidades do portal.
 //   "pedidos"    → lista os pedidos do prontuário no período (janelas de até 90 dias).
+//   "pacientes"  → procura pacientes pelo nome (campo "Nome" da tela do portal, no período) ou pelo prontuário;
+//                  devolve um item por prontuário (nome, idade, sexo, nascimento, último pedido).
 //   "resultados" → busca os resultados de até 10 pedidos (o app chama em lotes).
 // - Exige usuário logado no Anamnesia (token do Supabase); sem isso, recusa.
 // - Usuário e senha do portal chegam só na requisição: não são gravados nem logados.
@@ -185,6 +187,7 @@ function opcoes(miolo: string) {
 }
 
 class Sessao {
+  registros = 0;
   cookies = new Map<string, string>();
   info: Info | null = null;
   etapa = "login";
@@ -280,21 +283,23 @@ class Sessao {
     return j;
   }
 
-  async listarPedidos(prontuario: string, inicio: number, fim: number, unidade: string) {
+  async listarPedidos(prontuario: string, inicio: number, fim: number, unidade: string, nome = "", porPagina = PEDIDOS_POR_PAGINA, maxPaginas = 100) {
     if (!this.info) await this.conectar();
     const dados: Record<string, string> = {
       ztmUnidade: unidade, ztmDataInicio: diaParaBr(inicio), ztmDataFinal: diaParaBr(fim),
       ztmRequisicao: "", ztmSetor: "", ztmPosto: "", ztmProntuario: prontuario, ztmNascimento: "",
+      // campo "Nome ▾" da tela: a lista escolhe a coluna (pac_st_nome = nome do paciente) e ztmPacNomeA leva o texto
       ztmOptsMultiplasA: this.info!.optsA || "pac_st_nome", ztmOptsMultiplasB: this.info!.optsB || "pac_in_codsus",
-      ztmCodMultiplosB: "", ztmPacNomeA: "", ztmPacNomeB: "", ztmPacNomeC: "",
+      ztmCodMultiplosB: "", ztmPacNomeA: nome, ztmPacNomeB: "", ztmPacNomeC: "",
       ztmProcedimento: "", ztmCkImpresso: "N", ztmCkLiberado: "N", ztmCkUrgente: "N",
     };
     // ATENÇÃO: com ztmProntuario preenchido o portal ignora o filtro de datas E a paginação
     // (devolve o histórico inteiro em toda página). Por isso paramos quando nada novo chega
     // e recortamos o período aqui.
     const pedidos: Record<string, unknown>[] = [], vistos = new Set<string>();
-    for (let pagina = 1; pagina <= 100; pagina++) {
-      const j = await this.post("R", pagina, PEDIDOS_POR_PAGINA, dados);
+    this.registros = 0;
+    for (let pagina = 1; pagina <= maxPaginas; pagina++) {
+      const j = await this.post("R", pagina, porPagina, dados);
       if (!this.formaPedidos) this.formaPedidos = this.ultimaForma;
       let novos = 0;
       for (const row of lista(j?.rows)) {
@@ -305,6 +310,7 @@ class Sessao {
         vistos.add(chave); pedidos.push(p); novos++;
       }
       const registros = parseInt(j?.records ?? "0", 10) || 0;
+      this.registros = Math.max(this.registros, registros);
       if (novos === 0 || pedidos.length >= registros || pagina >= (parseInt(j?.total ?? "1", 10) || 1)) break;
     }
     return pedidos.filter((p) => { const d = diaDoPedido(p); return d === null || (inicio <= d && d <= fim); });
@@ -368,9 +374,61 @@ async function acaoPedidos(s: Sessao, b: any) {
   return {
     ok: true, unidade, unidades: s.info!.unidades, janelas: jan.length, forma: s.formaPedidos, mensagem: s.msgPortal || undefined,
     pedidos: pedidos.map((p) => ({
-      solicitacao: limpar(p.Solicita), entrada: limpar(p.Entrada), prontuario: limpar(p.Prontuario),
+      solicitacao: limpar(p.Solicita), entrada: limpar(p.Entrada), prontuario: limpar(p.Prontuario), nome: limpar(p.Nome),
       sexo: limpar(p.Sexo), sexoDesc: limpar(p.SexoDesc), status: limpar(p.Status), infopac: limpar(p.InfoPac),
     })),
+  };
+}
+
+/* procura pacientes pelo nome (ou confere um prontuário) e agrupa os pedidos por prontuário */
+const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+function agruparPacientes(pedidos: Record<string, unknown>[]) {
+  const por = new Map<string, any>();
+  for (const p of pedidos) {
+    const pront = limpar(p.Prontuario).replace(/\D/g, "");
+    if (!pront) continue;
+    const d = diaDoPedido(p) ?? -1;
+    const x = por.get(pront) ?? { prontuario: pront, pedidos: 0, _d: -2 };
+    x.pedidos++;
+    if (d >= x._d) Object.assign(x, { _d: d, nome: limpar(p.Nome), idade: limpar(p.Idade), sexo: limpar(p.SexoDesc) || limpar(p.Sexo), nascimento: limpar(p.Nascimento), ultimo: limpar(p.Entrada) });
+    por.set(pront, x);
+  }
+  return [...por.values()].sort((a, b) => b._d - a._d).map(({ _d, ...x }) => x);
+}
+async function acaoPacientes(s: Sessao, b: any) {
+  await s.conectar();
+  s.etapa = "pacientes";
+  const unidade = String(b.unidade ?? "") || s.info!.unidade;
+  const fimIso = /^\d{4}-\d{2}-\d{2}$/.test(b.fim ?? "") ? b.fim : new Date().toISOString().slice(0, 10);
+  const prontuario = String(b.prontuario ?? "").replace(/\D/g, "");
+  if (prontuario) {
+    // com prontuário o portal devolve o histórico inteiro (ignora as datas): basta uma janela
+    const fim = isoParaDia(fimIso);
+    const lista_ = await s.listarPedidos(prontuario, fim - (MAX_DIAS - 1), fim, unidade);
+    return { ok: true, unidade, unidades: s.info!.unidades, pacientes: agruparPacientes(lista_).filter((x) => x.prontuario === prontuario), mensagem: s.msgPortal || undefined };
+  }
+  const nome = String(b.nome ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
+  const alvo = semAcento(nome).split(" ").filter(Boolean);
+  if (alvo.join("").length < 3) throw new ErroPortal("Digite ao menos 3 letras do nome.", "ENTRADA");
+  const dias = Math.min(180, Math.max(1, parseInt(b.dias, 10) || 30));
+  const jan = janelas(dias, isoParaDia(fimIso));
+  const confere = (p: Record<string, unknown>) => { const n = " " + semAcento(limpar(p.Nome)) + " "; return alvo.every((w) => n.includes(" " + w)); };
+  // 1º o nome como foi digitado (em maiúsculas); sem resultado, só o 1º nome (o portal compara pelo começo do nome);
+  // sem resultado e com acento, sem os acentos. O recorte final (todas as palavras) é feito aqui.
+  const up = nome.toUpperCase(), tentativas = [...new Set([up, up.split(" ")[0], semAcento(up), semAcento(up).split(" ")[0]])];
+  let achados: Record<string, unknown>[] = [], vieram = 0;
+  for (const t of tentativas) {
+    const todos: Record<string, unknown>[] = [];
+    for (const [inicio, fim] of jan) todos.push(...await s.listarPedidos("", inicio, fim, unidade, t, 100, 8));
+    vieram = todos.length;
+    achados = todos.filter(confere);
+    if (achados.length) break;
+  }
+  const pacientes = agruparPacientes(achados);
+  return {
+    ok: true, unidade, unidades: s.info!.unidades, dias, pacientes: pacientes.slice(0, 40), mais: pacientes.length > 40,
+    // o portal devolveu pedidos, mas nenhum com esse nome: provavelmente não aplicou o filtro de nome
+    naoFiltrou: !achados.length && vieram > 0, vieram, forma: s.formaPedidos, mensagem: s.msgPortal || undefined,
   };
 }
 
@@ -408,6 +466,7 @@ Deno.serve(async (req) => {
     const acao = String(b.acao ?? "login");
     const r = acao === "pedidos" ? await acaoPedidos(s, b)
       : acao === "resultados" ? await acaoResultados(s, b)
+      : acao === "pacientes" ? await acaoPacientes(s, b)
       : acao === "login" ? await acaoLogin(s)
       : null;
     if (!r) return json(req, 400, { ok: false, erro: "Ação desconhecida." });
