@@ -1301,7 +1301,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-03i";
+const APP_VERSAO = "2026-12-04a";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -6889,6 +6889,10 @@ function exFiltraD(lista, ds, ordOf){
    as culturas escolhidas uma a uma valem só para a busca atual de "Um paciente". */
 const EX_FG = [...EX_GRUPO_NOMES, "Culturas e antibiogramas", "Laudos sem evolução (texto)"];   // 0–5 tabela, 6 culturas, 7 laudos
 const EX_G_CULT = 6, EX_G_LAUD = 7;
+// pedido do autor (04/12/2026): no montador, hemograma, função renal, eletrólitos, função hepática e gasometria ficam juntos
+// em "Exames básicos" (grupo 8 = grupos 0 a 4 de EX_GRUPOS), e o hemograma entra inteiro (com o diferencial), num item só
+const EX_G_BAS = 8, exBasico = g => g >= 0 && g <= 4;
+const exGrupoRot = g => g === EX_G_BAS ? "Exames básicos" : g === 0 ? "Hemograma completo" : EX_FG[g];
 const exLaudos = res => res.filter(r => !r.pendente && !exEhCultura(r) && (exSemEvol(r) || BIO.numero(String(r.resultado)) === null) && String(r.resultado).trim().length > 0);
 const exLaudNome = r => `${r.grupo && r.grupo !== r.exame ? r.grupo + " › " : ""}${r.exame}`;
 let exFolhaCult = new Map();   // culturas escolhidas uma a uma: chave → rótulo (só desta busca)
@@ -6909,7 +6913,7 @@ function exFolhaJan(){
   // exame incluído pela tabela que hoje é laudo sem evolução (ex.: mielograma incluído antes de 03/12/2026) vale para o laudo de mesmo nome
   const sN = new Map(); s.forEach((ds, k) => sN.set(normTxt(k), ds));
   const porNome = nome => { const ps = [nome, ...nome.split(" › ")].map(normTxt); return ps.reduce((a, k) => junta(a, sN.get(k)), undefined); };
-  return { cSig: sig => junta(g[exGrupo(sig)], s.get(sig)), cLaud: nome => junta(junta(g[EX_G_LAUD], l.get(nome)), porNome(nome)), cCult: g[EX_G_CULT], ck, itens: it };
+  return { cSig: sig => junta(junta(g[exGrupo(sig)], exBasico(exGrupo(sig)) ? g[EX_G_BAS] : undefined), s.get(sig)), cLaud: nome => junta(junta(g[EX_G_LAUD], l.get(nome)), porNome(nome)), cCult: g[EX_G_CULT], ck, itens: it };
 }
 const exFiltroFolha = jan => s => !jan ? s.pontos : exFiltraD(s.pontos, jan.cSig(s.sigla), p => p.ord);
 // laudos em texto que entram: cada exame (pelo nome) com os seus critérios
@@ -6942,7 +6946,7 @@ function exSelRender(listas){
     if (!x) laud.set(k, { nome: k, n: 1, ult: r }); else { x.n++; if (exDOrd(r.data) >= exDOrd(x.ult.data)) x.ult = r; } }));
   const cults = !todos && listas[0] ? exCultCards(exCultLinhas({ resultados: listas[0] })).map(a => ({ k: a.dataset.k, o: Number(a.dataset.o), rot: exCultRot(a) })) : [];
   const temCult = listas.some(res => res.some(r => exEhCultura(r)));
-  const gs = EX_GRUPO_NOMES.map((_, g) => g).filter(g => [...ser.values()].some(x => exGrupo(x.sigla) === g));
+  const gs = [EX_G_BAS, 5].filter(g => [...ser.values()].some(x => g === EX_G_BAS ? exBasico(exGrupo(x.sigla)) : exGrupo(x.sigla) === g));
   if (temCult) gs.push(EX_G_CULT); if (laud.size) gs.push(EX_G_LAUD);
   if (!gs.length){ box.replaceChildren(el("p", { class: "sub", text: "Nenhum resultado nesta busca." })); return; }
   if (!gs.includes(exSelG)) exSelG = gs[0];
@@ -6951,7 +6955,7 @@ function exSelRender(listas){
     el("p", { class: "sub", text: "Escolha o grupo, o tempo e procure o exame pelo nome; toque em + para incluí-lo na folha. Cada item tem o próprio tempo (ex.: os 20 últimos hemogramas, um mielograma de 15 dias atrás e uma cultura de 7 dias atrás, tudo na mesma impressão). Com a folha vazia, a impressão leva todos os exames e culturas do período buscado." }),
     el("div", { class: "row" },
       el("div", { class: "fld w-m" }, el("label", { for: "exSelG", text: "Grupo" }), el("div", { class: "inp" },
-        el("select", { id: "exSelG" }, ...gs.map(g => el("option", { value: String(g), text: EX_FG[g], selected: g === exSelG ? true : null }))))),
+        el("select", { id: "exSelG" }, ...gs.map(g => el("option", { value: String(g), text: exGrupoRot(g), selected: g === exSelG ? true : null }))))),
       el("div", { class: "fld w-m" }, el("label", { for: "exSelD", text: "Tempo ao incluir" }), el("div", { class: "inp" }, exDiasSel({ id: "exSelD" }, exDiasAdd()))),
       el("div", { class: "fld w-m" }, el("label", { for: "exSelQ", text: "Procurar exame" }), el("div", { class: "inp" },
         el("input", { id: "exSelQ", type: "search", autocomplete: "off", spellcheck: "false", placeholder: "Digite o nome ou a sigla", value: exSelQ })))),
@@ -6985,17 +6989,24 @@ function exSelLista(){
           el("span", { class: "inf", text: `${x.n} resultado(s) · último em ${x.ult.data.slice(0, 5)}: ${exTxt(String(x.ult.resultado)).slice(0, 60)}` }), cr ? naFolha(exCritTxt(cr)) : null),
         add({ "data-exadd": "l", "data-s": x.nome }, `Incluir ${x.nome} na folha (${exDiasTxt(d)})`)); });
   } else {
-    topo = el("button", { class: "btn", type: "button", "data-exadd": "g", "data-g": String(g), text: `+ ${EX_FG[g]} inteiro (${exDiasTxt(d)})` });
-    linhas = [...D.ser.values()].filter(x => exGrupo(x.sigla) === g).sort((a, b) => exPos(a.sigla) - exPos(b.sigla) || (a.sigla < b.sigla ? -1 : 1)).filter(x => bate(x.sigla, x.nome)).map(x => {
+    topo = el("button", { class: "btn", type: "button", "data-exadd": "g", "data-g": String(g), text: g === EX_G_BAS ? `+ Todos os exames básicos (${exDiasTxt(d)})` : `+ ${EX_FG[g]} inteiro (${exDiasTxt(d)})` });
+    // hemograma: uma linha só, com o diferencial (Hb, Ht, índices, leucócitos e diferencial, plaquetas)
+    const hemo = g === EX_G_BAS ? [...D.ser.values()].filter(x => exGrupo(x.sigla) === 0).sort((a, b) => exPos(a.sigla) - exPos(b.sigla)) : [];
+    const hemoLi = hemo.length && bate("hemograma", ...hemo.map(x => x.sigla), ...hemo.map(x => x.nome)) ? (() => {
+      const ult = hemo.reduce((a, x) => x.ult.ord > a.ult.ord ? x : a), n = Math.max(...hemo.map(x => x.n)), cr = jan ? jan.cSig(hemo[0].sigla) : undefined;
+      return el("li", {}, el("span", { class: "nm" }, el("b", { text: "Hemograma completo" }),
+          el("span", { class: "inf", text: hemo.map(x => x.sigla).join(", ") + ` · ${n} coleta(s)` + (D.todos ? "" : ` · última em ${ult.ult.data.slice(0, 5)}`) }), cr ? naFolha(exCritTxt(cr)) : null),
+        add({ "data-exadd": "g", "data-g": "0" }, `Incluir o hemograma completo na folha (${exDiasTxt(d)})`)); })() : null;
+    linhas = [hemoLi, ...[...D.ser.values()].filter(x => g === EX_G_BAS ? exBasico(exGrupo(x.sigla)) && exGrupo(x.sigla) !== 0 : exGrupo(x.sigla) === g).sort((a, b) => exPos(a.sigla) - exPos(b.sigla) || (a.sigla < b.sigla ? -1 : 1)).filter(x => bate(x.sigla, x.nome)).map(x => {
       const cr = jan ? jan.cSig(x.sigla) : undefined;
       return el("li", {}, el("span", { class: "nm" }, el("b", { text: x.sigla }), x.nome && normTxt(x.nome) !== normTxt(x.sigla) ? document.createTextNode(x.nome) : null,
           el("span", { class: "inf", text: D.todos ? `${x.n} resultado(s) em ${x.pac} paciente(s)` : `${x.n} resultado(s) · último: ${exTxt(x.ult.texto)} (${x.ult.data.slice(0, 5)})` }), cr ? naFolha(exCritTxt(cr)) : null),
-        add({ "data-exadd": "s", "data-s": x.sigla }, `Incluir ${x.sigla} na folha (${exDiasTxt(d)})`)); });
+        add({ "data-exadd": "s", "data-s": x.sigla }, `Incluir ${x.sigla} na folha (${exDiasTxt(d)})`)); })].filter(Boolean);
   }
   box.replaceChildren(el("div", { class: "ex-sel-all" }, topo),
     el("ul", { class: "ex-sel-list" }, ...(linhas.length ? linhas : [el("li", { class: "sub", text: q ? "Nenhum exame com esse nome neste grupo." : "Nada neste grupo." })])));
 }
-const exItemRot = x => x.t === "g" ? (x.g === EX_G_CULT ? "Todas as culturas" : x.g === EX_G_LAUD ? "Todos os laudos sem evolução" : EX_FG[x.g] + " (grupo inteiro)") : x.s;
+const exItemRot = x => x.t === "g" ? (x.g === EX_G_CULT ? "Todas as culturas" : x.g === EX_G_LAUD ? "Todos os laudos sem evolução" : x.g === EX_G_BAS ? "Todos os exames básicos" : x.g === 0 ? "Hemograma completo" : EX_FG[x.g] + " (grupo inteiro)") : x.s;
 function exFolhaLista(){
   const box = $("#exFolhaBox"); if (!box) return;
   const it = exFolhaItens(), ck = exSelDados && exSelDados.todos ? new Map() : exFolhaCult, n = it.length + ck.size;
@@ -7014,7 +7025,7 @@ function exFolhaAdd(x){
 // resumo do tempo de cada item (vai no cabeçalho da folha)
 function exFolhaResumo(jan){
   if (!jan) return "";
-  const p = jan.itens.map(x => `${x.t === "g" ? EX_FG[x.g] : x.s}: ${exDiasTxt(Number(x.d) || 0)}`);
+  const p = jan.itens.map(x => `${x.t === "g" ? exGrupoRot(x.g) : x.s}: ${exDiasTxt(Number(x.d) || 0)}`);
   if (jan.ck.size) p.push(`culturas escolhidas: ${jan.ck.size}`);
   return p.join(" · ");
 }
@@ -7069,7 +7080,9 @@ function exVerRender(){
   const x = itens[exVerIdx], u = x.u, cfg = exVerCfg(), aberto = !!$("#exVerBar details[open]");
   // exames que podem ser escolhidos (só deste paciente)
   const ser = u ? exSerie(u.resultados).sort((a, b) => exPos(a.sigla) - exPos(b.sigla) || (a.sigla < b.sigla ? -1 : 1)) : [];
-  const grupos = EX_GRUPO_NOMES.map((nome, g) => [nome, ser.filter(s => exGrupo(s.sigla) === g).map(s => s.sigla)]).filter(([, l]) => l.length);
+  const grupos = [["Exames básicos", ser.filter(s => exBasico(exGrupo(s.sigla))).map(s => s.sigla)], ["Demais exames", ser.filter(s => exGrupo(s.sigla) === 5).map(s => s.sigla)]].filter(([, l]) => l.length);
+  const hemoV = ser.filter(s => exGrupo(s.sigla) === 0).map(s => s.sigla);
+  const caixa = (sel, txt, lista) => { const c = el("input", { type: "checkbox", ...sel }), n = lista.filter(s => !cfg.oc.has(s)).length; c.checked = n === lista.length; c.indeterminate = n > 0 && n < lista.length; return el("label", { class: "opt" }, c, el("span", { text: txt })); };
   const marc = ser.filter(s => !cfg.oc.has(s.sigla)).length;
   const temCult = u && u.resultados.some(r => exEhCultura(r)), temLaud = u && exLaudos(u.resultados).length > 0;
   exPoe($("#exVerBar"),
@@ -7083,7 +7096,8 @@ function exVerRender(){
         ...grupos.map(([nome, l]) => { const gcb = el("input", { type: "checkbox", "data-exvg": l.join("|") });
           const n = l.filter(s => !cfg.oc.has(s)).length; gcb.checked = n === l.length; gcb.indeterminate = n > 0 && n < l.length;
           return el("fieldset", {}, el("legend", {}, el("label", {}, gcb, el("span", { text: nome }))),
-            el("div", { class: "opts" }, ...l.map(s => el("label", { class: "opt" }, el("input", { type: "checkbox", "data-exvs": s, checked: cfg.oc.has(s) ? null : true }), el("span", { text: s }))))); }),
+            el("div", { class: "opts" }, nome === "Exames básicos" && hemoV.length ? caixa({ "data-exvg": hemoV.join("|") }, "Hemograma completo", hemoV) : null,
+              ...l.filter(s => !(nome === "Exames básicos" && hemoV.includes(s))).map(s => el("label", { class: "opt" }, el("input", { type: "checkbox", "data-exvs": s, checked: cfg.oc.has(s) ? null : true }), el("span", { text: s }))))); }),
         temCult || temLaud ? el("fieldset", {}, el("div", { class: "opts" },
           temCult ? el("label", { class: "opt" }, el("input", { type: "checkbox", "data-exvc": "cult", checked: cfg.cult ? true : null }), el("span", { text: "Culturas e antibiogramas" })) : null,
           temLaud ? el("label", { class: "opt" }, el("input", { type: "checkbox", "data-exvc": "laud", checked: cfg.laud ? true : null }), el("span", { text: "Laudos sem evolução" })) : null)) : null)) : null,
@@ -7122,7 +7136,7 @@ $("#exVerBar").addEventListener("click", e => {
   if (b.id === "exVerCopy"){ copyText(BIO.formatar(x.u.resultados, true, x.u.sexo)).then(ok => toast(ok ? "Exames copiados (formato prontuário)" : "Não foi possível copiar")); return; }
   if (b.id === "exVerGraf"){ const cfg = exVerCfg(); exGrafAbre(x.u, null, "Gráficos de evolução", s => !cfg.oc.has(s.sigla)); return; }
   const cfg = exVerCfg();
-  [...$("#exVerBar").querySelectorAll("[data-exvs]")].forEach(c => b.dataset.exver === "todos" ? cfg.oc.delete(c.dataset.exvs) : cfg.oc.add(c.dataset.exvs));
+  [...$("#exVerBar").querySelectorAll("[data-exvs],[data-exvg]")].flatMap(c => (c.dataset.exvs || c.dataset.exvg).split("|")).forEach(x => b.dataset.exver === "todos" ? cfg.oc.delete(x) : cfg.oc.add(x));
   cfg.cult = cfg.laud = b.dataset.exver === "todos";
   exVerGuarda(cfg); exVerRender();
 });
