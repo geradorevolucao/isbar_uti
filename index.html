@@ -248,9 +248,9 @@ body[data-view="list"] header.top,body[data-view="rx"] header.top{padding-bottom
 .hdr-volta{width:40px;height:40px;border:0;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer;border-radius:50%;margin-left:-8px}
 .hdr-volta svg{width:26px;height:26px}
 .hdr-volta[hidden]{display:none}
-body[data-view="ex"] #status{display:none}
-body[data-view="ex"] .pt-row{display:none}   /* o menu ⋯ não tem opção na extração */
-body[data-view="ex"] #vtitle{font-weight:600;color:var(--ink)}
+body:is([data-view="ex"],[data-view="sc"]) #status{display:none}
+body:is([data-view="ex"],[data-view="sc"]) .pt-row{display:none}   /* o menu ⋯ não tem opção na extração nem nos escores */
+body:is([data-view="ex"],[data-view="sc"]) #vtitle{font-weight:600;color:var(--ink)}
 .ex-steps[hidden]{display:none}
 #exP1{max-width:620px;margin:0 auto}
 .ex-h1{font-size:clamp(1.9rem,7.6vw,2.5rem);font-weight:800;color:var(--ink);margin:12px 0 14px;letter-spacing:-.01em}
@@ -686,12 +686,43 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
   :is(body[data-view="ex"],body[data-view="fd"]) .ex-leg{font-size:6.6pt;margin-top:1.5mm}
   :is(body[data-view="ex"],body[data-view="fd"]) .ex-list li{margin:.6mm 0;font-size:8pt}
 }
-#sc{max-width:max(900px,var(--wmax));margin:0 auto}
-.sc-cat h3{margin:18px 2px 8px;font-size:.95rem;color:var(--muted);font-weight:600}
-.sc-chips{display:flex;flex-wrap:wrap;gap:8px}
-.sc-chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 16px;font:inherit;cursor:pointer;min-height:44px}
-.sc-chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.sc-painel{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;scroll-margin-top:120px}
+#sc{max-width:960px;margin:0 auto}
+.sc-h1{font-size:clamp(1.4rem,6.3vw,2.5rem);white-space:nowrap}
+@media (max-width:359px){.sc-h1{white-space:normal}}
+/* escores no modelo do autor (05/12/2026): módulos ilustrados, lista do módulo e calculadora, uma tela por vez */
+.sc-q{margin:0 0 14px}
+.sc-q input{font-size:1rem}
+.sc-q input::-webkit-search-cancel-button{cursor:pointer}
+.sc-q[hidden],.sc-trilha[hidden],.sc-mods[hidden],.sc-lista[hidden],.sc-pills[hidden]{display:none}
+.sc-top{margin:0 0 16px}
+.sc-top > label{display:block;margin:0 0 4px;font-size:1.05rem;font-weight:500;color:var(--ink)}
+.sc-top > label span{font-size:.88rem;font-weight:400}
+.sc-mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (min-width:900px){.sc-mods{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}}
+.sc-mod .hm-t{margin-top:2px}
+.sc-n{align-self:flex-start;margin-top:6px;padding:2px 10px;border-radius:999px;background:var(--coral);color:#fff;font-size:.8rem;line-height:1.5}
+.sc-trilha{display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;padding:6px 2px;border:0;background:none;color:var(--accent);font:inherit;font-size:.95rem;cursor:pointer}
+.sc-trilha:hover{text-decoration:underline}
+.sc-lhead{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.sc-lhead svg{width:84px;height:auto;flex:none}
+.sc-lhead h2{margin:0;font-size:1.35rem;color:var(--ink)}
+.sc-lhead .sc-n{margin-top:4px}
+.sc-its{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.sc-it{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:0;border-radius:14px;background:var(--card);color:var(--ink);text-align:left;font:inherit;cursor:pointer;box-shadow:0 2px 10px rgba(27,42,65,.08)}
+.sc-it:hover{box-shadow:0 6px 18px rgba(27,42,65,.14)}
+.sc-it .tx{flex:1;min-width:0;display:grid;gap:2px}
+.sc-it b{font-size:1.02rem}
+.sc-it small{color:var(--muted);font-size:.85rem;line-height:1.35}
+.sc-it .md{color:var(--coral);font-size:.78rem}
+.sc-it .ch{flex:none;color:var(--muted);font-size:1.4rem;line-height:1}
+.sc-vazio{color:var(--muted);margin:8px 2px}
+.sc-pills{position:sticky;bottom:0;z-index:3;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:18px -4px 0;padding:14px 4px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent,var(--bg) 40%)}
+.sc-pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 18px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:.92rem;cursor:pointer;box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 30%,transparent)}
+.sc-pill svg{width:20px;height:20px;flex:none}
+@media (max-width:600px){.sc-pills{flex-wrap:nowrap;gap:8px}.sc-pill{flex:0 1 auto;min-width:0;white-space:nowrap;font-size:.8rem;padding:8px 12px;gap:6px}.sc-pill svg{width:17px;height:17px}}
+@media (max-width:380px){.sc-mods{gap:10px}.sc-pill{font-size:.72rem;padding:7px 9px}}
+@media (max-width:359px){.sc-pills{flex-wrap:wrap}}
+.sc-painel{margin-top:6px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;scroll-margin-top:120px}
 .sc-painel h2{margin:0;color:var(--accent);font-size:1.3rem}
 .sc-painel .sub{margin:4px 0 14px;color:var(--muted)}
 .sc-chk{flex:1 1 100%;display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius);cursor:pointer}
@@ -1118,7 +1149,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 
 <header class="top">
   <div class="top-row">
-    <button type="button" class="hdr-volta" id="hdrVolta" data-views="ex" title="Voltar ao menu" aria-label="Voltar ao menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" class="hdr-volta" id="hdrVolta" data-views="ex sc" title="Voltar ao menu" aria-label="Voltar ao menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button type="button" class="homebtn" id="homeBtn" title="Início" aria-label="Voltar à tela inicial">
       <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 55C14.5 43.5 5 34 5 22.5 5 13.6 11.8 7 20 7c5.2 0 9.5 2.7 12 6.8C34.5 9.7 38.8 7 44 7c8.2 0 15 6.6 15 15.5C59 34 49.5 43.5 32 55z" fill="var(--steel)"/><path d="M3 31h15l4-8 6 15 5-12 3 5h25" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
@@ -1247,10 +1278,13 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   </section>
   <section id="fd" data-views="fd" aria-label="Folha diária"></section>
   <section id="sc" data-views="sc" aria-label="Escores e calculadoras">
-    <div class="sc-top">
-      <div class="fld w-full"><label for="scPac">Paciente (os dados da ficha entram preenchidos)</label><div class="inp"><select id="scPac"></select></div></div>
-    </div>
-    <div id="scLista"></div>
+    <!-- modelo do autor (05/12/2026): título, busca, paciente e módulos com ilustração; módulo → lista → calculadora -->
+    <h1 class="ex-h1 sc-h1">Escores e calculadoras</h1>
+    <div class="ex-inp sc-q" id="scQBox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input id="scQ" type="search" placeholder="Buscar escore ou calculadora…" autocomplete="off" aria-label="Buscar escore ou calculadora" enterkeyhint="search"></div>
+    <div class="sc-top"><label for="scPac">Paciente <span>(os dados da ficha entram preenchidos)</span></label><div class="ex-inp ex-inp-sel"><select id="scPac"></select></div></div>
+    <button class="sc-trilha" type="button" id="scTrilha" hidden></button>
+    <div class="sc-mods" id="scMods"></div>
+    <div id="scLista" class="sc-lista" hidden></div>
     <div class="sc-painel" id="scPainel" hidden>
       <h2 id="scNome"></h2><p class="sub" id="scDesc"></p>
       <p class="sc-fonte" id="scFonte" hidden></p>
@@ -1262,6 +1296,10 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
         <button class="btn primary" type="button" id="scIns">Inserir na ficha</button>
       </div>
       <p class="sc-ref" id="scRef"></p>
+    </div>
+    <div class="sc-pills" id="scPills">
+      <button class="sc-pill" type="button" id="scAcct"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Conta e sincronização</span></button>
+      <button class="sc-pill" type="button" id="scCode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Abrir texto por código</span></button>
     </div>
   </section>
 </main>
@@ -1515,7 +1553,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-05e";
+const APP_VERSAO = "2026-12-05f";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -3756,6 +3794,7 @@ function setView(v){
   if (v === "alta" && cur().tpl === "nota") v = "chart";   // sumário de alta: CTI e enfermaria
   if (v === "interc" && cur().tpl !== "enf") v = "chart";   // interconsultas: só na enfermaria
   if (v === "list" || v === "ck") backTo = v;
+  if (v === "sc" && view !== "sc"){ scAtual = null; scMod = ""; scQ = ""; $("#scQ").value = ""; }   // escores sempre abrem nos módulos
   view = v;
   document.body.dataset.view = v;
   $("#menu").open = false;
@@ -3781,7 +3820,7 @@ function setView(v){
     document.title = "Anamnesia · Folha diária";
     renderFd();
   } else if (v === "sc"){
-    $("#vtitle").textContent = "Escores e calculadoras";
+    $("#vtitle").textContent = "Anamnesia";   // modelo do autor (05/12/2026): o título fica na página
     document.title = "Anamnesia · Escores";
     renderSc();
   } else if (v === "ck"){
@@ -4024,6 +4063,7 @@ window.anamnesiaBack = () => {
   if (locked()) return false;
   if (view === "chart" || view === "rx" || view === "ps" || view === "alta" || view === "interc"){ saveNow(); setView(backTo); return true; }
   if (view === "ex" && exStep > 1){ exIr(exStep - 1); return true; }
+  if (view === "sc" && scVolta()) return true;
   showMenu(); return true;
 };
 if (APP){
@@ -4038,7 +4078,17 @@ if (APP){
    Glasgow, diurese, vasoativas) entram preenchidos; tudo pode ser editado.
    O resultado pode ser copiado ou inserido num campo de texto da ficha.
    ===================================================================== */
-const SC_CATS = [["uti", "Terapia intensiva"], ["lab", "Eletrólitos e cálculos laboratoriais"], ["tev", "Tromboembolismo venoso e sangramento"], ["card", "Cardiologia"], ["neuro", "Neurologia"], ["rf", "Rim e fígado"], ["gi", "Gastroenterologia"], ["hem", "Hematologia e oncologia"], ["pneu", "Pneumonia"]];
+// módulos (distribuição do autor, 05/12/2026): pneumologia e terapia intensiva juntas, como "pulmonary and critical care"
+const SC_SVG = {
+  pcc: `<rect x="98" y="8" width="10" height="44" rx="4" fill="#1F3A5F"/><path d="M98 16h10M98 24h10M98 32h10M98 40h10" stroke="#9DB2CB" stroke-width="2"/><path d="M96 54C74 40 42 62 36 100c-4 24 10 32 28 28 18-4 30-12 32-28z" fill="#E4705C"/><path d="M110 54c22-14 54 8 60 46 4 24-10 32-28 28-18-4-30-12-32-28z" fill="#E4705C"/><path d="M103 52v10M103 62L90 74 74 94M90 74l-10 34M84 84L62 98M103 62l13 12 16 20M116 74l10 34M122 84l22 14" fill="none" stroke="#1F3A5F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="146" y="6" width="48" height="34" rx="5" fill="#1F3A5F"/><rect x="151" y="11" width="38" height="22" rx="2" fill="#C9D3DF"/><path d="M153 23h8l3-6 4 11 3-8 2 3h14" fill="none" stroke="#E4705C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M170 40v8M162 48h16" stroke="#1F3A5F" stroke-width="3" stroke-linecap="round"/>`,
+  card: `<path d="M4 86h38l6-12 7 24 7-34 7 22h9M128 86h12l6-14 6 26 6-20 5 8h33" fill="none" stroke="#E4705C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M96 44V24c0-12 24-14 28-2" fill="none" stroke="#1F3A5F" stroke-width="10" stroke-linecap="round"/><path d="M84 46V28" stroke="#9DB2CB" stroke-width="9" stroke-linecap="round"/><path d="M100 132C62 110 42 86 46 62c4-20 26-28 42-16 5 4 9 9 12 14 3-5 7-10 12-14 16-12 38-4 42 16 4 24-16 48-54 70z" fill="#E4705C"/><path d="M100 60c-2 20 4 40 18 56M76 60c8 6 12 16 12 28" fill="none" stroke="#B8543F" stroke-width="3" stroke-linecap="round"/>`,
+  nefro: `<rect x="92" y="4" width="8" height="132" rx="4" fill="#1F3A5F"/><rect x="102" y="4" width="8" height="132" rx="4" fill="#9DB2CB"/><path d="M58 30c-26 0-34 28-30 50 4 24 22 34 36 26 10-6 6-18 6-34 0-14 8-22 4-30-4-8-10-12-16-12z" fill="#E4705C"/><path d="M144 30c26 0 34 28 30 50-4 24-22 34-36 26-10-6-6-18-6-34 0-14-8-22-4-30 4-8 10-12 16-12z" fill="#E4705C"/><path d="M70 66h22M132 66h-22" stroke="#1F3A5F" stroke-width="5" stroke-linecap="round"/><path d="M70 76h24M132 76h-22" stroke="#9DB2CB" stroke-width="5" stroke-linecap="round"/><path d="M66 92c10 14 16 28 18 44M136 92c-10 14-16 28-18 44" fill="none" stroke="#F2A493" stroke-width="4" stroke-linecap="round"/>`,
+  hem: `<rect x="54" y="26" width="28" height="100" rx="13" fill="#E8EDF3" stroke="#9DB2CB" stroke-width="3"/><rect x="50" y="10" width="36" height="18" rx="4" fill="#1F3A5F"/><rect x="58" y="62" width="20" height="60" rx="10" fill="#B33A3A"/><rect x="96" y="26" width="28" height="100" rx="13" fill="#E8EDF3" stroke="#9DB2CB" stroke-width="3"/><rect x="92" y="10" width="36" height="18" rx="4" fill="#9DB2CB"/><rect x="100" y="48" width="20" height="74" rx="10" fill="#C9504A"/><path d="M150 40s-12 15-12 23a12 12 0 0 0 24 0c0-8-12-23-12-23z" fill="#E4705C"/><path d="M168 76s-10 13-10 20a10 10 0 0 0 20 0c0-7-10-20-10-20z" fill="#B33A3A"/><path d="M146 98s-8 10-8 16a8 8 0 0 0 16 0c0-6-8-16-8-16z" fill="#E4705C"/>`,
+  gi: `<path d="M74 6v18c0 10-8 14-16 22-14 14-10 40 12 44 20 4 38-8 44-24 6-14-2-28-14-28-8 0-12 6-14 0-2-6-2-12-2-34z" fill="#E4705C"/><path d="M60 60c6 10 18 14 30 10" fill="none" stroke="#B8543F" stroke-width="3" stroke-linecap="round"/><path d="M114 66c18 0 22 16 10 26-12 10-62 6-66 18-4 12 14 16 44 16s50-6 50-18-14-12-14-2" fill="none" stroke="#E4705C" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M114 66c18 0 22 16 10 26-12 10-62 6-66 18-4 12 14 16 44 16s50-6 50-18-14-12-14-2" fill="none" stroke="#F2A493" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`,
+  neuro: `<path d="M60 100c-24 0-34-22-24-38-6-18 10-36 30-32 8-14 32-18 44-6 14-10 38-4 42 14 18 4 24 26 14 40 6 18-12 32-28 26-8 12-30 14-38 4-8 8-26 4-30-8z" fill="#E4705C"/><ellipse cx="140" cy="106" rx="18" ry="11" fill="#F2A493"/><path d="M112 104c2 12 4 20 10 30" fill="none" stroke="#B8543F" stroke-width="9" stroke-linecap="round"/><path d="M56 56c12-6 20 4 32-2M96 34c4 12 16 10 22 20M126 38c8 12 20 8 24 20M48 80c14-6 26 6 40-2M100 70c10-6 22 6 34 0M140 84c8-6 16 2 20-4M74 44c-2 10 6 16 4 26" fill="none" stroke="#B8543F" stroke-width="3" stroke-linecap="round"/>`
+};
+const scSvg = k => { const t = document.createElement("template"); t.innerHTML = `<svg viewBox="0 0 200 140" aria-hidden="true">${SC_SVG[k] || ""}</svg>`; return t.content.firstChild; };
+const SC_CATS = [["pcc", "Pneumologia e terapia intensiva"], ["card", "Cardiologia"], ["nefro", "Nefrologia"], ["hem", "Hematologia"], ["gi", "Gastroenterologia"], ["neuro", "Neurologia"]];
 const scN = (k, l, u, o = {}) => ({ t: "n", k, l, u, ...o });
 const scS = (k, l, opts, o = {}) => ({ t: "s", k, l, opts, ...o });
 const scC = (k, l, pts, o = {}) => ({ t: "c", k, l, pts, ...o });
@@ -4070,7 +4120,7 @@ const somaC = (v, campos) => campos.filter(c => c.t === "c" && v[c.k]).reduce((s
 const ptsTxt = n => n === 1 ? "1 ponto" : `${String(n).replace(".", ",")} pontos`;
 
 const SC = {
-  sofa: { cat: "uti", nome: "SOFA", desc: "Disfunção orgânica", jan: "24h",
+  sofa: { cat: "pcc", nome: "SOFA", desc: "Disfunção orgânica", jan: "24h",
     ref: "Vincent JL, et al. The SOFA (Sepsis-related Organ Failure Assessment) score to describe organ dysfunction/failure. Intensive Care Med. 1996;22:707-10.",
     campos: [scN("pao2", "PaO2", "mmHg"), scN("fio2", "FiO2", "%", { from: d => d.fio2 }), scS("vm", "Em ventilação mecânica (invasiva ou não invasiva)", SIMNAO, { from: mv }),
       scN("plaq", "Plaquetas", "mil/mm³"), scN("bili", "Bilirrubina total", "mg/dL"),
@@ -4091,7 +4141,7 @@ const SC = {
       const tot = nomes.reduce((s, k) => s + c[k], 0);
       return { r: ptsTxt(tot), det: nomes.map(k => `${k} ${c[k]}`).join(" | "), int: falta.length ? "Sem dados de: " + falta.join(", ") + " (contados como 0 ponto)." : "Pontuação de 0 a 24; quanto maior, maior a disfunção orgânica." };
     } },
-  apache: { cat: "uti", nome: "APACHE II", desc: "Gravidade nas primeiras 24 h de CTI (piores valores)", jan: "adm24",
+  apache: { cat: "pcc", nome: "APACHE II", desc: "Gravidade nas primeiras 24 h de CTI (piores valores)", jan: "adm24",
     ref: "Knaus WA, et al. APACHE II: a severity of disease classification system. Crit Care Med. 1985;13:818-29.",
     campos: [scN("temp", "Temperatura", "°C", { from: d => d.tmax }), scN("pam", "PAM", "mmHg", { from: d => CALC.pam(d) }), scN("fc", "FC", "bpm", { from: d => d.fc }), scN("fr", "FR", "irpm", { from: d => d.fr_pac }),
       scN("fio2", "FiO2", "%", { from: d => d.fio2 }), scN("pao2", "PaO2", "mmHg"), scN("paco2", "PaCO2", "mmHg"), scN("ph", "pH arterial", ""), scN("hco3", "HCO3 sérico (só se não houver gasometria)", "mEq/L"),
@@ -4124,7 +4174,7 @@ const SC = {
       return { r: ptsTxt(tot), det: nomes.map(k => `${k} ${c[k]}`).join(" | "), int: (falta.length ? "Sem dados de: " + falta.join(", ") + " (contados como 0 ponto). " : "") + "Pontuação de 0 a 71. A mortalidade prevista depende também da categoria diagnóstica (Knaus, 1985)." };
     } },
   // SAPS II e SAPS 3 (pedido do autor, 27/11/2026)
-  saps2: { cat: "uti", nome: "SAPS II", desc: "Gravidade nas primeiras 24 h de CTI (piores valores) e mortalidade hospitalar prevista", jan: "adm24",
+  saps2: { cat: "pcc", nome: "SAPS II", desc: "Gravidade nas primeiras 24 h de CTI (piores valores) e mortalidade hospitalar prevista", jan: "adm24",
     ref: "Le Gall JR, Lemeshow S, Saulnier F. A new Simplified Acute Physiology Score (SAPS II) based on a European/North American multicenter study. JAMA. 1993;270:2957-63. doi:10.1001/jama.270.24.2957",
     campos: [scN("idade", "Idade", "anos", { from: d => d.idade }), scN("fc", "FC (pior)", "bpm", { from: d => d.fc }), scN("pas", "PA sistólica (pior)", "mmHg", { from: d => d.pas }),
       scN("temp", "Temperatura (maior)", "°C", { from: d => d.tmax }), scS("vm", "Em ventilação mecânica ou CPAP", SIMNAO, { from: mv }),
@@ -4158,7 +4208,7 @@ const SC = {
       return { r: ptsTxt(tot), det: nomes.map(k => `${k} ${c[k]}`).join(" | "),
         int: (falta.length ? "Sem dados de: " + falta.join(", ") + " (contados como 0 ponto). " : "") + `Mortalidade hospitalar prevista: ${String(mort.toFixed(1)).replace(".", ",")}% (logit = −7,7631 + 0,0737 × escore + 0,9971 × ln(escore + 1); Le Gall, 1993).` };
     } },
-  saps3: { cat: "uti", nome: "SAPS 3", desc: "Gravidade na admissão no CTI (dados de 1 h antes a 1 h depois) e mortalidade hospitalar prevista", jan: "adm",
+  saps3: { cat: "pcc", nome: "SAPS 3", desc: "Gravidade na admissão no CTI (dados de 1 h antes a 1 h depois) e mortalidade hospitalar prevista", jan: "adm",
     ref: "Moreno RP, Metnitz PG, Almeida E, et al. SAPS 3 – From evaluation of the patient to evaluation of the intensive care unit. Part 2: Development of a prognostic model for hospital mortality at ICU admission. Intensive Care Med. 2005;31:1345-55. doi:10.1007/s00134-005-2763-5 (PubMed Central PMC1315315).",
     campos: [
       // Box I – antes da admissão
@@ -4214,7 +4264,7 @@ const SC = {
       return { r: ptsTxt(tot), det: Object.keys(c).filter(k => c[k]).map(k => `${k} ${String(c[k]).replace("-", "−")}`).join(" | "),
         int: (falta.length ? "Sem dados de: " + falta.join(", ") + " (contados na categoria normal, como no artigo). " : "") + `Mortalidade hospitalar prevista: ${csa}% pela equação da América Central e do Sul; ${geral}% pela equação geral (Moreno, 2005).` };
     } },
-  news2: { cat: "uti", nome: "NEWS2", desc: "Deterioração clínica",
+  news2: { cat: "pcc", nome: "NEWS2", desc: "Deterioração clínica",
     ref: "Royal College of Physicians. National Early Warning Score (NEWS) 2. London: RCP, 2017.",
     campos: [scN("fr", "FR", "irpm", { from: d => d.fr_pac }), scN("spo2", "SpO2", "%", { from: d => d.spo2 }),
       scS("escala", "Escala de SpO2", [["1", "Escala 1 (padrão)"], ["2", "Escala 2 (insuficiência respiratória hipercápnica, alvo de 88–92%)"]], { def: "1" }),
@@ -4239,7 +4289,7 @@ const SC = {
       const risco = tot >= 7 ? "risco alto: avaliação de emergência" : tot >= 5 ? "risco médio: avaliação urgente" : tres ? "risco baixo-médio (um parâmetro com 3 pontos): avaliação urgente pela equipe" : "risco baixo";
       return { r: ptsTxt(tot), det: nomes.map(k => `${k} ${c[k]}`).join(" | "), int: (falta.length ? "Sem dados de: " + falta.join(", ") + ". " : "") + "Classificação: " + risco + "." };
     } },
-  gaso: { cat: "uti", nome: "Gasometria arterial", desc: "Distúrbio primário, compensação, ânion gap, relação P/F",
+  gaso: { cat: "pcc", nome: "Gasometria arterial", desc: "Distúrbio primário, compensação, ânion gap, relação P/F",
     ref: "Berend K, de Vries AP, Gans RO. Physiological approach to assessment of acid-base disturbances. N Engl J Med. 2014;371:1434-45.",
     campos: [scN("ph", "pH", ""), scN("pco2", "PaCO2", "mmHg"), scN("hco3", "HCO3", "mEq/L"), scN("na", "Sódio", "mEq/L"), scN("cl", "Cloro", "mEq/L"), scN("alb", "Albumina", "g/dL"),
       scN("pao2", "PaO2", "mmHg"), scN("fio2", "FiO2", "%", { from: d => d.fio2 }), scS("tempo", "Distúrbio respiratório", [["agudo", "Agudo"], ["cronico", "Crônico"]], { def: "agudo" })],
@@ -4266,19 +4316,19 @@ const SC = {
       if (!out.length) return null;
       return { r: out[0], det: out.slice(1).join(" | "), int: "Faixas de referência: pH 7,35–7,45; PaCO2 35–45 mmHg; HCO3 22–26 mEq/L. Interpretação de apoio: confira com o quadro clínico." };
     } },
-  wellsTep: { cat: "tev", nome: "Wells para TEP", desc: "Probabilidade clínica de TEP",
+  wellsTep: { cat: "pcc", nome: "Wells para TEP", desc: "Probabilidade clínica de TEP",
     ref: "Wells PS, et al. Derivation of a simple clinical model to categorize patients probability of pulmonary embolism. Thromb Haemost. 2000;83:416-20.",
     campos: [scC("tvp", "Sinais clínicos de TVP", 3), scC("alt", "TEP é o diagnóstico mais provável", 3), scC("fc", "FC > 100 bpm", 1.5), scC("imob", "Imobilização ≥ 3 dias ou cirurgia nas últimas 4 semanas", 1.5), scC("prev", "TVP ou TEP prévios", 1.5), scC("hemop", "Hemoptise", 1), scC("cancer", "Câncer ativo", 1)],
     calc(v, campos){ const s = somaC(v, campos); return { r: ptsTxt(s), int: (s > 4 ? "TEP provável (> 4)" : "TEP improvável (≤ 4)") + "; em 3 níveis: " + (s > 6 ? "alta (> 6)" : s >= 2 ? "moderada (2 a 6)" : "baixa (< 2)") + "." }; } },
-  wellsTvp: { cat: "tev", nome: "Wells para TVP", desc: "Probabilidade clínica de TVP",
+  wellsTvp: { cat: "pcc", nome: "Wells para TVP", desc: "Probabilidade clínica de TVP",
     ref: "Wells PS, et al. Evaluation of D-dimer in the diagnosis of suspected deep-vein thrombosis. N Engl J Med. 2003;349:1227-35.",
     campos: [scC("cancer", "Câncer ativo", 1), scC("paral", "Paralisia, paresia ou imobilização gessada recente de membro inferior", 1), scC("acam", "Acamado > 3 dias ou cirurgia maior nas últimas 12 semanas", 1), scC("dor", "Dor à palpação no trajeto venoso profundo", 1), scC("edema", "Edema de todo o membro", 1), scC("pant", "Panturrilha > 3 cm maior que a contralateral", 1), scC("cacifo", "Edema com cacifo no membro sintomático", 1), scC("colat", "Veias superficiais colaterais (não varicosas)", 1), scC("prev", "TVP prévia documentada", 1), scC("alt", "Diagnóstico alternativo tão ou mais provável", -2)],
     calc(v, campos){ const s = somaC(v, campos); return { r: ptsTxt(s), int: s >= 2 ? "TVP provável (≥ 2)." : "TVP improvável (< 2)." }; } },
-  perc: { cat: "tev", nome: "PERC", desc: "Exclusão de TEP em baixa probabilidade",
+  perc: { cat: "pcc", nome: "PERC", desc: "Exclusão de TEP em baixa probabilidade",
     ref: "Kline JA, et al. Clinical criteria to prevent unnecessary diagnostic testing in emergency department patients with suspected pulmonary embolism. J Thromb Haemost. 2004;2:1247-55.",
     campos: [scC("idade", "Idade ≥ 50 anos", 1, { from: d => num(d.idade) >= 50 }), scC("fc", "FC ≥ 100 bpm", 1, { from: d => num(d.fc) >= 100 }), scC("sat", "SpO2 < 95% em ar ambiente", 1, { from: d => num(d.spo2) < 95 && d.vent_modo === "AA" }), scC("hemop", "Hemoptise", 1), scC("estro", "Uso de estrogênio", 1), scC("prev", "TVP ou TEP prévios", 1), scC("edema", "Edema unilateral de membro inferior", 1), scC("cir", "Cirurgia ou trauma com internação nas últimas 4 semanas", 1)],
     calc(v, campos){ const s = somaC(v, campos); return { r: s ? `${s} critério(s) presente(s)` : "Nenhum critério", int: s ? "PERC positivo: o TEP não pode ser excluído só pela clínica." : "PERC negativo: em paciente de baixa probabilidade clínica, dispensa investigação adicional." }; } },
-  years: { cat: "tev", nome: "YEARS", desc: "Algoritmo de TEP com D-dímero ajustado",
+  years: { cat: "pcc", nome: "YEARS", desc: "Algoritmo de TEP com D-dímero ajustado",
     ref: "van der Hulle T, et al. Simplified diagnostic management of suspected pulmonary embolism (the YEARS study). Lancet. 2017;390:289-97.",
     campos: [scC("tvp", "Sinais clínicos de TVP", 1), scC("hemop", "Hemoptise", 1), scC("alt", "TEP é o diagnóstico mais provável", 1), scN("dd", "D-dímero", "ng/mL (FEU)")],
     calc(v){
@@ -4286,7 +4336,7 @@ const SC = {
       if (!isFinite(v.dd)) return { r: `${n} critério(s) YEARS`, int: `Corte do D-dímero: ${corte} ng/mL. Informe o D-dímero para a conclusão.` };
       return { r: `${n} critério(s) YEARS; D-dímero ${v.dd} ng/mL`, int: v.dd < corte ? `D-dímero abaixo de ${corte} ng/mL: TEP excluído pelo algoritmo, sem angiotomografia.` : `D-dímero ≥ ${corte} ng/mL: indicada angiotomografia de tórax.` };
     } },
-  pesi: { cat: "tev", nome: "PESI e sPESI", desc: "Prognóstico do TEP",
+  pesi: { cat: "pcc", nome: "PESI e sPESI", desc: "Prognóstico do TEP",
     ref: "Aujesky D, et al. Derivation and validation of a prognostic model for pulmonary embolism. Am J Respir Crit Care Med. 2005;172:1041-6. Jiménez D, et al. Simplification of the PESI. Arch Intern Med. 2010;170:1383-9.",
     campos: [scN("idade", "Idade", "anos", { from: d => d.idade }), scS("sexo", "Sexo", SEXO, { from: d => d.sexo }), scC("cancer", "Câncer", 30), scC("ic", "Insuficiência cardíaca crônica", 10), scC("pulm", "Doença pulmonar crônica", 10),
       scC("fc", "FC ≥ 110 bpm", 20, { from: d => num(d.fc) >= 110 }), scC("pas", "PA sistólica < 100 mmHg", 30, { from: d => num(d.pas) < 100 }), scC("fr", "FR ≥ 30 irpm", 20, { from: d => num(d.fr_pac) >= 30 }), scC("temp", "Temperatura < 36 °C", 20, { from: d => num(d.tmax) < 36 }), scC("mental", "Alteração do estado mental", 60), scC("sat", "SpO2 < 90%", 20, { from: d => num(d.spo2) < 90 })],
@@ -4297,7 +4347,7 @@ const SC = {
       const sp = (v.idade > 80 ? 1 : 0) + (v.cancer ? 1 : 0) + ((v.ic || v.pulm) ? 1 : 0) + (v.fc ? 1 : 0) + (v.pas ? 1 : 0) + (v.sat ? 1 : 0);
       return { r: `PESI ${s} pontos, classe ${cl}`, det: `sPESI ${sp}`, int: `sPESI ${sp ? "≥ 1: não é baixo risco" : "= 0: baixo risco"} (mortalidade em 30 dias).` };
     } },
-  padua: { cat: "tev", nome: "Padua", desc: "Risco de TEV em pacientes clínicos internados",
+  padua: { cat: "pcc", nome: "Padua", desc: "Risco de TEV em pacientes clínicos internados",
     ref: "Barbar S, et al. A risk assessment model for the identification of hospitalized medical patients at risk for venous thromboembolism: the Padua Prediction Score. J Thromb Haemost. 2010;8:2450-7.",
     campos: [scC("cancer", "Câncer ativo", 3), scC("tev", "TEV prévio (exceto trombose venosa superficial)", 3), scC("mob", "Mobilidade reduzida (≥ 3 dias)", 3), scC("trombo", "Trombofilia conhecida", 3), scC("trauma", "Trauma ou cirurgia recentes (≤ 1 mês)", 2), scC("idade", "Idade ≥ 70 anos", 1, { from: d => num(d.idade) >= 70 }), scC("icir", "Insuficiência cardíaca ou respiratória", 1), scC("iam", "IAM ou AVC isquêmico", 1), scC("infec", "Infecção aguda ou doença reumatológica", 1), scC("obes", "Obesidade (IMC ≥ 30)", 1, { from: d => { const p = num(d.peso), a = num(d.altura) / 100; return p > 0 && a > 0 && p / (a * a) >= 30; } }), scC("horm", "Tratamento hormonal", 1)],
     calc(v, campos){ const s = somaC(v, campos); return { r: ptsTxt(s), int: s >= 4 ? "Alto risco de TEV (≥ 4)." : "Baixo risco de TEV (< 4)." }; } },
@@ -4311,7 +4361,7 @@ const SC = {
     ref: "Reddy YNV, et al. A simple, evidence-based approach to help guide diagnosis of heart failure with preserved ejection fraction. Circulation. 2018;138:861-70.",
     campos: [scC("imc", "IMC > 30 kg/m²", 2, { from: d => { const p = num(d.peso), a = num(d.altura) / 100; return p > 0 && a > 0 && p / (a * a) > 30; } }), scC("has", "Uso de 2 ou mais anti-hipertensivos", 1), scC("fa", "Fibrilação atrial (paroxística ou persistente)", 3), scC("hp", "PSAP > 35 mmHg ao ecocardiograma", 1), scC("idade", "Idade > 60 anos", 1, { from: d => num(d.idade) > 60 }), scC("ee", "E/e' > 9", 1)],
     calc(v, campos){ const s = somaC(v, campos); return { r: ptsTxt(s), int: s >= 6 ? "Alta probabilidade de ICFEp (6 a 9)." : s >= 2 ? "Probabilidade intermediária (2 a 5): considerar investigação adicional." : "Baixa probabilidade (0 a 1)." }; } },
-  ckdepi: { cat: "rf", nome: "CKD-EPI 2021", desc: "Taxa de filtração glomerular estimada (sem raça)",
+  ckdepi: { cat: "nefro", nome: "CKD-EPI 2021", desc: "Taxa de filtração glomerular estimada (sem raça)",
     ref: "Inker LA, et al. New creatinine- and cystatin C-based equations to estimate GFR without race. N Engl J Med. 2021;385:1737-49. Estágios: KDIGO 2012.",
     campos: [scN("cr", "Creatinina", "mg/dL"), scN("idade", "Idade", "anos", { from: d => d.idade }), scS("sexo", "Sexo", SEXO, { from: d => d.sexo })],
     calc(v){
@@ -4321,7 +4371,7 @@ const SC = {
       const g = tfg >= 90 ? "G1" : tfg >= 60 ? "G2" : tfg >= 45 ? "G3a" : tfg >= 30 ? "G3b" : tfg >= 15 ? "G4" : "G5";
       return { r: `${Math.round(tfg)} mL/min/1,73 m²`, int: `Categoria ${g} (KDIGO). A equação vale para creatinina estável; não usar em lesão renal aguda.` };
     } },
-  childpugh: { cat: "rf", nome: "Child-Pugh", desc: "Gravidade da cirrose",
+  childpugh: { cat: "gi", nome: "Child-Pugh", desc: "Gravidade da cirrose",
     ref: "Pugh RN, et al. Transection of the oesophagus for bleeding oesophageal varices. Br J Surg. 1973;60:646-9.",
     campos: [scN("bili", "Bilirrubina total", "mg/dL"), scN("alb", "Albumina", "g/dL"), scN("inr", "INR", ""), scS("asc", "Ascite", [["1", "Ausente"], ["2", "Leve"], ["3", "Moderada a grave"]]), scS("ence", "Encefalopatia", [["1", "Ausente"], ["2", "Graus 1 e 2"], ["3", "Graus 3 e 4"]])],
     calc(v){
@@ -4329,7 +4379,7 @@ const SC = {
       const s = (v.bili < 2 ? 1 : v.bili <= 3 ? 2 : 3) + (v.alb > 3.5 ? 1 : v.alb >= 2.8 ? 2 : 3) + (v.inr < 1.7 ? 1 : v.inr <= 2.3 ? 2 : 3) + Number(v.asc) + Number(v.ence);
       return { r: `${s} pontos, classe ${s <= 6 ? "A" : s <= 9 ? "B" : "C"}`, int: "Classe A: 5–6; B: 7–9; C: 10–15." };
     } },
-  meldna: { cat: "rf", nome: "MELD-Na", desc: "Gravidade da doença hepática",
+  meldna: { cat: "gi", nome: "MELD-Na", desc: "Gravidade da doença hepática",
     ref: "Kim WR, et al. Hyponatremia and mortality among patients on the liver-transplant waiting list. N Engl J Med. 2008;359:1018-26 (fórmula adotada pela UNOS/OPTN em 2016).",
     campos: [scN("cr", "Creatinina", "mg/dL"), scN("bili", "Bilirrubina total", "mg/dL"), scN("inr", "INR", ""), scN("na", "Sódio", "mEq/L"), scS("dial", "Diálise 2 ou mais vezes na última semana", SIMNAO)],
     calc(v){
@@ -4364,7 +4414,7 @@ const SC = {
     ref: "Carmona-Bayonas A, et al. Prediction of serious complications in patients with seemingly stable febrile neutropenia: validation of the CISNE. J Clin Oncol. 2015;33:465-71.",
     campos: [scC("ecog", "ECOG ≥ 2", 2), scC("hiper", "Hiperglicemia de estresse", 2), scC("dpoc", "DPOC", 1), scC("cv", "Doença cardiovascular crônica", 1), scC("mucosite", "Mucosite grau ≥ 2 (NCI)", 1), scC("mono", "Monócitos < 200/mm³", 1)],
     calc(v, campos){ const s = somaC(v, campos); return { r: ptsTxt(s), int: s >= 3 ? "Classe III: alto risco (≥ 3)." : s >= 1 ? "Classe II: risco intermediário (1 a 2)." : "Classe I: baixo risco (0)." }; } },
-  psi: { cat: "pneu", nome: "PSI / PORT", desc: "Gravidade da pneumonia adquirida na comunidade",
+  psi: { cat: "pcc", nome: "PSI / PORT", desc: "Gravidade da pneumonia adquirida na comunidade",
     ref: "Fine MJ, et al. A prediction rule to identify low-risk patients with community-acquired pneumonia. N Engl J Med. 1997;336:243-50.",
     campos: [scN("idade", "Idade", "anos", { from: d => d.idade }), scS("sexo", "Sexo", SEXO, { from: d => d.sexo }), scC("asilo", "Morador de instituição de longa permanência", 10),
       scC("neo", "Neoplasia", 30), scC("hep", "Doença hepática", 20), scC("ic", "Insuficiência cardíaca", 10), scC("avc", "Doença cerebrovascular", 10), scC("renal", "Doença renal", 10),
@@ -4379,7 +4429,7 @@ const SC = {
       return { r: `${s} pontos, classe ${cl}`, int: { II: "Classe II (≤ 70): tratamento ambulatorial.", III: "Classe III (71 a 90): ambulatorial ou internação breve.", IV: "Classe IV (91 a 130): internação.", V: "Classe V (> 130): internação; considerar CTI." }[cl] };
     } },
   /* ---- acrescentados a pedido do autor (09/11/2026) ---- */
-  fib4: { cat: "rf", nome: "FIB-4", desc: "Fibrose hepática avançada (não invasivo)",
+  fib4: { cat: "gi", nome: "FIB-4", desc: "Fibrose hepática avançada (não invasivo)",
     ref: "Sterling RK, et al. Development of a simple noninvasive index to predict significant fibrosis in patients with HIV/HCV coinfection. Hepatology. 2006;43:1317-25. Cortes para DHGNA: Shah AG, et al. Clin Gastroenterol Hepatol. 2009;7:1104-12.",
     campos: [scN("idade", "Idade", "anos", { from: d => d.idade }), scN("ast", "AST (TGO)", "U/L"), scN("alt", "ALT (TGP)", "U/L"), scN("plaq", "Plaquetas", "mil/mm³")],
     calc(v){
@@ -4423,7 +4473,7 @@ const SC = {
         + "Interpretação pelo Fridericia; Bazett superestima o QTc com FC alta.";
       return { r: `Fridericia ${Math.round(fri)} ms`, det: `Bazett ${Math.round(baz)} ms | Framingham ${Math.round(fra)} ms | Hodges ${Math.round(hod)} ms (RR ${fmt(rr, 2)} s)`, int };
     } },
-  cacorr: { cat: "lab", nome: "Cálcio corrigido pela albumina", desc: "Cálcio total ajustado à albumina",
+  cacorr: { cat: "nefro", nome: "Cálcio corrigido pela albumina", desc: "Cálcio total ajustado à albumina",
     ref: "Payne RB, Little AJ, Williams RB, Milner JR. Interpretation of serum calcium in patients with abnormal serum proteins. Br Med J. 1973;4:643-6.",
     campos: [scN("ca", "Cálcio total", "mg/dL"), scN("alb", "Albumina", "g/dL")],
     calc(v){
@@ -4431,7 +4481,7 @@ const SC = {
       const c = v.ca + 0.8 * (4 - v.alb);
       return { r: `${fmt(c, 1)} mg/dL`, int: "Cálcio corrigido = cálcio total + 0,8 × (4 − albumina). Comparar com a faixa de referência do laboratório." };
     } },
-  osm: { cat: "lab", nome: "Osmolalidade sérica", desc: "Calculada, efetiva e gap osmolar",
+  osm: { cat: "nefro", nome: "Osmolalidade sérica", desc: "Calculada, efetiva e gap osmolar",
     ref: "Rasouli M. Basic concepts and practical equations on osmolality: biochemical approach. Clin Biochem. 2016;49:936-41. Gap osmolar: Kraut JA, Kurtz I. Toxic alcohol ingestions. Clin J Am Soc Nephrol. 2008;3:208-25.",
     campos: [scN("na", "Sódio", "mEq/L"), scN("glic", "Glicose", "mg/dL"), scN("ureia", "Ureia", "mg/dL"), scN("med", "Osmolalidade medida (opcional)", "mOsm/kg")],
     calc(v){
@@ -4442,7 +4492,7 @@ const SC = {
       if (calc != null && v.med > 0){ const gap = v.med - calc; int += ` Gap osmolar = ${Math.round(gap)} mOsm/kg` + (gap > 10 ? " (> 10: sugere osmóis não medidos, como álcoois tóxicos)." : " (≤ 10)."); }
       return { r: calc != null ? `${Math.round(calc)} mOsm/kg` : `Efetiva ${Math.round(ef)} mOsm/kg`, det, int };
     } },
-  agualivre: { cat: "lab", nome: "Déficit de água livre", desc: "Hipernatremia",
+  agualivre: { cat: "nefro", nome: "Déficit de água livre", desc: "Hipernatremia",
     ref: "Adrogué HJ, Madias NE. Hypernatremia. N Engl J Med. 2000;342:1493-9.",
     campos: [scN("na", "Sódio sérico", "mEq/L"), scN("peso", "Peso", "kg", { from: d => d.peso }), scN("idade", "Idade", "anos", { from: d => d.idade }), scS("sexo", "Sexo", SEXO, { from: d => d.sexo }),
       scN("alvo", "Sódio desejado", "mEq/L", { from: () => "140" }), scN("inf", "Sódio da solução a infundir (opcional; SG 5% = 0, NaCl 0,45% = 77)", "mEq/L")],
@@ -4574,7 +4624,7 @@ const SC = {
         : (s <= 108 ? "baixo (mortalidade hospitalar < 1%)" : s <= 140 ? "intermediário (1 a 3%)" : "alto (> 3%)");
       return { r: ptsTxt(s), det: Object.entries(c).map(([k, x]) => `${k} ${x}`).join(" | "), int: `Risco ${r}, SCA ${com ? "com" : "sem"} supra de ST (faixas: ${com ? "≤ 125, 126 a 154, ≥ 155" : "≤ 108, 109 a 140, > 140"}).` };
     } },
-  improve: { cat: "tev", nome: "IMPROVE (sangramento)", desc: "Risco de sangramento em pacientes clínicos internados",
+  improve: { cat: "pcc", nome: "IMPROVE (sangramento)", desc: "Risco de sangramento em pacientes clínicos internados",
     ref: "Decousus H, et al. Factors at admission associated with bleeding risk in medical patients: findings from the IMPROVE investigators. Chest. 2011;139:69-79.",
     campos: [scC("ulc", "Úlcera gastroduodenal ativa", 4.5), scC("sang", "Sangramento nos 3 meses antes da internação", 4), scC("plaq", "Plaquetas < 50 mil/mm³", 4),
       scS("idade", "Idade", [["0", "< 40 anos"], ["1.5", "40 a 84 anos"], ["3.5", "≥ 85 anos"]], { from: d => { const i = num(d.idade); return isFinite(i) ? (i >= 85 ? "3.5" : i >= 40 ? "1.5" : "0") : ""; } }),
@@ -4589,7 +4639,7 @@ const SC = {
 };
 
 /* ---------- tela ---------- */
-let scAtual = null, scPac = "";
+let scAtual = null, scPac = "", scMod = "", scQ = "";
 $("#hmScN").textContent = Object.keys(SC).length + " calculadoras";
 function scVals(){
   const v = {};
@@ -4825,7 +4875,6 @@ function scAbre(id){
   $("#scRef").textContent = "Referência: " + m.ref;
   $("#scPainel").hidden = false;
   scPreenche(); scCalcula();
-  setTimeout(() => $("#scPainel").scrollIntoView({ behavior: "smooth", block: "start" }), 50);
 }
 function renderSc(){
   const pts = Object.entries(store.patients).filter(([, p]) => p.tpl !== "nota")
@@ -4833,17 +4882,48 @@ function renderSc(){
   if (scPac && !store.patients[scPac]) scPac = "";
   $("#scPac").replaceChildren(el("option", { value: "", text: "Nenhum (preencher à mão)" }), ...pts.map(([id, p]) => el("option", { value: id, text: `${ptLabel(p)} · ${TPL_LABEL[p.tpl]}` })));
   $("#scPac").value = scPac;
-  $("#scLista").replaceChildren(...SC_CATS.map(([cat, nome]) => el("div", { class: "sc-cat" }, el("h3", { text: nome }),
-    el("div", { class: "sc-chips" }, ...Object.entries(SC).filter(([, m]) => m.cat === cat).map(([id, m]) =>
-      el("button", { class: "sc-chip", type: "button", "data-sc": id, "aria-pressed": String(id === scAtual), title: m.desc, text: m.nome }))))));
+  const doMod = c => Object.entries(SC).filter(([, m]) => m.cat === c);
+  const nCalc = n => n + (n === 1 ? " calculadora" : " calculadoras");
+  $("#scMods").replaceChildren(...SC_CATS.map(([cat, nome]) => el("button", { class: "hm-card sc-mod", type: "button", "data-scmod": cat },
+    el("span", { class: "hm-img" }, scSvg(cat)), el("span", { class: "hm-t", text: nome }), el("span", { class: "sc-n", text: nCalc(doMod(cat).length) }))));
+  // nível atual: calculadora > busca > módulo > grade de módulos
+  const q = scNorm(scQ), nivel = scAtual ? "calc" : q ? "busca" : scMod ? "mod" : "mods";
+  const item = ([id, m], comMod) => el("li", {}, el("button", { class: "sc-it", type: "button", "data-sc": id },
+    el("span", { class: "tx" }, el("b", { text: m.nome }), el("small", { text: m.desc }), comMod ? el("span", { class: "md", text: (SC_CATS.find(c => c[0] === m.cat) || [, ""])[1] }) : null),
+    el("span", { class: "ch", "aria-hidden": "true", text: "›" })));
+  if (nivel === "busca"){
+    const achados = Object.entries(SC).filter(([, m]) => scNorm(m.nome + " " + m.desc).includes(q));
+    $("#scLista").replaceChildren(achados.length ? el("ul", { class: "sc-its" }, ...achados.map(x => item(x, true))) : el("p", { class: "sc-vazio", text: "Nenhum escore ou calculadora com esse nome." }));
+  } else if (nivel === "mod"){
+    const nome = (SC_CATS.find(c => c[0] === scMod) || [, ""])[1], l = doMod(scMod);
+    $("#scLista").replaceChildren(el("div", { class: "sc-lhead" }, scSvg(scMod), el("div", {}, el("h2", { text: nome }), el("span", { class: "sc-n", text: nCalc(l.length) }))),
+      el("ul", { class: "sc-its" }, ...l.map(x => item(x, false))));
+  }
+  $("#scQBox").hidden = nivel === "calc";
+  $("#scMods").hidden = nivel !== "mods"; $("#scPills").hidden = nivel !== "mods";
+  $("#scLista").hidden = !(nivel === "mod" || nivel === "busca");
+  const tr = $("#scTrilha"); tr.hidden = !(nivel === "calc" || nivel === "mod");
+  tr.textContent = nivel === "calc" ? "‹ " + ((SC_CATS.find(c => c[0] === SC[scAtual].cat) || [, "Módulos"])[1]) : "‹ Todos os módulos";
   const p = store.patients[scPac];
   $("#scIns").hidden = !p; $("#scAlvo").hidden = !p;
   if (p) $("#scAlvo").replaceChildren(...scAlvos(p).map(a => el("option", { value: a.k, text: a.l })));
   if (scAtual) scAbre(scAtual); else $("#scPainel").hidden = true;
   if (p) scBioBusca(scPac);
 }
+const scNorm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+// volta um nível (seta do cabeçalho e botão voltar do Android): calculadora → módulo → módulos → menu
+function scVolta(){
+  if (scAtual){ scMod = SC[scAtual].cat; scAtual = null; if ($("#scQ").value) { scQ = ""; $("#scQ").value = ""; } renderSc(); window.scrollTo(0, 0); return true; }
+  if (scQ){ scQ = ""; $("#scQ").value = ""; renderSc(); return true; }
+  if (scMod){ scMod = ""; renderSc(); window.scrollTo(0, 0); return true; }
+  return false;
+}
 $("#sc").addEventListener("click", e => {
-  const b = e.target.closest("[data-sc]"); if (b){ scAbre(b.dataset.sc); return; }
+  const b = e.target.closest("[data-sc]"); if (b){ scAtual = b.dataset.sc; scMod = SC[scAtual].cat; renderSc(); window.scrollTo(0, 0); return; }
+  const md = e.target.closest("[data-scmod]"); if (md){ scMod = md.dataset.scmod; renderSc(); window.scrollTo(0, 0); return; }
+  if (e.target.closest("#scTrilha")){ scVolta(); return; }
+  if (e.target.closest("#scAcct")){ openAccountEntry(); return; }
+  if (e.target.closest("#scCode")){ openCodeDlg(); return; }
   if (e.target.closest("#scBioGo")){ scBioBusca(scPac, true); return; }
   if (e.target.closest("#scCopy")){ const t = scLinha(); if (t) copyText(t).then(ok => toast(ok ? "Resultado copiado" : "Não foi possível copiar")); return; }
   if (e.target.closest("#scIns")){
@@ -4856,7 +4936,7 @@ $("#sc").addEventListener("click", e => {
     toast((k === "escores" ? "Inserido em Escores, entre Identificação e Situação, na ficha de " : "Inserido na ficha de ") + ptLabel(p), 3000);
   }
 });
-$("#sc").addEventListener("input", e => { if (e.target.id === "scPac"){ scPac = e.target.value; renderSc(); return; } if (e.target.closest("#scCampos")) scCalcula(); });
+$("#sc").addEventListener("input", e => { if (e.target.id === "scQ"){ scQ = e.target.value; renderSc(); return; } if (e.target.id === "scPac"){ scPac = e.target.value; renderSc(); return; } if (e.target.closest("#scCampos")) scCalcula(); });
 $("#sc").addEventListener("change", e => { if (e.target.id === "scPac"){ scPac = e.target.value; renderSc(); return; } if (e.target.closest("#scCampos")) scCalcula(); });
 
 /* ---------------- adicionar / editar paciente ---------------- */
@@ -8436,7 +8516,7 @@ $("#homeMenuStep").addEventListener("click", e => {
   hideHome(); setView("list");
 });
 $("#homeBtn").addEventListener("click", showMenu);
-$("#hdrVolta").addEventListener("click", showMenu);
+$("#hdrVolta").addEventListener("click", () => { if (view === "sc" && scVolta()) return; showMenu(); });
 document.addEventListener("keydown", e => {
   if (home.classList.contains("hide")) return;
   if (home.dataset.step === "welcome" && e.key === "Enter"){ e.preventDefault(); homeNext(); }
