@@ -5920,6 +5920,7 @@ const BIO = (() => {
   const ANEMIA = { F: 12.0, M: 13.0 }, ANEMIA_SEXO_DESCONHECIDO = 12.0, LEUCOPENIA = 4000, LEUCOCITOSE = 11000;
   const LAUDO_LONGO = /imunofenotipagem|mielograma|antibiograma|eletroforese|fator antinuclear|cariotipo|anatomo ?patologico|biopsia|imuno ?histoquimica|painel proliferativo|anticorpos (nucleares|nucleolares|citoplasmaticos)/;
   const TAMANHO_LAUDO = 150;
+  const LAUDO_INTERNO = /^(macro|alteracao|malignidade|numero interno|numero de bloco|n[oº°] (interno|de bloco|do bloco))$/;   // campos do sistema, fora do laudo impresso
   const TEXTO_CURTO = [
     [/^nao reagente$/, "NR"], [/^reagente$/, "R"], [/^indeterminado$/, "indet"], [/^negativo apos .*incuba.*$/, "neg (5 dias)"],
     [/^negativo$|^nao detectado$/, "neg"], [/^positivo$|^detectado$/, "pos"], [/^parcial negativo$/, "parcial neg"],
@@ -6060,9 +6061,18 @@ const BIO = (() => {
         const nomeLaudo = r.grupo || r.exame, bruto = (r.resultado || "").trim();
         if (r.pendente || LAUDO_LONGO.test(norm(nomeLaudo)) || bruto.length > TAMANHO_LAUDO){
           const nome = isUpper(nomeLaudo) ? pyTitle(nomeLaudo) : nomeLaudo, chave = JSON.stringify([data, nome]);
-          const item = norm(r.exame) === norm(nomeLaudo) ? bruto : `${capitalize(r.exame)} ${encurtarTexto(bruto)}`;
+          // mesmas regras do quadro "Laudos sem evolução" (pedido do autor, 04/12/2026; diferença intencional em relação aos .py):
+          // sem "IMAGEMIMAGEM" e sem os campos internos do laboratório, rótulo sem ":" no fim, "Microscopia 2" unida à
+          // "Microscopia", diagnóstico/conclusão primeiro, depois "Resultado", os demais na ordem do laudo; "#" vira "; "
+          const ex = norm(r.exame).replace(/\s*:\s*$/, "");
+          if (/^imagem/.test(ex) || LAUDO_INTERNO.test(ex)) continue;
+          const proprio = ex === norm(nomeLaudo), rot = proprio ? "" : capitalize(rstripChars(String(r.exame).trim(), ":").trim());
+          const txt = (proprio ? bruto : encurtarTexto(bruto)).replace(/\s*#\s*/g, "; ").replace(/^;\s*/, "");
           if (!laudos.has(chave)) laudos.set(chave, { data, nome, itens: [] });
-          const L = laudos.get(chave).itens; if (item && !L.includes(item)) L.push(item);
+          const L = laudos.get(chave).itens, base = ex.replace(/\s*\d+$/, ""), ant = L[L.length - 1];
+          if (!txt || L.some(x => x.rot === rot && x.txt === txt)) continue;
+          if (ant && rot && ant.base === base) ant.txt += " " + txt;
+          else L.push({ rot: rot.replace(/\s*\d+$/, ""), base, txt, pri: /diagnost|conclus/.test(base) ? 2 : base === "resultado" || proprio ? 1 : 0 });
           continue;
         }
         const sigla = siglaDe(r);
@@ -6107,7 +6117,10 @@ const BIO = (() => {
     }
     if (laudos.size){
       linhas.push("");
-      [...laudos.values()].sort((a, b) => dataOrd(a.data) - dataOrd(b.data)).forEach(l => linhas.push(`(${l.data.slice(0, 5)}) - ${l.nome}: ` + l.itens.join("; ")));
+      [...laudos.values()].sort((a, b) => dataOrd(a.data) - dataOrd(b.data)).forEach(l => {
+        const its = l.itens.slice().sort((a, b) => b.pri - a.pri), varios = its.length > 1;
+        linhas.push(`(${l.data.slice(0, 5)}) - ${l.nome}: ` + its.map(x => x.rot ? `${x.rot}: ${x.txt}` : varios ? `Resultado: ${x.txt}` : x.txt).join("; "));
+      });
     }
     let texto = linhas.join("\n");
     if (marcar && resultados.some(r => r.alterado)) texto += "\n* resultado sinalizado pelo laboratório";
