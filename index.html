@@ -328,6 +328,7 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 .ex-tab1 thead th.ex-c0{left:0;z-index:3}
 .ex-tab.ex-tab1 th.ex-c0{white-space:nowrap;max-width:none;min-width:0;overflow-wrap:normal}
 .ex-tab1 .ex-sig{display:inline-block;max-width:11em;white-space:normal;text-align:left;vertical-align:middle;overflow-wrap:break-word}
+.ex-tab1 .ex-sig.cur{white-space:nowrap}
 .ex-tab1 .v{white-space:nowrap}
 .ex-tab.ex-tab1 th,.ex-tab.ex-tab1 td{padding:4px 7px}
 .ex-tab1 tbody tr:nth-child(even) .ex-c0{background:color-mix(in srgb,var(--band) 40%,var(--card))}
@@ -345,6 +346,7 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 .ex-laud .lc b{color:var(--muted);font-weight:700}
 .ex-laud .lc.dx{font-weight:700}
 .ex-laud .lc.dx b,.ex-laud .lc.alt{color:var(--accent)}
+.ex-laud .lc.int{color:var(--muted);font-size:.78em}
 .ex-grafdlg{padding:12px 14px;overflow:auto}
 .ex-amos{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:flex-start}
 .ex-amo{margin:0 0 12px;max-width:100%}
@@ -542,6 +544,7 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
   body[data-view="ex"] .ex-laud tr{break-inside:auto}
   body[data-view="ex"] .ex-laud tr.multi{break-inside:avoid}
   body[data-view="ex"] .ex-laud .lc{margin:0 0 1mm}
+  body[data-view="ex"] .ex-laud .lc.int{display:none}
   body[data-view="ex"] .ex-amo{break-inside:avoid;margin:0 0 2.5mm}
   body[data-view="ex"] .ex-amo-h{font-size:7.8pt;margin:0 0 1mm}
   body[data-view="ex"] .ex-tab.ex-amot{font-size:7.6pt;width:auto;min-width:0}
@@ -5908,8 +5911,8 @@ const BIO = (() => {
   /* ---------------- formato_prontuario.py ---------------- */
   // gasometria venosa (" V") e lactato pedido à parte ("Lactato") têm siglas próprias (pedido do autor, 29/11/2026: o pH da urina
   // e o lactato venoso apareciam dentro da gasometria arterial)
-  const GASO_V = ["pH V", "pCO2 V", "pO2 V", "SatO2 V", "HCO3 V", "BE V", "Lac V"];
-  const ORDEM = ["Hb", "Ht", "GL", "Plt", "Ur", "Cr", "Na", "K", "Cl", "Mg", "Ca", "Cai", "P", "pH", "pCO2", "pO2", "SatO2", "HCO3", "BE", "Lac", ...GASO_V, "PCR", "Lactato"];
+  const GASO_V = ["pH V", "pCO2 V", "pO2 V", "SatO2 V", "HCO3 V", "BE V", "Lac V", "Cai V", "Glic V"];
+  const ORDEM = ["Hb", "Ht", "GL", "Plt", "Ur", "Cr", "Na", "K", "Cl", "Mg", "Ca", "Cai", "P", "pH", "pCO2", "pO2", "SatO2", "HCO3", "BE", "Lac", "Cai gaso", "Glic gaso", ...GASO_V, "PCR", "Lactato"];
   const ORDEM_OUTROS = ["TGO", "TGP", "GGT", "FA", "BT", "BD", "BI", "Alb", "RNI", "TTpA"];
   const GASO = new Set(["pH", "pCO2", "pO2", "SatO2", "HCO3", "BE", "Lac"]);
   const UNIDADE_MANTIDA = new Set(["Ht"]);
@@ -5993,8 +5996,14 @@ const BIO = (() => {
   const ctxDe = r => norm(`${r.laudo || ""} ${r.grupo || ""}`);
   function siglaDe(r){
     const s = classificar(r.grupo || "", r.exame, r.laudo || "");
-    if (s === null || s === IGNORAR || !GASO.has(s)) return s;
     const ctx = ctxDe(r);
+    // glicose e cálcio iônico medidos no gasômetro (vêm dentro do laudo da gasometria no Biomega): sigla própria, para não se
+    // misturarem com a glicose e o cálcio iônico pedidos à parte no mesmo dia (diferença intencional em relação aos .py, 04/12/2026)
+    if (s !== IGNORAR && GRUPO_GASO.test(ctx)){
+      const ex = norm(r.exame), x = s === "Cai" || /calcio ion/.test(ex) ? "Cai" : /^glic/.test(ex) ? "Glic" : null;
+      if (x) return /venos/.test(ctx) ? x + " V" : x + " gaso";
+    }
+    if (s === null || s === IGNORAR || !GASO.has(s)) return s;
     if (s === "Lac" && !GRUPO_GASO.test(ctx)) return "Lactato";
     return /venos/.test(ctx) ? s + " V" : s;
   }
@@ -6078,7 +6087,8 @@ const BIO = (() => {
       for (const s of [...ORDEM, ...ORDEM_OUTROS.filter(x => valores.has(x))]){
         const v = val(s); if (v === null) continue;
         // venosa: "GasoV pH: … | pCO2: …", depois da arterial (os escores ignoram o que vem depois de "GasoV")
-        let item = s === v1 ? `GasoV ${s.slice(0, -2)}: ${v}` : GASO_V.includes(s) ? `${s.slice(0, -2)}: ${v}` : `${s === "pH" && rg ? rg + " " : ""}${s}: ${v}`;
+        // "Cai V"/"Glic V" (do gasômetro) mantêm o "V", para não serem lidos como o cálcio iônico e a glicose pedidos à parte
+        let item = s === v1 ? `GasoV ${s.slice(0, -2)}: ${v}` : GASO_V.includes(s) ? `${/^(Cai|Glic) V$/.test(s) ? s : s.slice(0, -2)}: ${v}` : `${s === "pH" && rg ? rg + " " : ""}${s}: ${v}`;
         if (CONDICIONAIS[s] && mostraDiferencial(s, brutos, sexo)){
           const det = CONDICIONAIS[s].filter(x => val(x) !== null).map(x => `${x} ${val(x)}`);
           if (det.length) item += ` (${det.join("; ")})`;
@@ -6591,7 +6601,7 @@ const EX_GRUPOS = [
   ["Ur", "Cr"],
   ["Na", "K", "Cl", "Mg", "Ca", "Cai", "P"],
   ["TGO", "TGP", "GGT", "FA", "BT", "BD", "BI", "Alb", "RNI", "TTpA"],
-  ["pH", "pCO2", "pO2", "SatO2", "HCO3", "BE", "Lac", "pH V", "pCO2 V", "pO2 V", "SatO2 V", "HCO3 V", "BE V", "Lac V"],
+  ["pH", "pCO2", "pO2", "SatO2", "HCO3", "BE", "Lac", "Cai gaso", "Glic gaso", "pH V", "pCO2 V", "pO2 V", "SatO2 V", "HCO3 V", "BE V", "Lac V", "Cai V", "Glic V"],
   ["PCR"]];
 const EX_POS = new Map(EX_GRUPOS.flat().map((x, i) => [x, i]));
 const EX_GRUPO_NOMES = ["Hemograma", "Função renal", "Eletrólitos / íons", "Função hepática", "Gasometria", "Demais exames"];
@@ -6776,7 +6786,7 @@ const exPos = sigla => EX_POS.has(sigla) ? EX_POS.get(sigla) : EX_POS.size;
 // exames sem evolução ao longo do tempo (pedido do autor, 03/12/2026: mielograma e imunofenotipagem entravam na tabela
 // porque o laudo começa com um número, "4640 …", "80 …"): pelo nome (mielograma, imunofenotipagem, sorologias,
 // autoanticorpos, anatomopatológico…) ou por um resultado em texto longo; vão para o quadro "Laudos sem evolução"
-const EX_SEM_EVOL = /mielograma|imunofenotip|citometria de fluxo|bi[o]psia|cari[o]tip|anatomopatol|citolog|histopatol|eletroforese|imunofixa|sorolog|anticorpo|fator antinuclear|\bfan\b|\banca\b|\bhla\b|genotip|mutac|jak2|bcr.?abl|vdrl|\bhiv\b|hbsag|anti.?hb[sce]|anti.?hcv|toxoplasm|citomegal|epstein|rubeola|sifilis|treponem|dengue|chikung|zika|leptospir|teste rapido|quebras cromossom|anti.?(ssa|ssb|sm|dna|ro|la|ccp|hav|mitocondria|nucleo|musculo|tireo|tpo|gad|fosfolip)\b|anticardiolipina|beta ?2 ?glicoprot|anticoagulante lupico|fator reumatoide|coombs|esquizocit|htlv|hepatite [abc]\b|\big[gm]\b/;
+const EX_SEM_EVOL = /mielograma|imunofenotip|citometria de fluxo|bi[o]psia|cari[o]tip|anatomopatol|citolog|histopatol|eletroforese|imunofixa|sorolog|anticorpo|fator antinuclear|\bfan\b|\banca\b|\bhla\b|genotip|mutac|jak2|bcr.?abl|vdrl|\bhiv\b|hbsag|anti.?hb[sce]|anti.?hcv|toxoplasm|citomegal|epstein|rubeola|sifilis|treponem|dengue|chikung|zika|leptospir|teste rapido|quebras cromossom|anatomo ?patol|imuno ?histoquim|anti.?(ssa|ssb|sm|dna|ro|la|ccp|hav|mitocondria|nucleo|musculo|tireo|tpo|gad|fosfolip)\b|anticardiolipina|beta ?2 ?glicoprot|anticoagulante lupico|fator reumatoide|coombs|esquizocit|htlv|hepatite [abc]\b|\big[gm]\b/;
 const exSemEvol = r => { const t = normTxt(`${r.laudo || ""} ${r.grupo || ""} ${r.exame || ""}`), v = exTxt(String(r.resultado || ""));
   return EX_SEM_EVOL.test(t) || (v.length > 40 && (v.match(/[a-zà-ú]{3,}/gi) || []).length >= 5); };
 // urina e líquidos corporais (EAS, urina de 24 h, pleural, ascítico, liquor, sinovial, fezes): análise de uma amostra, com
@@ -6841,7 +6851,7 @@ function exTabela(u, filtro, maxcol){
       const cel = bc.map(d => pts.find(p => p.data === d)), ult = cel.reduce((k, p, i) => p ? i : k, -1);
       return el("tr", { class: ini ? "g-ini" : null },
         el("th", { scope: "row", class: "ex-c0", title: (s.nome || s.sigla) + " · tocar para ver o gráfico" },
-          el("button", { type: "button", class: "ex-sig", "data-exgraf": s.sigla, text: s.sigla }), s.unidade ? el("span", { class: "u", text: s.unidade }) : null),
+          el("button", { type: "button", class: "ex-sig" + (s.sigla.length <= 12 ? " cur" : ""), "data-exgraf": s.sigla, text: s.sigla }), s.unidade ? el("span", { class: "u", text: s.unidade }) : null),
         ...cel.map((pt, i) => { if (!pt) return el("td", { class: "vazio", text: "–" });
           const emo = exEmojis(s, pt); if (emo.length) usou = true;
           // resultado com texto longo (ex.: "0,374 (valor de referência…)"): na tabela só o número e "…"; o texto todo ao passar o mouse
@@ -6952,22 +6962,30 @@ const exLaudNome = r => `${r.grupo && r.grupo !== r.exame ? r.grupo + " › " : 
 // e o diagnóstico/conclusão primeiro (ICSH, Lee, Int J Lab Hematol 2008; laudo estruturado: Schaad, Virchows Arch 2024)
 const exLaudGrupoNome = r => r.grupo || r.exame;
 const exLaudUni = r => `${r.data.slice(0, 10)}|${Math.floor((r.seq || 0) / 1e4)}`;
-const exLaudRot = t => { const x = String(t || "").trim(), n = normTxt(x);
-  return /^macro(scopia|scopica)?$/.test(n) ? "Macroscopia" : /^micro(scopia|scopica)?$/.test(n) ? "Microscopia" : exNomeGrupo(x); };
+const exLaudRot = t => exNomeGrupo(String(t || "").trim().replace(/\s*:\s*$/, ""));
+// campos do sistema do laboratório que não saem no laudo impresso (prints do autor, 04/12/2026): ficam só na tela, à parte
+const EX_LAUD_INT = /^(macro|alteracao|malignidade|numero interno|numero de bloco|n[oº°] (interno|de bloco|do bloco))$/;
+const EX_LAUD_FORA = /^imagem/;   // "IMAGEMIMAGEM": lugar da imagem do cariótipo
+// texto longo em uma linha só: "#" e subtítulos em maiúsculas ("SÉRIE GRANULOCÍTICA:") começam linha nova
+const exLaudQuebra = t => t.length <= 80 ? t : t.replace(/\s*#\s*/g, "\n").replace(/([0-9%.;)\]])\s+(?=[A-ZÀ-Ú][A-ZÀ-Ú/ ]{3,40}:)/g, "$1\n").replace(/^\n+/, "");
 function exLaudAgrupa(lista){
   const por = new Map();
   lista.forEach(r => { const nome = exLaudGrupoNome(r), k = nome + "|" + exLaudUni(r);
     if (!por.has(k)) por.set(k, { nome, data: r.data, rs: [] }); por.get(k).rs.push(r); });
   return [...por.values()].map(x => {
     const campos = [];
-    x.rs.slice().sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0)).forEach(r => {
-      const rot = r.exame && r.exame !== r.grupo ? exLaudRot(r.exame) : "", base = normTxt(rot).replace(/\s*\d+$/, "");
-      const txt = exTxt(String(r.resultado)) + (r.unidade ? " " + r.unidade : ""), ant = campos[campos.length - 1];
+    const rs = x.rs.slice().sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0)).filter(r => !EX_LAUD_FORA.test(normTxt(r.exame)));
+    rs.forEach(r => {
+      // "RESULTADO" vem com o nome do laudo (o BIO troca o parâmetro genérico pelo grupo): num laudo de vários campos, volta a ser "Resultado"
+      let rot = r.exame && r.exame !== r.grupo ? exLaudRot(r.exame) : rs.length > 1 ? "Resultado" : "";
+      const base = normTxt(rot).replace(/\s*\d+$/, ""), txt = exTxt(String(r.resultado)) + (r.unidade ? " " + r.unidade : ""), ant = campos[campos.length - 1];
       if (ant && rot && ant.base === base) { ant.txt += " " + txt; ant.alt = ant.alt || r.alterado; }   // "Microscopia 2" continua a "Microscopia"
-      else campos.push({ rot: rot.replace(/\s*\d+$/, ""), base, txt, alt: !!r.alterado, dx: /diagnost|conclus/.test(base) });
+      else campos.push({ rot: rot.replace(/\s*\d+$/, ""), base, txt, alt: !!r.alterado, int: EX_LAUD_INT.test(base),
+        pri: /diagnost|conclus/.test(base) ? 2 : base === "resultado" ? 1 : 0 });
     });
-    campos.sort((a, b) => b.dx - a.dx);   // diagnóstico/conclusão primeiro; os demais na ordem do laudo (sort estável)
-    return { nome: x.nome, data: x.data, campos, alt: campos.some(c => c.alt) };
+    campos.forEach(c => { c.txt = exLaudQuebra(c.txt); c.dx = c.pri === 2; });
+    campos.sort((a, b) => b.pri - a.pri);   // diagnóstico/conclusão, depois resultado; os demais na ordem do laudo (sort estável)
+    return { nome: x.nome, data: x.data, campos: campos.filter(c => !c.int), internos: campos.filter(c => c.int), alt: campos.some(c => c.alt && !c.int) };
   });
 }
 let exFolhaCult = new Map();   // culturas escolhidas uma a uma: chave → rótulo (só desta busca)
@@ -7031,7 +7049,8 @@ function exLaudTab(lista){
   const res = x => x.campos.length === 1 && !x.campos[0].rot
     ? el("td", { class: "res" + (x.alt ? " alt" : ""), text: x.campos[0].txt + (x.alt ? " *" : "") })
     : el("td", { class: "res campos" }, ...x.campos.map(c => el("div", { class: "lc" + (c.dx ? " dx" : "") + (c.alt ? " alt" : "") },
-        c.rot ? el("b", { text: c.rot + ": " }) : null, document.createTextNode(c.txt + (c.alt ? " *" : "")))));
+        c.rot ? el("b", { text: c.rot + ": " }) : null, document.createTextNode(c.txt + (c.alt ? " *" : "")))),
+        x.internos.length ? el("div", { class: "lc int", text: "Campos internos do laboratório: " + x.internos.map(c => `${c.rot}: ${c.txt}`).join(" · ") }) : null);
   return el("div", { class: "ex-scroll ex-laudw" }, el("table", { class: "ex-tab ex-laud" },
     el("thead", {}, el("tr", {}, el("th", { scope: "col", text: "Exame" }), el("th", { scope: "col", text: "Data" }), el("th", { scope: "col", text: "Resultado" }))),
     el("tbody", {}, ...ls.map(x => el("tr", { class: x.campos.length > 1 ? "multi" : null }, el("th", { scope: "row", text: exNomeGrupo(x.nome) }), el("td", { class: "dt", text: x.data.slice(0, 5) }), res(x))))));
