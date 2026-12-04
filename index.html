@@ -1323,7 +1323,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-04c";
+const APP_VERSAO = "2026-12-04d";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -5805,6 +5805,8 @@ const BIO = (() => {
   const isUpper = s => s !== s.toLowerCase() && s === s.toUpperCase();
   const isLower = s => s !== s.toUpperCase() && s === s.toLowerCase();
   const capitalize = s => s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : s;
+  // maiúscula no começo de cada frase (o texto dos laudos vem em maiúsculas e capitalize deixa o resto em minúsculas)
+  const frases = s => String(s || "").replace(/([.!?]\s+)([a-zà-ÿ])/g, (x, p, c) => p + c.toUpperCase());
   const pyTitle = s => s.replace(/[A-Za-zÀ-ÖØ-öø-ÿ]+/g, w => w[0].toUpperCase() + w.slice(1).toLowerCase());
   const stripChars = (s, chars) => { let a = 0, b = s.length; while (a < b && chars.includes(s[a])) a++; while (b > a && chars.includes(s[b - 1])) b--; return s.slice(a, b); };
   const rstripChars = (s, chars) => { let b = s.length; while (b > 0 && chars.includes(s[b - 1])) b--; return s.slice(0, b); };
@@ -6067,7 +6069,7 @@ const BIO = (() => {
           const ex = norm(r.exame).replace(/\s*:\s*$/, "");
           if (/^imagem/.test(ex) || LAUDO_INTERNO.test(ex)) continue;
           const proprio = ex === norm(nomeLaudo), rot = proprio ? "" : capitalize(rstripChars(String(r.exame).trim(), ":").trim());
-          const txt = (proprio ? bruto : encurtarTexto(bruto)).replace(/\s*#\s*/g, "; ").replace(/^;\s*/, "");
+          const txt = (proprio ? bruto : frases(encurtarTexto(bruto))).replace(/\s*#\s*/g, "; ").replace(/^;\s*/, "");
           if (!laudos.has(chave)) laudos.set(chave, { data, nome, itens: [] });
           const L = laudos.get(chave).itens, base = ex.replace(/\s*\d+$/, ""), ant = L[L.length - 1];
           if (!txt || L.some(x => x.rot === rot && x.txt === txt)) continue;
