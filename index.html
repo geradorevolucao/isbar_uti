@@ -74,6 +74,16 @@ details.menu .menu-list button:hover{background:var(--band)}
 .ol-delsub{height:36px;width:36px;flex:0 0 36px!important;font-size:1.2rem;line-height:1;color:var(--muted)}
 .ol-addsub{height:34px;padding:0 10px;font-size:.8rem;flex:0 0 auto;align-self:center}
 .ol-delitem{align-self:center}
+/* celular (print do autor, 05/12/2026): o campo não encolhia abaixo da largura natural e empurrava o "+ sub" e o "×" para fora da tela */
+.listrow .inp,.ol-sub .inp,.prob-h .inp{min-width:0}
+.listrow .inp input,.ol-sub .inp input,.prob-h .inp input{min-width:0;width:100%}
+@media (max-width:600px){
+  .ol-subs{padding-left:1.4rem}
+  .ol-sub{gap:6px}
+  .listrow{gap:6px}
+  .listrow .n{width:1.2rem}
+  .ol-addsub{padding:0 8px}
+}
 .listrow .n{width:1.6rem;text-align:right;color:var(--muted);font-weight:600;font-size:.9rem;flex:0 0 auto}
 .listrow .inp{flex:1}
 .prob{border:1px solid var(--line);border-radius:var(--radius);padding:10px;margin-bottom:10px;background:color-mix(in srgb,var(--band) 35%,transparent)}
@@ -1375,7 +1385,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-04e";
+const APP_VERSAO = "2026-12-05a";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
