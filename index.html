@@ -243,6 +243,56 @@ body[data-view="list"] header.top,body[data-view="rx"] header.top{padding-bottom
 .h-card-t{font-weight:700;font-size:clamp(1.2rem,2.2vw,1.6rem);color:var(--accent)}
 .h-card-s{font-size:clamp(.95rem,1.4vw,1.08rem);color:var(--muted)}
 .h-card-n{margin-top:auto;font-size:.95rem;color:var(--muted)}
+
+/* ---------- extração, etapa 1 no modelo do autor (05/12/2026) ---------- */
+.hdr-volta{width:40px;height:40px;border:0;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer;border-radius:50%;margin-left:-8px}
+.hdr-volta svg{width:26px;height:26px}
+.hdr-volta[hidden]{display:none}
+body[data-view="ex"] #status{display:none}
+body[data-view="ex"] .pt-row{display:none}   /* o menu ⋯ não tem opção na extração */
+body[data-view="ex"] #vtitle{font-weight:600;color:var(--ink)}
+.ex-steps[hidden]{display:none}
+#exP1{max-width:620px;margin:0 auto}
+.ex-h1{font-size:clamp(1.9rem,7.6vw,2.5rem);font-weight:800;color:var(--ink);margin:12px 0 14px;letter-spacing:-.01em}
+.ex-card{position:relative;background:var(--card);border:0;border-radius:18px;padding:16px 18px 42px;box-shadow:0 2px 12px rgba(27,42,65,.08);margin-bottom:34px}
+.ex-f{margin:0 0 12px}
+.ex-f > label{display:block;font-size:1.12rem;font-weight:500;color:var(--ink);margin:0}
+.ex-fs{display:block;font-size:.88rem;color:var(--ink);margin:0 0 4px}
+.ex-f > label + .ex-inp{margin-top:4px}
+.ex-inp{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid #C9CDD3;border-radius:10px;background:#EEEEEC}
+.ex-inp:focus-within{border-color:var(--teal);box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 22%,transparent)}
+.ex-inp input,.ex-inp select{flex:1;min-width:0;height:42px;border:0;background:transparent;outline:none;padding:0;font-size:1rem;color:var(--ink)}
+.ex-inp input::placeholder{color:#6B7280;font-style:normal}
+.ex-inp select{appearance:none;-webkit-appearance:none;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 14px) 50%,calc(100% - 8px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:30px;white-space:normal}
+.ex-inp svg{width:24px;height:24px;flex:none;color:var(--ink)}
+.ex-add-pac{position:absolute;left:4px;right:4px;bottom:-26px;display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;border:2px solid var(--coral);border-radius:999px;background:var(--card);color:var(--coral);font-size:1.1rem;font-weight:500;cursor:pointer;box-shadow:0 3px 12px color-mix(in srgb,var(--coral) 28%,transparent)}
+.ex-add-pac span{font-size:1.6rem;line-height:1;font-weight:300}
+.ex-add-pac:hover{background:color-mix(in srgb,var(--coral) 8%,var(--card))}
+.ex-fila-box{padding:12px 16px 14px;border:0;border-radius:14px;background:color-mix(in srgb,var(--steel) 40%,var(--bg))}
+.ex-fila-t{margin:0 0 8px;font-size:1.1rem;font-weight:500;color:var(--ink)}
+.ex-fila{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ex-fila li{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:6px 8px 6px 14px;border-radius:999px;background:#EEEEEC;color:var(--ink)}
+.ex-fila li > svg{width:20px;height:20px;flex:none;color:var(--accent)}
+.ex-fila .nm{flex:1;min-width:0;font-size:1rem;overflow-wrap:anywhere}
+.ex-fila .pr{white-space:nowrap}
+.ex-fila .st{order:3;flex-basis:100%;padding-left:28px;font-size:.8rem;color:var(--muted)}
+.ex-fila .st[hidden]{display:none}
+.ex-fila .st.ok{color:var(--ok)}.ex-fila .st.erro{color:var(--coral)}
+.ex-fila-x{width:32px;height:32px;border:0;border-radius:50%;background:none;color:var(--ink);font-size:1.4rem;line-height:1;cursor:pointer}
+.ex-fila-x:hover{background:rgba(0,0,0,.06)}
+.ex-fila-vazia{margin:6px 0;color:var(--muted);font-size:.9rem}
+.ex-fila-vazia[hidden],.ex-fila-at[hidden]{display:none}
+.ex-fila-at{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px 14px;margin-top:8px;font-size:.8rem}
+.ex-cred{margin:12px 4px 0;text-align:center}
+.ex-cred #exCredSaved{margin:0;color:var(--ink);font-size:.9rem}
+.ex-cred #exCredSaved strong{font-weight:400}
+.ex-cred #exCredForm{text-align:left}
+.ex-go{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:52px;margin:12px 0 0;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:1.15rem;font-weight:500;cursor:pointer;box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 35%,transparent)}
+.ex-go svg{width:24px;height:24px}
+.ex-go:disabled{opacity:.55;cursor:default}
+#exP1 > .msg{margin:10px 4px 0}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .ex-inp,:root:not([data-theme="light"]) .ex-fila li{background:var(--field);border-color:var(--line)}}
+:root[data-theme="dark"] .ex-inp,:root[data-theme="dark"] .ex-fila li{background:var(--field);border-color:var(--line)}
 /* ---------- tela inicial no modelo do autor (05/12/2026): barra, saudação, 4 cartões ilustrados e 2 botões ---------- */
 #homeMenuStep{max-width:560px;text-align:left}
 .hm-top{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 22px}
@@ -520,7 +570,7 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 .ex-cult-raw ul{margin:4px 0 0;padding-left:18px}
 .ex-cult-raw li{overflow-wrap:anywhere}
 .ex-leg{margin:6px 2px 0;font-size:.74rem;color:var(--muted)}
-.ex-pg[hidden],#exTodosBox[hidden],#exUmBox[hidden]{display:none}
+.ex-pg[hidden]{display:none}
 /* colar do MV (pedido do autor, 27/11/2026) */
 .mv-h{margin:14px 0 6px;font-size:.85rem;color:var(--accent)}
 .mv-rows{list-style:none;margin:0;padding:0;display:grid;gap:6px}
@@ -1049,6 +1099,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 
 <header class="top">
   <div class="top-row">
+    <button type="button" class="hdr-volta" id="hdrVolta" data-views="ex" title="Voltar ao menu" aria-label="Voltar ao menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button type="button" class="homebtn" id="homeBtn" title="Início" aria-label="Voltar à tela inicial">
       <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 55C14.5 43.5 5 34 5 22.5 5 13.6 11.8 7 20 7c5.2 0 9.5 2.7 12 6.8C34.5 9.7 38.8 7 44 7c8.2 0 15 6.6 15 15.5C59 34 49.5 43.5 32 55z" fill="var(--steel)"/><path d="M3 31h15l4-8 6 15 5-12 3 5h25" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
@@ -1121,27 +1172,28 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
       <button type="button" data-exstep="4" disabled><b>4</b><span>Imprimir</span></button>
     </nav>
   <div id="exP1" class="ex-pg">
-    <div class="ex-form">
-      <!-- pedido do autor (27/11/2026): além de um paciente, buscar de uma vez todos os leitos do CTI ou da enfermaria -->
-      <div class="ex-modo" role="radiogroup" aria-label="O que buscar">
-        <label><input type="radio" name="exModo" value="um" checked><span>Um paciente</span></label>
-        <label><input type="radio" name="exModo" value="todos"><span>Todos os leitos</span></label>
+    <!-- etapa 1 no modelo do autor (05/12/2026): pacientes adicionados pelo nome ou pelo prontuário, numa fila; "Buscar exames" busca todos -->
+    <h1 class="ex-h1">Extração de exames</h1>
+    <div class="ex-form ex-card">
+      <div class="ex-f">
+        <label for="exBusca">Paciente</label><span class="ex-fs">Nome do paciente</span>
+        <div class="ex-inp"><input id="exBusca" list="exPacs" placeholder="Pesquisar ou selecionar paciente…" autocomplete="off" autocapitalize="words"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 20c.8-4 3.6-6 7-6 1.5 0 2.8.4 3.9 1.1M16.5 14.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM20.5 21.5l-1.9-1.9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div>
+        <datalist id="exPacs"></datalist>
       </div>
-      <div class="row" id="exUmBox">
-        <div class="fld w-l"><label for="exPac">Paciente</label><div class="inp"><select id="exPac"></select></div></div>
-        <div class="fld w-s"><label for="exPront">Prontuário</label><div class="inp"><input id="exPront" inputmode="numeric" autocomplete="off"></div></div>
-      </div>
-      <div id="exTodosBox" hidden>
-        <div class="row"><div class="fld w-m"><label for="exTMod">Módulo</label><div class="inp"><select id="exTMod"><option value="cti">CTI</option><option value="enf">Enfermaria</option></select></div></div></div>
-        <p class="sub">Pacientes do módulo, em ordem de leito. Marque quem entra na busca; o prontuário do Biomega fica guardado na ficha.</p>
-        <ul class="ex-tlist" id="exTList"></ul>
-      </div>
-      <div class="row">
-        <div class="fld w-s"><label for="exDias">Período</label><div class="inp"><select id="exDias">
-          <option value="3">3 dias</option><option value="7">7 dias</option><option value="15">15 dias</option><option value="30" selected>30 dias</option><option value="60">60 dias</option>
-          <option value="90">90 dias</option><option value="180">180 dias</option><option value="365">365 dias</option></select></div></div>
-        <div class="fld w-m"><label for="exUnid">Unidade</label><div class="inp"><select id="exUnid"></select></div></div>
-      </div>
+      <div class="ex-f"><label for="exPront">Prontuário</label><div class="ex-inp"><input id="exPront" inputmode="numeric" autocomplete="off" placeholder="Número do prontuário"></div></div>
+      <div class="ex-f"><label for="exDias">Período</label><div class="ex-inp ex-inp-sel"><select id="exDias">
+        <option value="3">Últimos 3 dias</option><option value="7">Últimos 7 dias</option><option value="15">Últimos 15 dias</option><option value="30" selected>Últimos 30 dias</option><option value="60">Últimos 60 dias</option>
+        <option value="90">Últimos 90 dias</option><option value="180">Últimos 180 dias</option><option value="365">Últimos 365 dias</option></select><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 10h16M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></div></div>
+      <div class="ex-f"><label for="exUnid">Unidade</label><div class="ex-inp ex-inp-sel"><select id="exUnid"></select><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V8l8-4 8 4v13H4zM10 21v-4h4v4M12 8v5M9.5 10.5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></div></div>
+      <button class="ex-add-pac" type="button" id="exAdd"><span aria-hidden="true">+</span> Adicionar paciente</button>
+    </div>
+    <div class="ex-fila-box" aria-live="polite">
+      <h2 class="ex-fila-t" id="exFilaT">Pacientes adicionados</h2>
+      <ul class="ex-fila" id="exFila"></ul>
+      <p class="ex-fila-vazia" id="exFilaVazia">Os pacientes adicionados aparecem aqui.</p>
+      <div class="ex-fila-at"><button class="linkbtn" type="button" data-exfila-mod="cti">+ Todos do CTI</button><button class="linkbtn" type="button" data-exfila-mod="enf">+ Todos da enfermaria</button><button class="linkbtn" type="button" id="exFilaLimpa">Esvaziar</button></div>
+    </div>
+    <div class="ex-cred">
       <p class="sub" id="exCredSaved" hidden>Portal: usuário <strong id="exCredUser"></strong> lembrado neste aparelho.</p>
       <div id="exCredForm" hidden>
         <div class="row">
@@ -1150,9 +1202,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
         </div>
         <label class="chk"><input type="checkbox" id="exRem"><span>Lembrar usuário e senha neste aparelho (cifrados com os prontuários)</span></label>
       </div>
-      <div class="acts"><button class="btn primary" type="button" id="exGo">Buscar exames</button></div>
-      <p class="msg" id="exMsg" role="status"></p>
     </div>
+    <button class="ex-go" type="button" id="exGo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span>Buscar exames</span></button>
+    <p class="msg" id="exMsg" role="status"></p>
   </div>
   <!-- etapa 2: ver resultados (tempo e exames só para a tela) -->
   <div id="exP2" class="ex-pg ex-noprint" hidden>
@@ -1442,7 +1494,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-05b";
+const APP_VERSAO = "2026-12-05d";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -3698,7 +3750,7 @@ function setView(v){
     document.title = "Anamnesia · Pacientes";
     renderList();
   } else if (v === "ex"){
-    $("#vtitle").textContent = "Extração e análise de exames";
+    $("#vtitle").textContent = "Anamnesia";   // modelo do autor (05/12/2026): logotipo e nome no alto; o título fica na página
     document.title = "Anamnesia · Exames";
     renderEx();
   } else if (v === "fd"){
@@ -6688,9 +6740,8 @@ let exUlt = null;
 function renderEx(){
   const pts = Object.entries(store.patients).filter(([, p]) => p.tpl !== "nota")
     .sort((a, b) => String(a[1].data.leito || "~").localeCompare(String(b[1].data.leito || "~"), "pt-BR", { numeric: true }));
-  const sel = $("#exPac"), atual = sel.value;
-  sel.replaceChildren(el("option", { value: "", text: "— (só o número do prontuário)" }), ...pts.map(([id, p]) => el("option", { value: id, text: `${ptLabel(p)} · ${TPL_LABEL[p.tpl]}` })));
-  sel.value = store.patients[atual] ? atual : "";
+  $("#exPacs").replaceChildren(...pts.map(([id, p]) => el("option", { value: exPacRot(p) })));
+  exFila = exFila.filter(x => !x.pid || store.patients[x.pid]); exFilaRender();
   const c = bioCred();
   $("#exCredSaved").hidden = !c; $("#exCredForm").hidden = !!c;
   if (c) $("#exCredUser").textContent = c.usuario;
@@ -6698,22 +6749,66 @@ function renderEx(){
   bioUnidSelect($("#exUnid")); bioUnidsAuto();
   $("#exGo").disabled = !session;
   if (!session) $("#exMsg").textContent = "Para buscar exames, entre na sua conta (Conta e sincronização).";
-  if (exModo() === "todos") exTodosLista();
   exIr(exStep);
 }
-function exPacMudou(){ const p = store.patients[$("#exPac").value]; if (p && p.data.bio_pront) $("#exPront").value = p.data.bio_pront; }
-async function exBuscar(){
-  const msg = $("#exMsg"), go = $("#exGo"), pid = $("#exPac").value, p = store.patients[pid];
-  const pront = $("#exPront").value.replace(/\D/g, "");
-  if (!pront){ msg.textContent = "Informe o prontuário (só números)."; return; }
-  if (p && p.data.bio_pront !== pront){ p.data.bio_pront = pront; changed(pid); }
+/* fila de pacientes da etapa 1 (modelo do autor, 05/12/2026): cada um entra pelo nome (lista dos pacientes do app) ou só
+   pelo número do prontuário; "Buscar exames" busca a fila toda (1 paciente = busca individual; 2 ou mais = como "todos os leitos") */
+let exFila = [], exBuscaModo = "um";
+const exModo = () => exBuscaModo;
+const exPacRot = p => `${ptLabel(p)} · ${TPL_LABEL[p.tpl]}`;
+const exBuscaPid = () => { const v = $("#exBusca").value.trim(); if (!v) return "";
+  const e = Object.entries(store.patients).find(([, p]) => p.tpl !== "nota" && (exPacRot(p) === v || ptLabel(p) === v)); return e ? e[0] : ""; };
+function exFilaRender(){
+  const ul = $("#exFila"); if (!ul) return;
+  const icone = () => { const t = document.createElement("template"); t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2" fill="currentColor"/><path d="M4 21c.6-4.6 3.8-7 8-7s7.4 2.4 8 7z" fill="currentColor"/></svg>`; return t.content.firstChild; };
+  ul.replaceChildren(...exFila.map((x, i) => el("li", { "data-i": String(i) }, icone(),
+    el("span", { class: "nm" }, document.createTextNode(x.nome || x.rotulo), el("span", { class: "pr", text: " • Pront: " + x.pront })),
+    el("span", { class: "st", hidden: true }),
+    el("button", { class: "ex-fila-x", type: "button", "data-exfila-del": String(i), "aria-label": "Tirar " + x.rotulo + " da busca", title: "Tirar da busca", text: "×" }))));
+  $("#exFilaVazia").hidden = exFila.length > 0;
+  $("#exFilaT").textContent = `Pacientes adicionados (${exFila.length})`;
+  $("#exGo").querySelector("span").textContent = exFila.length > 1 ? `Buscar exames (${exFila.length} pacientes)` : "Buscar exames";
+}
+function exFilaPoe(pid, pront){
+  const p = store.patients[pid];
+  if (p && p.data.bio_pront !== pront){ p.data.bio_pront = pront; changed(pid); }   // o prontuário do Biomega fica guardado na ficha
+  if (exFila.some(x => x.pront === pront)) return false;
+  exFila.push({ pid: p ? pid : "", pront, rotulo: p ? ptLabel(p) : "Prontuário " + pront, nome: p ? (p.data.nome || ptLabel(p)) : "Paciente sem ficha" }); return true;
+}
+function exFilaAdd(){
+  const msg = $("#exMsg"), pid = exBuscaPid(), p = store.patients[pid], pront = $("#exPront").value.replace(/\D/g, "");
+  if (!pid && $("#exBusca").value.trim() && !pront){ msg.textContent = "Paciente não encontrado: escolha um nome da lista ou digite só o prontuário."; return false; }
+  if (!pid && !pront){ msg.textContent = "Escolha um paciente ou digite o número do prontuário."; return false; }
+  if (!pront){ msg.textContent = `Falta o prontuário do Biomega de ${ptLabel(p)}: digite o número.`; $("#exPront").focus(); return false; }
+  const novo = exFilaPoe(pid, pront);
+  $("#exBusca").value = ""; $("#exPront").value = ""; msg.textContent = novo ? "" : "Esse prontuário já está na lista.";
+  exFilaRender(); return true;
+}
+$("#exBusca").addEventListener("input", () => { const p = store.patients[exBuscaPid()]; if (p) $("#exPront").value = p.data.bio_pront || ""; });
+$("#exAdd").addEventListener("click", exFilaAdd);
+$("#exPront").addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); exFilaAdd(); } });
+$("#exP1").addEventListener("click", e => {
+  const d = e.target.closest("[data-exfila-del]"); if (d){ exFila.splice(Number(d.dataset.exfilaDel), 1); exFilaRender(); return; }
+  const m = e.target.closest("[data-exfila-mod]"); if (m){
+    const mod = m.dataset.exfilaMod, l = Object.entries(store.patients).filter(([, p]) => p.tpl === mod)
+      .sort((a, b) => String(a[1].data.leito || "~").localeCompare(String(b[1].data.leito || "~"), "pt-BR", { numeric: true }));
+    const sem = []; l.forEach(([id, p]) => { const pr = String(p.data.bio_pront || "").replace(/\D/g, ""); if (pr) exFilaPoe(id, pr); else sem.push(ptLabel(p)); });
+    exFilaRender();
+    $("#exMsg").textContent = !l.length ? `Nenhum paciente em ${TPL_LABEL[mod]}.` : sem.length ? "Sem prontuário do Biomega (adicione pelo nome e digite o número): " + sem.join("; ") + "." : "";
+    return;
+  }
+  if (e.target.closest("#exFilaLimpa")){ exFila = []; exFilaRender(); }
+});
+const exCredDaTela = () => bioCred() ? null : { usuario: $("#exUser").value.trim(), senha: $("#exPass").value, lembrar: $("#exRem").checked };
+async function exBuscarUm(x){
+  const msg = $("#exMsg"), go = $("#exGo"), p = store.patients[x.pid];
   const dias = Number($("#exDias").value) || 30, unidade = $("#exUnid").value;
   go.disabled = true;
   try {
     msg.textContent = "Entrando no portal e buscando pedidos…";
-    const cred = bioCred() ? null : { usuario: $("#exUser").value.trim(), senha: $("#exPass").value, lembrar: $("#exRem").checked };
-    exUlt = { ...(await bioCarregar(pront, dias, unidade, t => msg.textContent = t, cred)), pid, rotulo: p ? ptLabel(p) : "Prontuário " + pront };
+    exUlt = { ...(await bioCarregar(x.pront, dias, unidade, t => msg.textContent = t, exCredDaTela())), pid: x.pid, rotulo: p ? ptLabel(p) : "Prontuário " + x.pront };
     exFolhaCult = new Map();   // culturas escolhidas uma a uma valem só para a busca em que foram escolhidas
+    exBuscaModo = "um";
     msg.textContent = `${exUlt.pedidos} pedido(s) em ${dias} dias · ${exUlt.resultados.length} resultado(s).` + exDicaUnid(unidade, !exUlt.pedidos);
     exVerIdx = 0; renderEx(); exIr(2);
   } catch(err){ msg.textContent = bioErroBusca(err); }
@@ -7339,6 +7434,7 @@ function exIr(n){
   const tem = exItens().length > 0;
   if (n > 1 && !tem) n = 1;
   exStep = n;
+  $("#exSteps").hidden = !tem;   // na 1ª busca a tela é só o formulário (modelo do autor, 05/12/2026)
   [1, 2, 3, 4].forEach(i => { $("#exP" + i).hidden = i !== n; });
   document.querySelectorAll("#exSteps [data-exstep]").forEach(b => { const i = Number(b.dataset.exstep);
     b.disabled = i > 1 && !tem; b.classList.toggle("on", i === n); if (i === n) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); });
@@ -7473,70 +7569,45 @@ $("#exPrint").addEventListener("click", () => window.print());
 let exTodos = null;
 // busca sem unidade escolhida e sem nenhum pedido: o "Padrão do portal" pode não ser a unidade do hospital
 const exDicaUnid = (unidade, vazio) => !unidade && vazio && (bioUnids() || []).length ? " Nenhum pedido em \u201cPadrão do portal\u201d: escolha a unidade na lista (agora carregada) e busque de novo; ela fica lembrada." : "";
-const exModo = () => (document.querySelector('input[name="exModo"]:checked') || {}).value || "um";
-const exTodosPacs = mod => Object.entries(store.patients).filter(([, p]) => p.tpl === mod)
-  .sort((a, b) => String(a[1].data.leito || "~").localeCompare(String(b[1].data.leito || "~"), "pt-BR", { numeric: true }));
-const exTodosMarc = new Map();   // pid → marcado (lembrado enquanto a tela está aberta)
-function exTodosLista(){
-  const pts = exTodosPacs($("#exTMod").value), ul = $("#exTList");
-  ul.replaceChildren(...(!pts.length ? [el("li", { text: `Nenhum paciente em ${TPL_LABEL[$("#exTMod").value]}.` })] : pts.map(([id, p]) => {
-    const pront = p.data.bio_pront || "", marc = exTodosMarc.has(id) ? exTodosMarc.get(id) : !!pront;
-    const cb = el("input", { type: "checkbox", "data-pid": id }); cb.checked = marc;
-    cb.addEventListener("change", () => exTodosMarc.set(id, cb.checked));
-    const inp = el("input", { inputmode: "numeric", autocomplete: "off", value: pront, "aria-label": "Prontuário do Biomega – " + ptLabel(p), placeholder: "nº" });
-    inp.addEventListener("change", () => { const v = inp.value.replace(/\D/g, ""); inp.value = v; if (p.data.bio_pront !== v){ p.data.bio_pront = v; changed(id); } if (v && !cb.checked){ cb.checked = true; exTodosMarc.set(id, true); } });
-    return el("li", { "data-pid": id }, el("label", {}, cb, el("span", { text: ptLabel(p) })), el("span", { class: "pr" }, document.createTextNode("Prontuário"), inp), el("span", { class: "st", hidden: true }));
-  })));
-}
-function exModoMudou(){
-  const t = exModo() === "todos";
-  $("#exUmBox").hidden = t; $("#exTodosBox").hidden = !t;
-  $("#exGo").textContent = t ? "Buscar todos os leitos" : "Buscar exames";
-  if (t){ if (["cti", "enf"].includes(store.mode)) $("#exTMod").value = store.mode; $("#exDias").value = "7"; exTodosLista(); }
-  else $("#exDias").value = "30";
-  exVerIdx = 0; exIr(1);
-  $("#exMsg").textContent = "";
-}
-async function exBuscarTodos(){
-  const msg = $("#exMsg"), go = $("#exGo"), mod = $("#exTMod").value;
-  const alvo = [...$("#exTList").querySelectorAll('input[type=checkbox][data-pid]')].filter(c => c.checked).map(c => c.dataset.pid).filter(id => store.patients[id]);
-  const sem = alvo.filter(id => !String(store.patients[id].data.bio_pront || "").replace(/\D/g, ""));
-  if (!alvo.length){ msg.textContent = "Marque ao menos um paciente."; return; }
-  if (sem.length){ msg.textContent = "Falta o prontuário do Biomega de: " + sem.map(id => ptLabel(store.patients[id])).join("; ") + "."; return; }
-  const dias = Number($("#exDias").value) || 7, unidade = $("#exUnid").value;
-  let cred = bioCred() ? null : { usuario: $("#exUser").value.trim(), senha: $("#exPass").value, lembrar: $("#exRem").checked };
+async function exBuscarTodos(alvo){
+  const msg = $("#exMsg"), go = $("#exGo"), tpls = [...new Set(alvo.map(x => x.pid && store.patients[x.pid] ? store.patients[x.pid].tpl : ""))];
+  const mod = tpls.length === 1 && tpls[0] ? tpls[0] : null;
+  const dias = Number($("#exDias").value) || 30, unidade = $("#exUnid").value;
+  let cred = exCredDaTela();
   if (cred && (!cred.usuario || !cred.senha)){ msg.textContent = "Informe o usuário e a senha do portal."; return; }
   go.disabled = true;
-  const itens = [], st = id => $(`#exTList li[data-pid="${id}"] .st`);
-  alvo.forEach(id => { const e = st(id); if (e){ e.hidden = false; e.className = "st"; e.textContent = "Na fila"; } });
+  const itens = [], st = n => $(`#exFila li[data-i="${n}"] .st`);
+  alvo.forEach((x, n) => { const e = st(n); if (e){ e.hidden = false; e.className = "st"; e.textContent = "Na fila"; } });
   try {
     for (let n = 0; n < alvo.length; n++){
-      const id = alvo[n], p = store.patients[id], pront = String(p.data.bio_pront).replace(/\D/g, ""), e = st(id);
+      const x = alvo[n], id = x.pid, pront = x.pront, rot = x.rotulo, e = st(n);
       if (e) e.textContent = "Buscando…";
-      msg.textContent = `Paciente ${n + 1} de ${alvo.length}: ${ptLabel(p)}…`;
+      msg.textContent = `Paciente ${n + 1} de ${alvo.length}: ${rot}…`;
       try {
-        const u = await bioCarregar(pront, dias, unidade, t => { msg.textContent = `Paciente ${n + 1} de ${alvo.length} (${ptLabel(p)}): ${t}`; }, cred);
+        const u = await bioCarregar(pront, dias, unidade, t => { msg.textContent = `Paciente ${n + 1} de ${alvo.length} (${rot}): ${t}`; }, cred);
         if (cred && bioCred()) cred = null;   // senha aceita e lembrada: as próximas usam a lembrada
-        itens.push({ pid: id, rotulo: ptLabel(p), pront, u: { ...u, pid: id, rotulo: ptLabel(p) } });
+        itens.push({ pid: id, rotulo: rot, pront, u: { ...u, pid: id, rotulo: rot } });
         if (e){ e.className = "st ok"; e.textContent = `${u.pedidos} pedido(s) · ${u.resultados.length} resultado(s)`; }
       } catch(err){
         const m = bioErroBusca(err);
-        itens.push({ pid: id, rotulo: ptLabel(p), pront, erro: m });
+        itens.push({ pid: id, rotulo: rot, pront, erro: m });
         if (e){ e.className = "st erro"; e.textContent = m; }
         if (/usu[aá]rio|senha|login/i.test(m) && n === 0) break;   // login recusado: não insiste nos demais
       }
     }
-    exTodos = { mod, dias, em: new Date(), itens };
+    exTodos = { mod, dias, em: new Date(), itens }; exBuscaModo = "todos";
     const ok = itens.filter(x => x.u).length;
     msg.textContent = `${ok} de ${alvo.length} paciente(s) com exames carregados.` + exDicaUnid(unidade, itens.filter(x => x.u).every(x => !x.u.pedidos));
     bioUnidSelect($("#exUnid"));
     exVerIdx = 0; exIr(ok ? 2 : 1);
   } finally { go.disabled = !session; }
 }
-$("#exGo").addEventListener("click", () => exModo() === "todos" ? exBuscarTodos() : exBuscar());
-document.querySelectorAll('input[name="exModo"]').forEach(r => r.addEventListener("change", exModoMudou));
-$("#exTMod").addEventListener("change", exTodosLista);
-$("#exPac").addEventListener("change", exPacMudou);
+$("#exGo").addEventListener("click", () => {
+  if ($("#exBusca").value.trim() || $("#exPront").value.trim()){ if (!exFilaAdd()) return; }   // o que está digitado entra na lista
+  if (!exFila.length){ $("#exMsg").textContent = "Adicione ao menos um paciente (pelo nome ou pelo prontuário)."; return; }
+  const cred = exCredDaTela(); if (cred && (!cred.usuario || !cred.senha)){ $("#exMsg").textContent = "Informe o usuário e a senha do portal."; return; }
+  if (exFila.length === 1) exBuscarUm(exFila[0]); else exBuscarTodos(exFila.slice());
+});
 
 /* =====================================================================
    PASSÔMETRO DO CTI (pedido do autor, 15/11/2026)
@@ -8247,6 +8318,7 @@ $("#homeMenuStep").addEventListener("click", e => {
   hideHome(); setView("list");
 });
 $("#homeBtn").addEventListener("click", showMenu);
+$("#hdrVolta").addEventListener("click", showMenu);
 document.addEventListener("keydown", e => {
   if (home.classList.contains("hide")) return;
   if (home.dataset.step === "welcome" && e.key === "Enter"){ e.preventDefault(); homeNext(); }
