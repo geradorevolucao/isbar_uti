@@ -248,9 +248,9 @@ body[data-view="list"] header.top,body[data-view="rx"] header.top{padding-bottom
 .hdr-volta{width:40px;height:40px;border:0;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer;border-radius:50%;margin-left:-8px}
 .hdr-volta svg{width:26px;height:26px}
 .hdr-volta[hidden]{display:none}
-body:is([data-view="ex"],[data-view="sc"]) #status{display:none}
-body:is([data-view="ex"],[data-view="sc"]) .pt-row{display:none}   /* o menu ⋯ não tem opção na extração nem nos escores */
-body:is([data-view="ex"],[data-view="sc"]) #vtitle{font-weight:600;color:var(--ink)}
+body:is([data-view="ex"],[data-view="sc"],[data-view="list"]) #status{display:none}
+body:is([data-view="ex"],[data-view="sc"],[data-view="list"]) .pt-row{display:none}   /* extração e escores: o ⋯ não tem opção; pacientes: as opções ficam nos links da página */
+body:is([data-view="ex"],[data-view="sc"],[data-view="list"]) #vtitle{font-weight:600;color:var(--ink)}
 .ex-steps[hidden]{display:none}
 #exP1{max-width:620px;margin:0 auto}
 .ex-h1{font-size:clamp(1.9rem,7.6vw,2.5rem);font-weight:800;color:var(--ink);margin:12px 0 14px;letter-spacing:-.01em}
@@ -1303,6 +1303,26 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   body[data-view="ex"] #ex.ori-p .ex-atbl{columns:2}
   body[data-view="ex"] #ex.ori-p .ex-abgs.n2 .ex-atbl{columns:1}
 }
+/* ---------- Meus pacientes no modelo do autor (05/12/2026) ---------- */
+#list{max-width:960px;margin:0 auto}
+.ls-h1{margin:8px 0 14px}
+.ls-q{margin:0 0 16px}
+.ls-q input{height:auto;border:0;padding:0;background:transparent}
+.ls-mods{display:grid;gap:16px}
+@media (min-width:760px){.ls-mods{grid-template-columns:1fr 1fr}}
+.ls-mod{display:flex;align-items:stretch;gap:12px;width:100%;padding:14px;border:0;border-radius:18px;background:var(--card);color:var(--ink);text-align:left;font:inherit;cursor:pointer;box-shadow:0 2px 10px rgba(27,42,65,.08),0 1px 2px rgba(27,42,65,.06);transition:transform .15s,box-shadow .15s}
+.ls-mod:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(27,42,65,.14)}
+.ls-mod svg{flex:0 0 46%;max-width:200px;width:46%;height:auto;align-self:center}
+.ls-mod .tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.ls-mod .t{font-size:1.25rem;font-weight:700;line-height:1.2}
+.ls-mod .d{font-size:.88rem;line-height:1.35;color:var(--ink);opacity:.85}
+.ls-mod .pe{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ls-mod .ar{font-size:1.4rem;line-height:1;color:var(--ink)}
+.ls-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;margin:22px 0 8px;font-size:.85rem}
+.ls-links[hidden],.ls-mods[hidden],#cards[hidden]{display:none}
+body[data-view="list"] #btnAdd{border-radius:999px;height:50px;font-size:1.05rem}
+body[data-view="list"] .bottom .in{max-width:960px}
+@media (max-width:380px){.ls-mod .t{font-size:1.05rem}.ls-mod .d{font-size:.8rem}}
 </style>
 </head>
 <body>
@@ -1358,7 +1378,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 
 <header class="top">
   <div class="top-row">
-    <button type="button" class="hdr-volta" id="hdrVolta" data-views="ex sc" title="Voltar ao menu" aria-label="Voltar ao menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" class="hdr-volta" id="hdrVolta" data-views="ex sc list" title="Voltar ao menu" aria-label="Voltar ao menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button type="button" class="homebtn" id="homeBtn" title="Início" aria-label="Voltar à tela inicial">
       <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 55C14.5 43.5 5 34 5 22.5 5 13.6 11.8 7 20 7c5.2 0 9.5 2.7 12 6.8C34.5 9.7 38.8 7 44 7c8.2 0 15 6.6 15 15.5C59 34 49.5 43.5 32 55z" fill="var(--steel)"/><path d="M3 31h15l4-8 6 15 5-12 3 5h25" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
@@ -1369,7 +1389,6 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   </div>
   <div class="pt-row">
     <button class="btn back" id="btnBack" type="button" data-views="chart rx ps alta interc ck">← Pacientes</button>
-    <div class="search" data-views="list"><input id="search" type="search" placeholder="Buscar por nome ou leito" aria-label="Buscar paciente" autocomplete="off"></div>
     <div class="ptname" id="ptName" data-views="chart rx ps alta interc"></div>
     <select id="ptSelect" hidden aria-hidden="true" tabindex="-1"></select>
     <button id="btnNew" type="button" hidden tabindex="-1"></button>
@@ -1413,8 +1432,20 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   <p class="notice" id="privacy" data-views="list">Os dados ficam salvos apenas neste navegador, neste aparelho. Nada é enviado para a internet. Limpar os dados do navegador apaga os pacientes; use “Exportar backup” se precisar guardá-los.</p>
   <div id="lock"></div>
   <section id="list" data-views="list" aria-label="Pacientes">
-    <div class="filters" id="filters" role="group" aria-label="Filtrar por módulo"></div>
+    <!-- modelo do autor (05/12/2026): título, busca e os módulos UTI e enfermaria em cartões; tocar abre a lista do módulo -->
+    <button class="sc-trilha" type="button" id="lsTrilha" hidden>‹ Meus pacientes</button>
+    <h1 class="ex-h1 ls-h1" id="lsTit">Meus pacientes</h1>
+    <div class="ex-inp ls-q"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input id="search" type="search" placeholder="Buscar por nome ou leito" aria-label="Buscar paciente" autocomplete="off" enterkeyhint="search"></div>
+    <div class="ls-mods" id="lsMods"></div>
+    <div class="filters" id="filters" hidden></div>
     <div class="cards" id="cards"></div>
+    <div class="ls-links" id="lsLinks">
+      <button class="linkbtn" type="button" data-abre-fd="1">Folha diária (imprimir)</button>
+      <button class="linkbtn" type="button" data-ls-act="account">Conta e sincronização</button>
+      <button class="linkbtn" type="button" data-ls-act="opencode">Abrir texto por código</button>
+      <button class="linkbtn" type="button" data-ls-act="export">Exportar backup (.json)</button>
+      <button class="linkbtn" type="button" data-ls-act="import">Importar backup (.json)</button>
+    </div>
   </section>
   <div id="form" data-views="chart"></div>
   <div id="rx" data-views="rx"></div>
@@ -1779,7 +1810,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-05i";
+const APP_VERSAO = "2026-12-05j";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -4034,7 +4065,7 @@ function setView(v){
   $("#btnBack").textContent = backTo === "ck" ? "← Checklist" : "← Pacientes";
   $("#btnBack").hidden = v === "ck" || v === "sc" || v === "ex" || v === "fd" || !$("#btnBack").dataset.views.split(" ").includes(v);
   if (v === "list"){
-    $("#vtitle").textContent = "Meus pacientes";
+    $("#vtitle").textContent = "Anamnesia";   // modelo do autor (05/12/2026): o título fica na página
     document.title = "Anamnesia · Pacientes";
     renderList();
   } else if (v === "ex"){
@@ -4085,14 +4116,25 @@ function rxSuggestions(p){
   const it = p.presc && Array.isArray(p.presc.items) ? p.presc.items : [];
   return it.filter(x => x.st && x.st !== "manter" && (x.desc || "").trim()).length;
 }
+// módulos da tela "Meus pacientes" (modelo do autor, 05/12/2026)
+const LS_MODS = [["cti", "Pacientes de UTI", "Acesso aos prontuários do CTI / Terapia Intensiva", `<rect x="46" y="8" width="64" height="44" rx="5" fill="#C9D3DF"/><rect x="52" y="13" width="44" height="32" rx="3" fill="#1F3A5F"/><path d="M54 31h8l3-5 4 9 3-6 2 2h20" fill="none" stroke="#9DB2CB" stroke-width="1.5"/><path d="M74 36c-8-5-12-9-12-13a5 5 0 0 1 12-2 5 5 0 0 1 12 2c0 4-4 8-12 13z" fill="#E4705C"/><rect x="99" y="16" width="7" height="4" rx="1" fill="#8C9BB0"/><rect x="99" y="24" width="7" height="4" rx="1" fill="#8C9BB0"/><rect x="99" y="32" width="7" height="4" rx="1" fill="#E4705C"/><path d="M78 52v20" stroke="#8C9BB0" stroke-width="4"/><rect x="18" y="66" width="7" height="52" rx="3" fill="#8C9BB0"/><rect x="28" y="72" width="28" height="11" rx="5" fill="#E3ECF5"/><rect x="26" y="80" width="124" height="13" rx="5" fill="#1F3A5F"/><path d="M62 80h88v13H62z" fill="#2F6E73"/><rect x="72" y="70" width="52" height="5" rx="2" fill="#B9C4D1"/><rect x="20" y="93" width="134" height="8" rx="3" fill="#8C9BB0"/><path d="M32 101v14M142 101v14" stroke="#8C9BB0" stroke-width="4"/><circle cx="32" cy="120" r="5" fill="#1F3A5F"/><circle cx="142" cy="120" r="5" fill="#1F3A5F"/><path d="M172 18v104M162 18h20M163 128h18" stroke="#8C9BB0" stroke-width="3" stroke-linecap="round"/><rect x="174" y="24" width="14" height="22" rx="4" fill="#E4705C"/><path d="M181 46v28c0 8-10 10-30 10" fill="none" stroke="#E4705C" stroke-width="1.5"/>`],
+  ["enf", "Pacientes de enfermaria", "Acesso aos prontuários da enfermaria e clínica médica", `<path d="M10 9h76" stroke="#8C9BB0" stroke-width="3" stroke-linecap="round"/><path d="M16 9v4M28 9v4M40 9v4M52 9v4M64 9v4M76 9v4" stroke="#8C9BB0" stroke-width="2"/><path d="M14 13h66v104c-6 4-11-3-16 0s-11-3-16 0-11-3-16 0-11-3-18 0z" fill="#2F6E73"/><path d="M26 15v100M38 15v102M50 15v100M62 15v102" stroke="#245A5E" stroke-width="2"/><rect x="104" y="20" width="28" height="36" rx="3" fill="#1F3A5F"/><rect x="108" y="26" width="20" height="27" fill="#fff"/><rect x="113" y="17" width="10" height="6" rx="2" fill="#8C9BB0"/><path d="M111 32h14M111 37h14M111 42h10M111 47h12" stroke="#9DB2CB" stroke-width="1.6"/><path d="M160 14v104M151 14h18M152 124h17" stroke="#8C9BB0" stroke-width="3" stroke-linecap="round"/><rect x="162" y="20" width="12" height="20" rx="4" fill="#E4705C"/><path d="M168 40v30c0 6-8 8-24 9" fill="none" stroke="#E4705C" stroke-width="1.5"/><rect x="86" y="74" width="7" height="44" rx="3" fill="#8C9BB0"/><rect x="95" y="80" width="26" height="10" rx="5" fill="#E3ECF5"/><rect x="93" y="86" width="96" height="11" rx="5" fill="#1F3A5F"/><path d="M122 86h67v11h-67z" fill="#fff" opacity=".9"/><rect x="88" y="97" width="104" height="7" rx="3" fill="#8C9BB0"/><path d="M98 104v12M182 104v12" stroke="#8C9BB0" stroke-width="4"/><circle cx="98" cy="121" r="4.5" fill="#1F3A5F"/><circle cx="182" cy="121" r="4.5" fill="#1F3A5F"/>`]];
+const LS_TIT = { cti: "Pacientes de UTI", enf: "Pacientes de enfermaria", nota: "Notas", all: "Todos os pacientes" };
 function renderList(){
   const all = Object.entries(store.patients);
   const counts = { all: all.length, cti: 0, enf: 0, nota: 0 };
   all.forEach(([, p]) => counts[p.tpl]++);
-  $("#filters").replaceChildren(...[["all","Todos"],["cti","CTI"],["enf","Enfermaria"],["nota","Notas"]].map(([k, l]) =>
-    el("button", { type: "button", "data-filter": k, "aria-pressed": String(listFilter === k), text: `${l} (${counts[k]})` })),
-    el("button", { type: "button", class: "fd-abre", "data-abre-fd": "1", text: "Folha diária (imprimir)" }));   // a folha diária saiu do menu inicial (modelo do autor, 05/12/2026)
-  const q = listQuery.trim().toLowerCase();
+  const q = listQuery.trim().toLowerCase(), grade = listFilter === "all" && !q;
+  // grade: os módulos UTI e enfermaria; módulo ou busca: a lista de pacientes
+  $("#lsTit").textContent = grade || (listFilter === "all" && q) ? "Meus pacientes" : LS_TIT[listFilter] || "Meus pacientes";
+  $("#lsTrilha").hidden = listFilter === "all";
+  $("#lsMods").hidden = !grade; $("#cards").hidden = grade;
+  const nPac = n => n + (n === 1 ? " paciente" : " pacientes");
+  if (grade){ $("#lsMods").replaceChildren(...LS_MODS.map(([k, t, d, svg]) => { const tp = document.createElement("template"); tp.innerHTML = `<svg viewBox="0 0 200 140" aria-hidden="true">${svg}</svg>`;
+    return el("button", { class: "ls-mod", type: "button", "data-filter": k }, tp.content.firstChild,
+      el("span", { class: "tx" }, el("span", { class: "t", text: t }), el("span", { class: "d", text: d }),
+        el("span", { class: "pe" }, el("span", { class: "sc-n", text: nPac(counts[k]) }), el("span", { class: "ar", "aria-hidden": "true", text: "→" })))); }));
+    return; }
   const rows = all
     .filter(([, p]) => listFilter === "all" || p.tpl === listFilter)
     .filter(([, p]) => !q || `${p.data.nome || ""} ${p.data.leito || ""}`.toLowerCase().includes(q))
@@ -4290,6 +4332,7 @@ window.anamnesiaBack = () => {
   if (view === "chart" || view === "rx" || view === "ps" || view === "alta" || view === "interc"){ saveNow(); setView(backTo); return true; }
   if (view === "ex" && exStep > 1){ exIr(exStep - 1); return true; }
   if (view === "sc" && scVolta()) return true;
+  if (view === "list" && lsVolta()) return true;
   showMenu(); return true;
 };
 if (APP){
@@ -8758,7 +8801,17 @@ $("#ck").addEventListener("click", e => {
   const o = e.target.closest("[data-ck-open]");
   if (o){ backTo = "ck"; openPatient(o.dataset.ckOpen); }
 });
-$("#filters").addEventListener("click", e => { if (e.target.closest("[data-abre-fd]")) return setView("fd"); const b = e.target.closest("[data-filter]"); if (b){ listFilter = b.dataset.filter; renderList(); } });
+$("#list").addEventListener("click", e => {
+  if (e.target.closest("[data-abre-fd]")) return setView("fd");
+  const a = e.target.closest("[data-ls-act]"); if (a) return onMenu(a.dataset.lsAct);
+  if (e.target.closest("#lsTrilha")){ lsVolta(); return; }
+  const b = e.target.closest("[data-filter]"); if (b){ listFilter = b.dataset.filter; renderList(); window.scrollTo(0, 0); } });
+// volta um nível em "Meus pacientes": busca → módulo → grade dos módulos → menu
+function lsVolta(){
+  if (listQuery){ listQuery = ""; $("#search").value = ""; renderList(); return true; }
+  if (listFilter !== "all"){ listFilter = "all"; renderList(); window.scrollTo(0, 0); return true; }
+  return false;
+}
 $("#search").addEventListener("input", e => { listQuery = e.target.value; renderList(); });
 $("#cards").addEventListener("click", e => {
   const b = e.target.closest("[data-open]"); if (!b) return;
@@ -8841,7 +8894,7 @@ $("#homeMenuStep").addEventListener("click", e => {
   hideHome(); setView("list");
 });
 $("#homeBtn").addEventListener("click", showMenu);
-$("#hdrVolta").addEventListener("click", () => { if (view === "sc" && scVolta()) return; showMenu(); });
+$("#hdrVolta").addEventListener("click", () => { if (view === "sc" && scVolta()) return; if (view === "list" && lsVolta()) return; showMenu(); });
 document.addEventListener("keydown", e => {
   if (home.classList.contains("hide")) return;
   if (home.dataset.step === "welcome" && e.key === "Enter"){ e.preventDefault(); homeNext(); }
