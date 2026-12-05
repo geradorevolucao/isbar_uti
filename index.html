@@ -6371,6 +6371,12 @@ const BIO = (() => {
   const PESO_PADRAO = 999;
   const RUIDO = /^(linha\d+|assinatura automatica|flag ok|calculo do hemograma|metodo|material|observac|obs\b|responsavel tecnico|liberado por)/;
   const CABECALHO = /^[A-Z0-9ÇÁÉÍÓÚÀÂÊÔÃÕ]{2,6}\s*-\s*(.+)$/;
+  // código de laudo mais longo ("HMC02BH - HEMOCULTURA 2", resposta real de 05/12/2026): só vale como título quando a linha traz
+  // a coluna de situação do laudo ("PA2", "NPC", "ABH"), como todos os títulos do portal; antes a hemocultura não abria laudo e o
+  // microrganismo dela ia para a cultura anterior (ex.: secreção pulmonar)
+  const CABECALHO_LONGO = /^[A-Z0-9ÇÁÉÍÓÚÀÂÊÔÃÕ]{2,10}\s*-\s*(.+)$/, SITUACAO_LAUDO = /^[A-Z0-9]{2,5}$/;
+  // observações das culturas e dos antibiogramas ficam ("POSSÍVEL CONTAMINANTE…"); nos outros exames continuam fora (RUIDO)
+  const LAUDO_MICRO = /cultur|antibiogram|\btsa\b|sensibilidade|bacterioscop/;
   const VALOR_NUMERICO = /^[<>=~]?\s*-?\d/;
   const STATUS_LAUDO = /\s*(\((assinado|impresso|em andamento|parcial)[^)]*\)|\bPA\d+\b)\s*/gi;
   const normalizar = t => asciiLower(t).replace(/\s+/g, " ").trim();
@@ -6416,9 +6422,11 @@ const BIO = (() => {
             alterado: false, flag: "", pendente: true, peso: PESO_PADRAO, seq: ordemPedido * 1e4 + ordemLinha, _ord: [-data.ord, PESO_PADRAO, ordemPedido, ordemLinha] });
           return;
         }
-        if (!parametro || RUIDO.test(normalizar(parametro))) return;
-        const titulo = CABECALHO.exec(parametro);
-        if (titulo && !VALOR_NUMERICO.test(valor)){
+        const obsMicro = /^observac/.test(normalizar(parametro)) && LAUDO_MICRO.test(normalizar(laudo || grupo));
+        if (!parametro || (RUIDO.test(normalizar(parametro)) && !obsMicro)) return;
+        const titulo = (!VALOR_NUMERICO.test(valor) && CABECALHO.exec(parametro))
+          || (SITUACAO_LAUDO.test(valor) && !VALOR_NUMERICO.test(valor) && !VALOR_NUMERICO.test(calculado) && CABECALHO_LONGO.exec(parametro));
+        if (titulo){
           grupo = laudo = stripChars(titulo[1].replace(STATUS_LAUDO, "").trim(), " -");
           // a situação do laudo vem numa coluna à parte ("UROBH - UROCULTURA | PAD | EM ANDAMENTO")
           if (/em andamento/i.test(`${titulo[1]} ${valor} ${calculado}`)) resultados.push({ data: data.br, solicitacao, grupo, laudo, exame: grupo, resultado: "pendente", calculado: "", unidade: "",
@@ -6627,6 +6635,28 @@ const BIO = (() => {
     return ns.some(n => n < LEUCOPENIA || n > LEUCOCITOSE);
   }
   const dataOrd = br => { const [d, m, a] = br.split("/").map(Number); return Date.UTC(a, m - 1, d); };
+  // antibiograma do Biomega num resultado só, separado por vírgulas ("MATERIAL,MICRORGANISMO,PAINEL BRCAST,ANTIMICROBIANO,
+  // INTERPRETAÇÃO,…", resposta real de 05/12/2026) → "Urina – Escherichia coli (painel) – sensível com dose padrão: amicacina,
+  // meropenem; resistente: ceftriaxona". Agrupa pelo texto do próprio laboratório, sem reinterpretar; antes saía a lista crua.
+  const INTERP = /^(sensivel|resistente|intermediari[oa]|ver nota|sdd|[sir])\b/;
+  function abgFmt(txt){
+    const tk = String(txt || "").split(",").map(t => t.trim()).filter(Boolean);
+    const ehI = t => INTERP.test(norm(t));
+    const k0 = tk.findIndex((t, k) => k + 1 < tk.length && !ehI(t) && ehI(tk[k + 1]));
+    if (k0 < 0) return null;
+    const pre = tk.slice(0, k0), grupos = new Map(); let n = 0;
+    for (let k = k0; k + 1 < tk.length; k += 2){
+      if (!ehI(tk[k + 1])) return null;
+      const i = tk[k + 1].toLowerCase(); if (!grupos.has(i)) grupos.set(i, []);
+      grupos.get(i).push(tk[k].toLowerCase().replace(/\s*\/\s*/g, "/")); n++;
+    }
+    if (n < 2) return null;
+    const org = pre[1] ? pre[1].charAt(0) + pre[1].slice(1).toLowerCase() : "", mat = pre[0] ? capitalize(pre[0]) : "";
+    const painel = pre[2] ? pre[2].replace(/(^|\s)(\S)(\S*)/g, (x, e, a, b) => e + a + b.toLowerCase())
+      .replace(/\bbrcast\b/i, "BrCAST").replace(/\beucast\b/i, "EUCAST").replace(/\bclsi\b/i, "CLSI").replace(/\bspp\b/i, "spp") : "";
+    const cab = [mat, org].filter(Boolean).join(" – ") + (painel ? ` (${painel})` : "");
+    return (cab ? cab + " – " : "") + [...grupos].map(([i, atbs]) => `${i}: ${atbs.join(", ")}`).join("; ");
+  }
   function formatar(resultados, marcar = false, sexo = ""){
     const porData = new Map();
     resultados.forEach(r => { if (!porData.has(r.data)) porData.set(r.data, []); porData.get(r.data).push(r); });
@@ -6642,19 +6672,20 @@ const BIO = (() => {
           // "Microscopia", diagnóstico/conclusão primeiro, depois "Resultado", os demais na ordem do laudo; "#" vira "; "
           const ex = norm(r.exame).replace(/\s*:\s*$/, "");
           if (/^imagem/.test(ex) || LAUDO_INTERNO.test(ex)) continue;
-          const proprio = ex === norm(nomeLaudo), rot = proprio ? "" : capitalize(rstripChars(String(r.exame).trim(), ":").trim());
-          const txt = (proprio ? bruto : frases(encurtarTexto(bruto))).replace(/\s*#\s*/g, "; ").replace(/^;\s*/, "");
+          const abg = abgFmt(bruto);
+          const proprio = ex === norm(nomeLaudo) || !!abg, rot = proprio ? "" : capitalize(rstripChars(String(r.exame).trim(), ":").trim());
+          const txt = abg || (proprio ? bruto : frases(encurtarTexto(bruto))).replace(/\s*#\s*/g, "; ").replace(/^;\s*/, "");
           if (!laudos.has(chave)) laudos.set(chave, { data, nome, itens: [] });
           const L = laudos.get(chave).itens, base = ex.replace(/\s*\d+$/, ""), ant = L[L.length - 1];
           if (!txt || L.some(x => x.rot === rot && x.txt === txt)) continue;
           if (ant && rot && ant.base === base) ant.txt += " " + txt;
-          else L.push({ rot: rot.replace(/\s*\d+$/, ""), base, txt, pri: /diagnost|conclus/.test(base) ? 2 : base === "resultado" || proprio ? 1 : 0 });
+          else L.push({ rot: rot.replace(/\s*\d+$/, ""), base, txt, abg: !!abg, pri: /diagnost|conclus/.test(base) ? 2 : base === "resultado" || proprio ? 1 : 0 });
           continue;
         }
         const sigla = siglaDe(r);
         if (sigla === IGNORAR) continue;
         let texto = formatarValor(valorDoResultado(r, sigla), sigla, r.unidade);
-        if (!VALOR_NUMERICO.test(texto)) texto = encurtarTexto(texto);
+        if (!VALOR_NUMERICO.test(texto)) texto = frases(encurtarTexto(texto));
         const unidade = (r.unidade || "").trim();
         if (UNIDADE_MANTIDA.has(sigla) && unidade && !texto.includes(unidade)) texto += unidade === "%" ? unidade : ` ${unidade}`;
         if (marcar && r.alterado) texto += "*";
@@ -6686,7 +6717,8 @@ const BIO = (() => {
       for (const [g, s, t, st] of outros){
         if (g && contagem.get(g) > 1){
           if (agrupados.has(g)) continue; agrupados.add(g);
-          itens.push(`${isUpper(g) ? pyTitle(g) : g}: ` + outros.filter(o => o[0] === g).map(o => `${o[1]} ${o[2]}`).join("; "));
+          // "Urocultura: Escherichia coli" (antes "Urocultura: Urocultura Escherichia coli", com o "RESULTADO" trocado pelo nome)
+          itens.push(`${isUpper(g) ? pyTitle(g) : g}: ` + outros.filter(o => o[0] === g).map(o => (norm(g) + " ").startsWith(norm(o[1]) + " ") ? o[2] : /^observac/.test(norm(o[1])) ? `${o[1]}: ${o[2]}` : `${o[1]} ${o[2]}`).join("; "));
         } else itens.push(`${st || s}: ${t}`);
       }
       if (itens.length) linhas.push(`(${data.slice(0, 5)}) - ` + itens.join(" | "));
@@ -6695,7 +6727,7 @@ const BIO = (() => {
       linhas.push("");
       [...laudos.values()].sort((a, b) => dataOrd(a.data) - dataOrd(b.data)).forEach(l => {
         const its = l.itens.slice().sort((a, b) => b.pri - a.pri), varios = its.length > 1;
-        linhas.push(`(${l.data.slice(0, 5)}) - ${l.nome}: ` + its.map(x => x.rot ? `${x.rot}: ${x.txt}` : varios ? `Resultado: ${x.txt}` : x.txt).join("; "));
+        linhas.push(`(${l.data.slice(0, 5)}) - ${l.nome}: ` + its.map(x => x.rot ? `${x.rot}: ${x.txt}` : varios && !x.abg ? `Resultado: ${x.txt}` : x.txt).join("; "));
       });
     }
     let texto = linhas.join("\n");
@@ -7452,10 +7484,12 @@ function exCultCards(linhas){
   // 1ª passada: separa microrganismos, textos e antibiogramas de cada cartão
   const soltos = [];
   cards.forEach(c => {
-    c.textos = []; c.tabelas = []; c.micros = [];
+    c.textos = []; c.tabelas = []; c.micros = []; c.obsAbg = new Map();
     c.rs.forEach(r => {
       const g = r.grupo || r.exame, ng = normTxt(g), v = exTxt(String(r.resultado)), sir = exSir(v), at = exAbgTexto(v);
-      if (at){ soltos.push({ c, at }); return; }
+      if (at){ soltos.push({ c, at, g }); return; }
+      // observação de um antibiograma (05/12/2026): vai junto com ele para a cultura em que ele cair na 2ª passada
+      if (EX_ABG_GRUPO.test(ng) && /^observac/.test(normTxt(r.exame))){ if (!c.obsAbg.has(g)) c.obsAbg.set(g, []); c.obsAbg.get(g).push({ r, v, rot: exNomeGrupo(r.exame) }); return; }
       if (sir || (EX_ABG_GRUPO.test(ng) && /^[<>=≤≥]*\s*\d+([.,]\d+)?\s*$/.test(v) && normTxt(r.exame) !== ng)){
         let t = c.tabelas[c.tabelas.length - 1]; if (!t || t.g !== g) c.tabelas.push(t = { g, titulo: exNomeGrupo(g), linhas: [] });
         t.linhas.push({ atb: exNomeGrupo(r.exame), v, sir, cim: r.calculado ? exTxt(String(r.calculado)) : "" });
@@ -7470,7 +7504,7 @@ function exCultCards(linhas){
   const genero = t => normTxt(t).replace(/[^a-z ]/g, " ").trim().split(/\s+/)[0] || "";
   const RESP = /aspirad|lavado|traque|pulmon|escarro|bronq|respirat/;
   const MAT = [[/urina/, /urocult|urina/], [/sangue|hemo/, /hemocult|sangue/], [RESP, RESP], [/cateter/, /cateter/], [/liquor|lcr/, /liquor|lcr/], [/ferida|abscess|tecido|swab/, /ferida|abscess|tecido|swab/]];
-  soltos.forEach(({ c, at }) => {
+  soltos.forEach(({ c, at, g }) => {
     const gen = genero(at.org), mat = normTxt(at.material), mesmoDia = cards.filter(x => x.data === c.data);
     // pelo gênero só numa cultura de material compatível (03/12/2026: um antibiograma de urina ia para a secreção pulmonar)
     const matOk = x => !mat || !MAT.some(([a]) => a.test(mat)) || MAT.some(([a, b]) => a.test(mat) && b.test(normTxt(x.nome)));
@@ -7480,7 +7514,9 @@ function exCultCards(linhas){
     const alvo = doMesmo || peloMat || c;
     if (at.org && !alvo.micros.some(mm => genero(mm.txt) === gen)){ const m = exMicro(at.org); if (m) alvo.micros.push({ m, txt: at.org }); }
     alvo.tabelas.push({ titulo: "Antibiograma", material: at.material, org: at.org, painel: at.painel, linhas: at.linhas.map(l => ({ ...l, cim: "" })) });
+    if (c.obsAbg.has(g)){ alvo.textos.push(...c.obsAbg.get(g)); c.obsAbg.delete(g); }
   });
+  cards.forEach(c => c.obsAbg.forEach(obs => c.textos.push(...obs)));   // antibiograma em tabela: a observação fica no cartão dele
   const occ = new Map();   // chave do cartão (pedido + nome + ordem), usada para escolher a cultura na folha
   return cards.map(c => {
     const { rs, pend, textos, tabelas, micros } = c;
