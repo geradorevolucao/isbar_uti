@@ -1810,7 +1810,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-05j";
+const APP_VERSAO = "2026-12-05k";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -6381,13 +6381,27 @@ const BIO = (() => {
     const t = new Date(Date.UTC(a, mo - 1, d));
     return t.getUTCDate() === d && t.getUTCMonth() === mo - 1 ? { ord: t.getTime() / 864e5, br: `${m[1]}/${m[2]}/${a}` } : null;
   }
+  // revisão de 04/12/2026 (diferenças intencionais em relação aos .py):
+  //  - pedidos do mesmo dia em ordem cronológica (hora da entrada, se vier; senão o nº da solicitação): antes ficavam na ordem
+  //    em que o portal listou, então "a/b" no texto e o valor do dia na tabela/gráfico/escores podiam ser o mais antigo;
+  //  - o mesmo valor em dois pedidos do mesmo dia não é mais descartado (só repetições dentro do mesmo pedido): antes, numa 2ª
+  //    gasometria com o mesmo pH, o pH sumia e "pH: a | pCO2: a/b" desalinhava;
+  //  - "&LT 1,20" (entidade sem ";", como chega às vezes) vira "<1,20" já na leitura.
+  const horaDe = t => { const m = /\d{2}\/\d{2}\/\d{2,4}\D+(\d{1,2}):(\d{2})/.exec(t || ""); return m ? Number(m[1]) * 60 + Number(m[2]) : -1; };
+  const numSol = s => { const d = String(s || "").replace(/\D/g, ""); return d ? Number(d) : -1; };
+  const semEntidade = t => String(t || "").replace(/&(lt|gt);?\s*(?=[\d,.+-])/gi, (x, e) => e.toLowerCase() === "lt" ? "<" : ">");
   // pedidos: na ordem da função; linhasDe(pedido) devolve as linhas já lidas (ou {erro})
   function processar(prontuario, pedidos, linhasDe, dias){
     prontuario = String(prontuario).replace(/\D/g, "");
-    const resultados = [], avisos = [], vistos = new Set();
-    pedidos.forEach((pedido, ordemPedido) => {
+    const resultados = [], avisos = [], vistos = new Set(), cron = new Map();
+    pedidos.map((p, i) => ({ p, i })).filter(x => !x.p._pulado && x.p._data)
+      .map(x => ({ ...x, k: [x.p._data.ord, horaDe(x.p.entrada), numSol(x.p.solicitacao), x.i] }))
+      .sort((a, b) => { for (let i = 0; i < 4; i++) if (a.k[i] !== b.k[i]) return a.k[i] - b.k[i]; return 0; })
+      .forEach((x, n) => cron.set(x.p, n));
+    pedidos.forEach((pedido, ordemLista) => {
       const solicitacao = pedido.solicitacao || "?";
       if (pedido._pulado){ avisos.push(pedido._pulado); return; }
+      const ordemPedido = cron.has(pedido) ? cron.get(pedido) : ordemLista;   // posição cronológica do pedido
       const lido = linhasDe(pedido), data = pedido._data;
       if (lido && lido.erro){ avisos.push(`Pedido ${solicitacao} (${data.br}): ${lido.erro}`); return; }
       const linhas = lido && lido.linhas || [];
@@ -6395,7 +6409,7 @@ const BIO = (() => {
       let grupo = "", laudo = "";   // laudo = título "COD - NOME" (o grupo muda nas subseções, como "EXAME QUÍMICO" da urina)
       linhas.forEach((linha, ordemLinha) => {
         let parametro = linha.Parametro || "";
-        const valor = linha.Result || "", calculado = linha.Calcu || "", unidadeMed = linha.Unidmed || "";
+        const valor = semEntidade(linha.Result), calculado = semEntidade(linha.Calcu), unidadeMed = linha.Unidmed || "";
         // "Observação: TESTE DE SENSIBILIDADE EM ANDAMENTO" de uma cultura (foto do portal, 29/11/2026): antibiograma pendente
         if (parametro && grupo && /^observac/.test(normalizar(parametro)) && /(sensibilidade|antibiograma|\btsa\b).*andamento/.test(normalizar(`${valor} ${calculado}`))){
           resultados.push({ data: data.br, solicitacao, grupo, laudo, exame: "Teste de sensibilidade", resultado: "pendente", calculado: "", unidade: "",
@@ -6414,12 +6428,12 @@ const BIO = (() => {
         if (/^resultados?$/.test(stripChars(normalizar(parametro), " :.")) && grupo) parametro = grupo;
         if (!valor && !calculado && !unidadeMed){ grupo = parametro; return; }
         if (!valor && !calculado) return;
-        const chave = JSON.stringify([data.br, parametro, valor, calculado, unidadeMed]);
+        const chave = JSON.stringify([data.br, solicitacao, parametro, valor, calculado, unidadeMed]);
         if (vistos.has(chave)) return;
         vistos.add(chave);
         let peso = pesoClinico(parametro); if (peso === PESO_PADRAO) peso = pesoClinico(grupo);
         resultados.push({ data: data.br, solicitacao, grupo, laudo, exame: parametro, resultado: valor || calculado, calculado: valor ? calculado : "",
-          unidade: unidadeMed, alterado: !!linha.Flegui, flag: linha.Flegui || "", pendente: false, peso, seq: ordemPedido * 1e4 + ordemLinha, _ord: [-data.ord, peso, ordemPedido, ordemLinha] });
+          unidade: unidadeMed, alterado: !!linha.Flegui, flag: linha.Flegui || "", pendente: false, peso, ped: ordemPedido, seq: ordemPedido * 1e4 + ordemLinha, _ord: [-data.ord, peso, ordemPedido, ordemLinha] });
       });
     });
     if (!pedidos.length) avisos.push(`Nenhum pedido encontrado para este prontuário nos últimos ${dias} dias.`);
@@ -6570,21 +6584,32 @@ const BIO = (() => {
     const nome = rstripChars(String(exame).replace(/\s+/g, " ").trim(), ":");
     return isUpper(nome) && nome.length > 4 ? capitalize(nome) : nome;
   }
+  // 1º número do texto. Revisão de 04/12/2026: antes "7.35", "0.82" e "1.5" (ponto decimal, como alguns aparelhos mandam)
+  // viravam 7, 0 e 1, porque a 1ª alternativa da expressão parava no ponto. Agora: ponto e vírgula juntos = milhar e decimal
+  // ("1.234,5"); só vírgula = decimal; só ponto = milhar quando os grupos têm 3 dígitos ("8.500", "250.000"), senão decimal.
   function numero(texto){
-    const m = /-?\d+(?:\.\d{3})*(?:,\d+)?|-?\d+(?:\.\d+)?/.exec(texto || ""); if (!m) return null;
-    let b = m[0];
-    if (b.includes(",") || /^-?\d{1,3}(\.\d{3})+$/.test(b)) b = b.replace(/\./g, "").replace(",", ".");
+    const m = /-?\d[\d.,]*/.exec(texto || ""); if (!m) return null;
+    let b = m[0].replace(/[.,]+$/, "");
+    if (b.includes(",") && b.includes(".")) b = b.replace(/\./g, "").replace(",", ".");
+    else if (b.includes(",")) b = /^-?\d{1,3}(,\d{3}){2,}$/.test(b) ? b.replace(/,/g, "") : b.split(",").slice(0, 2).join(".");
+    else if (/^-?\d{1,3}(\.\d{3})+$/.test(b)) b = b.replace(/\./g, "");
+    else b = b.split(".").slice(0, 2).join(".");
     const n = Number(b); return Number.isFinite(n) ? n : null;
   }
   const ESCALA_MILHARES = new Set(["GL", "Plt"]);
+  // unidade em milhares ("mil/mm³", "10³/µL", "x10^3/uL", "K/uL") ou absoluta ("/mm³", "células/µL")
+  const UNID_MIL = /\bmil\b|\b10 ?3\b|\bx ?10\b|\bk\b/;
   function encurtarTexto(valor){
     const n = rstripChars(norm(valor), " .");
     for (const [re, curto] of TEXTO_CURTO) if (re.test(n)) return n.replace(re, curto);
     return isLower(valor) ? valor : capitalize(valor);
   }
-  function formatarValor(texto, sigla){
-    const valor = String(texto || "").replace(/\s+/g, " ").trim();
-    if (ESCALA_MILHARES.has(sigla) && /^\d{1,3}(,\d+)?$/.test(valor)){
+  // leucócitos e plaquetas em milhares viram o número inteiro ("8,5" → "8.500"). Revisão de 04/12/2026: número inteiro com
+  // unidade absoluta (sem "mil"/10³) fica como veio; antes, leucócitos de 850/mm³ (neutropenia) viravam "850.000"
+  function formatarValor(texto, sigla, unidade = ""){
+    const valor = String(texto || "").replace(/\s+/g, " ").trim(), u = norm(unidade);
+    if (ESCALA_MILHARES.has(sigla) && u && !UNID_MIL.test(u) && /^\d{1,3}$/.test(valor)) return valor;
+    if (ESCALA_MILHARES.has(sigla) && /^\d{1,3}([.,]\d+)?$/.test(valor)){
       const n = numero(valor);
       if (n !== null && n < 1000) return Math.round(n * 1000).toLocaleString("en-US").replace(/,/g, ".");
     }
@@ -6628,7 +6653,7 @@ const BIO = (() => {
         }
         const sigla = siglaDe(r);
         if (sigla === IGNORAR) continue;
-        let texto = formatarValor(valorDoResultado(r, sigla), sigla);
+        let texto = formatarValor(valorDoResultado(r, sigla), sigla, r.unidade);
         if (!VALOR_NUMERICO.test(texto)) texto = encurtarTexto(texto);
         const unidade = (r.unidade || "").trim();
         if (UNIDADE_MANTIDA.has(sigla) && unidade && !texto.includes(unidade)) texto += unidade === "%" ? unidade : ` ${unidade}`;
@@ -6686,13 +6711,15 @@ const BIO = (() => {
       let sigla = siglaDe(r);
       if (sigla === IGNORAR) continue;
       if (sigla === null){ sigla = demaisDe(r); if (sigla === IGNORAR) continue; }
-      const texto = formatarValor(valorDoResultado(r, sigla), sigla), valor = numero(texto);
+      const texto = formatarValor(valorDoResultado(r, sigla), sigla, r.unidade), valor = numero(texto);
       if (valor === null) continue;
       const d = parseData(r.data); if (!d) continue;
       let unidade = (r.unidade || "").trim(); if (unidade === "%" && !UNIDADE_MANTIDA.has(sigla)) unidade = "";
       if (!m.has(sigla)) m.set(sigla, { sigla, nome: capitalize(r.exame), unidade, pontos: new Map() });
       const s = m.get(sigla); if (!s.unidade && unidade) s.unidade = unidade;
-      s.pontos.delete(d.ord); s.pontos.set(d.ord, { data: r.data, valor, texto, ord: d.ord, alterado: !!r.alterado });   // mesma data: fica a última lida
+      // mesma data: fica a do pedido mais recente (r.ped, ordem cronológica de processar); no mesmo pedido, a última lida
+      const ant = s.pontos.get(d.ord); if (ant && (r.ped ?? 0) < ant.ped) continue;
+      s.pontos.delete(d.ord); s.pontos.set(d.ord, { data: r.data, valor, texto, ord: d.ord, alterado: !!r.alterado, ped: r.ped ?? 0 });
     }
     return [...m.values()].map(s => ({ ...s, pontos: [...s.pontos.values()].sort((a, b) => a.ord - b.ord) }))
       .filter(s => s.pontos.length >= minPontos)
@@ -6760,9 +6787,22 @@ async function bioChamar(corpo, cred){
   return api("/functions/v1/biomega", { method: "POST", body: { ...corpo, usuario: c.usuario, senha: c.senha } });
 }
 const bioErro = r => `${(r && r.erro) || "Resposta inesperada do portal."}${r && r.codigo && r.codigo !== "PORTAL" ? " [" + r.codigo + "]" : ""}${r && r.detalhe ? " · " + r.detalhe : ""}`;
+// falha passageira (rede, tempo esgotado, sessão do portal caída, resposta fora do formato): tenta mais uma vez depois de 2 s
+// (revisão de 04/12/2026; antes um lote que falhava perdia os resultados de 8 pedidos). Login recusado nunca é repetido,
+// para não bloquear o usuário no portal.
+const BIO_PASSAGEIRO = /^(REDE|SESSAO|INTERNO|HTTP|TOKEN)$/;
+async function bioChamarDeNovo(corpo, cred){
+  for (let t = 1; ; t++){
+    let r;
+    try { r = await bioChamar(corpo, cred); }
+    catch(e){ if (t < 2 && (e.status === 0 || e.status >= 500)){ await new Promise(ok => setTimeout(ok, 2000)); continue; } throw e; }
+    if (t < 2 && r && r.ok === false && BIO_PASSAGEIRO.test(r.codigo || "")){ await new Promise(ok => setTimeout(ok, 2000)); continue; }
+    return r;
+  }
+}
 // busca pedidos e resultados de um prontuário; aviso(msg) mostra o andamento; cred = usuário e senha digitados (se não lembrados)
 async function bioCarregar(pront, dias, unidade, aviso, cred){
-  const r1 = await bioChamar({ acao: "pedidos", prontuario: pront, dias, fim: todayISO(), unidade }, cred);
+  const r1 = await bioChamarDeNovo({ acao: "pedidos", prontuario: pront, dias, fim: todayISO(), unidade }, cred);
   if (!r1 || !r1.ok) throw new Error("Não foi possível buscar: " + bioErro(r1));
   if (!bioCred() && cred && cred.lembrar) setBioCred(cred.usuario, cred.senha);
   if (Array.isArray(r1.unidades) && r1.unidades.length) bioGuardaUnids(r1.unidades);
@@ -6773,19 +6813,29 @@ async function bioCarregar(pront, dias, unidade, aviso, cred){
   if (pedidos.length && pedidos.every(x => !x.solicitacao && !x.entrada)) diag.push("Diagnóstico técnico (envie ao Claude) – pedidos: " + (r1.forma || "sem forma"));
   const sexo = BIO.prepararPedidos(pront, pedidos);
   const validos = pedidos.filter(x => !x._pulado), lidos = new Map();
-  for (let i = 0; i < validos.length; i += BIO_LOTE){
-    const lote = validos.slice(i, i + BIO_LOTE);
-    aviso(`Lendo resultados: pedidos ${i + 1}–${i + lote.length} de ${validos.length}…`);
-    let r2;
-    try { r2 = await bioChamar({ acao: "resultados", unidade: r1.unidade || unidade, pedidos: lote.map(x => ({ infopac: x.infopac })) }, cred); }
-    catch(e){ r2 = { ok: false, erro: e.message }; }
-    if (r2 && r2.ok){
-      (r2.resultados || []).forEach(x => lidos.set(x.infopac, x));
-      const linhas = (r2.resultados || []).flatMap(x => x.linhas || []);
-      if (linhas.length && linhas.every(l => !l.Parametro) && !diag.some(d => d.includes("resultados"))) diag.push("Diagnóstico técnico (envie ao Claude) – resultados: " + (r2.forma || "sem forma"));
+  const lerLotes = async (lista, rotulo) => {
+    for (let i = 0; i < lista.length; i += BIO_LOTE){
+      const lote = lista.slice(i, i + BIO_LOTE);
+      aviso(`${rotulo}: pedidos ${i + 1}–${i + lote.length} de ${lista.length}…`);
+      let r2;
+      try { r2 = await bioChamarDeNovo({ acao: "resultados", unidade: r1.unidade || unidade, pedidos: lote.map(x => ({ infopac: x.infopac })) }, cred); }
+      catch(e){ r2 = { ok: false, erro: e.message }; }
+      if (r2 && r2.ok){
+        (r2.resultados || []).forEach(x => { if (!x.erro || !(lidos.get(x.infopac) || {}).linhas) lidos.set(x.infopac, x); });
+        const linhas = (r2.resultados || []).flatMap(x => x.linhas || []);
+        if (linhas.length && linhas.every(l => !l.Parametro) && !diag.some(d => d.includes("resultados"))) diag.push("Diagnóstico técnico (envie ao Claude) – resultados: " + (r2.forma || "sem forma"));
+      }
+      else {
+        if (r2 && r2.codigo && !BIO_PASSAGEIRO.test(r2.codigo)) loginRecusado = true;   // ex.: senha trocada no meio da busca
+        lote.forEach(x => { if (!(lidos.get(x.infopac) || {}).linhas) lidos.set(x.infopac, { erro: bioErro(r2) }); });
+      }
     }
-    else lote.forEach(x => lidos.set(x.infopac, { erro: bioErro(r2) }));
-  }
+  };
+  let loginRecusado = false;
+  await lerLotes(validos, "Lendo resultados");
+  // pedidos que falharam (lote inteiro ou um pedido só) ganham mais uma leitura antes de virar aviso
+  const falhos = validos.filter(x => { const l = lidos.get(x.infopac); return !l || l.erro; });
+  if (falhos.length && !loginRecusado) await lerLotes(falhos, "Lendo de novo os que falharam");
   const e = BIO.processar(pront, pedidos, x => lidos.get(x.infopac) || { erro: "sem resposta do portal." }, dias);
   e.avisos.push(...diag);
   return { ...e, pront, dias, sexo, unidadeUsada: r1.unidade || unidade, series: BIO.series(e.resultados) };

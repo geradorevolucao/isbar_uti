@@ -69,6 +69,8 @@ const ENTIDADES: Record<string, string> = {
   middot: "·", plusmn: "±", times: "×", divide: "÷", le: "≤", ge: "≥", beta: "β", alpha: "α", gamma: "γ", mu: "μ",
 };
 function unescapeHtml(s: string): string {
+  // "&LT 1,20" (sem ";") também chega do portal: vira "<1,20" (revisão de 04/12/2026)
+  s = s.replace(/&(lt|gt)\s*(?=[\d,.+-])/gi, (_m, e: string) => e.toLowerCase() === "lt" ? "<" : ">");
   return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi, (m, e: string) => {
     if (e[0] === "#") {
       const n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
@@ -140,6 +142,12 @@ function decodificarInfopac(valor: unknown): string[] {
     return [];
   }
 }
+/** Identificador do pedido: idRequisicao + unidade do InfoPac (revisão de 04/12/2026). Antes era o nº da solicitação,
+ *  e dois pedidos diferentes com o mesmo número (ex.: em unidades diferentes) viravam um só, sumindo os resultados do 2º. */
+function idPedido(p: Record<string, unknown>): string {
+  const c = decodificarInfopac(p.InfoPac);
+  return c[0] ? `${c[0]}|${c[1] ?? ""}` : limpar(p.Solicita) || limpar(p.InfoPac);
+}
 /* datas como "aaaa-mm-dd" (sem fuso) */
 const isoParaDia = (iso: string) => { const [a, m, d] = iso.split("-").map(Number); return Date.UTC(a, m - 1, d) / 864e5; };
 const diaParaIso = (n: number) => new Date(n * 864e5).toISOString().slice(0, 10);
@@ -195,6 +203,8 @@ class Sessao {
   formaPedidos = "";
   msgPortal = "";
   formaResultados = "";
+  brutos: Record<string, unknown>[] = [];   // pedidos da última listagem, antes do recorte de datas
+  ignorouDatas = false;                     // a última listagem trouxe pedidos fora do período pedido
   constructor(private usuario: string, private senha: string) {}
 
   private guardar(res: Response) {
@@ -305,7 +315,7 @@ class Sessao {
       for (const row of lista(j?.rows)) {
         if (typeof row === "string" || typeof row === "number"){ const m = limpar(row); if (m && !this.msgPortal) this.msgPortal = m.slice(0, 200); continue; }
         const p = linhaParaDict(row, COLUNAS_PEDIDO);
-        const chave = limpar(p.Solicita) || limpar(p.InfoPac);
+        const chave = idPedido(p);
         if (vistos.has(chave)) continue;
         vistos.add(chave); pedidos.push(p); novos++;
       }
@@ -313,6 +323,9 @@ class Sessao {
       this.registros = Math.max(this.registros, registros);
       if (novos === 0 || pedidos.length >= registros || pagina >= (parseInt(j?.total ?? "1", 10) || 1)) break;
     }
+    this.brutos = pedidos;
+    // margem de uma janela inteira (90 dias): um pedido que entrou pouco antes do período e foi liberado dentro dele não conta
+    this.ignorouDatas = pedidos.some((p) => { const d = diaDoPedido(p); return d !== null && d < inicio - JANELA_MAX_DIAS; });
     return pedidos.filter((p) => { const d = diaDoPedido(p); return d === null || (inicio <= d && d <= fim); });
   }
 
@@ -364,11 +377,15 @@ async function acaoPedidos(s: Sessao, b: any) {
   const unidade = String(b.unidade ?? "") || s.info!.unidade;
   const jan = janelas(dias, isoParaDia(fimIso));
   const pedidos: Record<string, unknown>[] = [], lidos = new Set<string>();
+  const poe = (p: Record<string, unknown>) => { const chave = idPedido(p); if (!lidos.has(chave)) { lidos.add(chave); pedidos.push(p); } };
+  const limite = jan[jan.length - 1][0], ultimo = jan[0][1];
   for (const [inicio, fim] of jan) {
-    for (const p of await s.listarPedidos(prontuario, inicio, fim, unidade)) {
-      const chave = limpar(p.Solicita) || String(p.InfoPac ?? "");
-      if (lidos.has(chave)) continue;
-      lidos.add(chave); pedidos.push(p);
+    for (const p of await s.listarPedidos(prontuario, inicio, fim, unidade)) poe(p);
+    // com prontuário o portal costuma ignorar as datas e mandar o histórico inteiro: aí a 1ª janela já basta e as outras
+    // só repetiriam a mesma lista (antes, 1 ano = 5 listagens iguais; 10 anos = 41)
+    if (s.ignorouDatas) {
+      for (const p of s.brutos) { const d = diaDoPedido(p); if (d === null || (limite <= d && d <= ultimo)) poe(p); }
+      break;
     }
   }
   return {
