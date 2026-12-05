@@ -142,11 +142,14 @@ function decodificarInfopac(valor: unknown): string[] {
     return [];
   }
 }
-/** Identificador do pedido: idRequisicao + unidade do InfoPac (revisão de 04/12/2026). Antes era o nº da solicitação,
- *  e dois pedidos diferentes com o mesmo número (ex.: em unidades diferentes) viravam um só, sumindo os resultados do 2º. */
+/** Identificador do pedido para tirar repetições: nº da solicitação + unidade (2º campo do InfoPac) + entrada (revisão de
+ *  04/12/2026). Antes era só o nº da solicitação, e dois pedidos com o mesmo número em unidades ou horários diferentes viravam
+ *  um só. O 1º campo do InfoPac não serve: é um código cifrado (Payload real, ztmRequisicaoId em base64 de 64 bytes) que pode
+ *  mudar a cada listagem, e aí o mesmo pedido pareceria novo em toda página. */
 function idPedido(p: Record<string, unknown>): string {
-  const c = decodificarInfopac(p.InfoPac);
-  return c[0] ? `${c[0]}|${c[1] ?? ""}` : limpar(p.Solicita) || limpar(p.InfoPac);
+  const sol = limpar(p.Solicita);
+  if (!sol) return limpar(p.InfoPac);
+  return `${sol}|${decodificarInfopac(p.InfoPac)[1] ?? limpar(p.Unidade)}|${limpar(p.Entrada)}`;
 }
 /* datas como "aaaa-mm-dd" (sem fuso) */
 const isoParaDia = (iso: string) => { const [a, m, d] = iso.split("-").map(Number); return Date.UTC(a, m - 1, d) / 864e5; };
