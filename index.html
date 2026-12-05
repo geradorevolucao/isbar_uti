@@ -612,7 +612,9 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 #exCredForm[hidden],#exCredSaved[hidden]{display:none}
 @media print{
   body[data-view="ex"] .ex-form,body[data-view="ex"] .ex-bar,body[data-view="ex"] .ex-noprint,body[data-view="ex"] header.top{display:none!important}
-  body[data-view="ex"] #ex{page:exames;max-width:none}
+  body[data-view="ex"] #ex{page:exl;max-width:none}
+  body[data-view="ex"] #ex.ori-p{page:exp}
+  body[data-view="ex"] #exPrev{max-width:none;padding:0;box-shadow:none;background:none}
   body[data-view="ex"] #ex,body[data-view="ex"] #ex *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   :is(body[data-view="ex"],body[data-view="fd"]) .ex-head{margin:0 0 3mm;padding:2.5mm 4mm;border-radius:2.5mm;color:#fff}
   :is(body[data-view="ex"],body[data-view="fd"]) .ex-head .n{font-size:12pt;margin:.5mm 0 1mm}
@@ -1041,6 +1043,13 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 
 /* ---------- impressão ---------- */
 @page exames{size:A4 landscape;margin:9mm 8mm}
+/* folha da extração (modelo do autor, 05/12/2026): em pé ou deitada, à escolha, com "Página N de M" e "Anamnesia" no rodapé */
+@page exl{size:A4 landscape;margin:9mm 8mm 12mm;
+  @bottom-left{content:"Página " counter(page) " de " counter(pages);font-family:Verdana,sans-serif;font-size:7pt;color:#555}
+  @bottom-right{content:"\2665  Anamnesia";font-family:Verdana,sans-serif;font-size:7.5pt;font-weight:700;color:#1F3A5F}}
+@page exp{size:A4 portrait;margin:10mm 9mm 13mm;
+  @bottom-left{content:"Página " counter(page) " de " counter(pages);font-family:Verdana,sans-serif;font-size:7pt;color:#555}
+  @bottom-right{content:"\2665  Anamnesia";font-family:Verdana,sans-serif;font-size:7.5pt;font-weight:700;color:#1F3A5F}}
 @page passometro{size:A4 portrait;margin:13mm 13mm}
 @media print{
   :root{--bg:#fff;--card:#fff;--field:#fff;--ink:#000;--line:#999;--band:#EDEDED;--accent:#1F3A5F;--calc-bg:#fff}
@@ -1245,6 +1254,55 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 @media (max-width:600px){.ex-gtab{min-width:74px;font-size:.78rem;padding:6px 8px}.ex-inc{padding:0 10px;font-size:.82rem}.ex-p3-acts .ex-p2-go{flex:1 1 auto;min-width:0}}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) :is(.ex-gtab,.ex-tchip:not(.on),.ex-p3-volta,.ex-fchip){background:var(--field);border-color:var(--line)}}
 :root[data-theme="dark"] :is(.ex-gtab,.ex-tchip:not(.on),.ex-p3-volta,.ex-fchip){background:var(--field);border-color:var(--line)}
+/* ---------- extração, etapa 4 e a folha no modelo do autor (05/12/2026) ---------- */
+#exP4{max-width:1180px;margin:0 auto}
+.ex-p4-cab{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 12px}
+.ex-ori{display:flex;align-items:center;gap:8px}
+.ex-ori-l{font-size:.85rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.ex-p4-cab .sub{margin:0;flex:1 1 260px}
+#exPrev{margin:0 auto;padding:10mm 9mm;background:var(--card);color:var(--ink);border-radius:6px;box-shadow:0 4px 22px rgba(27,42,65,.16)}
+#exPrev.prev-p{max-width:210mm}
+#exPrev.prev-l{max-width:297mm}
+@media (max-width:700px){#exPrev{padding:12px 10px}}
+.ex-psec{display:flex;align-items:center;gap:8px;margin:16px 0 8px;font-size:1rem;font-weight:800;letter-spacing:.02em;text-transform:uppercase;color:var(--ink);break-after:avoid}
+.ex-psec svg{width:22px;height:22px;flex:none}
+.ex-psec::after{content:"";flex:1;border-top:1.5px solid var(--accent);opacity:.6}
+.ex-pac .ex-tab td.alt{color:#9B1C1C;background:#FBE3E0;font-weight:700}
+.ex-pac .ex-tab1 thead th{border-bottom:2px solid var(--accent);color:var(--ink)}
+.ex-pac .ex-tab1 tbody tr:nth-child(even) > *{background-color:color-mix(in srgb,var(--band) 60%,var(--card))}
+.ex-pac .ex-tab1 tbody tr:nth-child(even) > td.alt{background:#FBE3E0}
+.ex-pac .ex-amot td .v{display:inline-block}
+.ex-pac .ex-amot td.tx .v,.ex-pac .ex-amot td.alt .v,.ex-pac .ex-amot td[class*="cor-"] .v{padding:0 2mm;border-radius:999px;color:#1B2A41}
+.ex-pac .ex-amot td.alt{background:none}
+.ex-pac .ex-amot td.tx .v{background:#E6E9EE}
+.ex-pac .ex-amot td.alt .v{background:#F7CFCB;color:#7A1F17;font-weight:700}
+.ex-pac .ex-amot td.cor-am .v{background:#F6DC86;color:#4E3B00}
+.ex-pac .ex-amot td.cor-lj .v{background:#F9C690;color:#5B3300}
+.ex-pac .ex-amot td.cor-vm .v{background:#F2A7A0;color:#6E1A12}
+.ex-pac .ex-amot td.cor-cs .v{background:#D9B99B;color:#4A2E12}
+.ex-pac .ex-sir{border-radius:50%;min-width:1.45em;height:1.45em;display:inline-grid;place-items:center;padding:0}
+.ex-pac .ex-st.neg{background:#D7F0DA;color:#1E6B2A;border:0}
+.ex-pac .ex-st.and{background:#FBE7A6;color:#6B4E00;border:0}
+.ex-pac .ex-st.pos{background:#F7CFCB;color:#9B1C1C;border:0}
+@media screen{#exPrev .ex-amot th[scope=row],#exPrev .ex-amot thead th:first-child{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:inset -1px 0 0 var(--line)}}
+.ex-plauds{display:grid;gap:8px}
+.ex-plaud{break-inside:avoid}
+.ex-plaud h4{margin:0 0 2px;font-size:.95rem;color:var(--ink)}
+.ex-plaud h4 small{font-weight:400;color:var(--muted)}
+.ex-plaud .lc{margin:0 0 2px;font-size:.85rem;line-height:1.35;white-space:pre-line;overflow-wrap:anywhere}
+.ex-plaud .lc.dx{font-weight:700}
+.ex-plaud .lc.alt{color:var(--ex-pos)}
+@media print{
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-psec{margin:3.5mm 0 1.8mm;font-size:9pt}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-psec svg{width:4.6mm;height:4.6mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-plauds{gap:2mm}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-plaud h4{font-size:8.4pt}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-plaud .lc{font-size:7.6pt}
+  :is(body[data-view="ex"],body[data-view="fd"]) .ex-pac .ex-amot td .v{font-size:7pt}
+  body[data-view="ex"] #ex.ori-p .ex-cults{grid-template-columns:repeat(2,1fr)}
+  body[data-view="ex"] #ex.ori-p .ex-atbl{columns:2}
+  body[data-view="ex"] #ex.ori-p .ex-abgs.n2 .ex-atbl{columns:1}
+}
 </style>
 </head>
 <body>
@@ -1434,9 +1492,14 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   </div>
   <!-- etapa 4: a folha (A4 deitada) -->
   <div id="exP4" class="ex-pg" hidden>
-    <div class="ex-bar ex-noprint"><p class="sub" id="exPrevInfo"></p></div>
-    <div class="ex-nav ex-noprint"><button class="btn" type="button" data-exstep="3">← Montar a impressão</button><button class="btn primary" type="button" id="exPrint">Imprimir</button></div>
+    <!-- etapa 4 no modelo do autor (05/12/2026): escolha da orientação antes de imprimir e a folha como vai sair -->
+    <div class="ex-bar ex-noprint ex-p4-cab">
+      <div class="ex-ori" role="group" aria-label="Orientação da folha"><span class="ex-ori-l">Folha:</span>
+        <button type="button" class="ex-tchip" data-exori="p" aria-pressed="false">📄 Em pé</button><button type="button" class="ex-tchip" data-exori="l" aria-pressed="false">🗒️ Deitada</button></div>
+      <p class="sub" id="exPrevInfo"></p>
+    </div>
     <div id="exPrev"></div>
+    <div class="ex-p3-pe ex-noprint"><div class="ex-p3-acts"><button class="ex-p3-volta" type="button" data-exstep="3">← Voltar</button><button class="ex-p2-go" type="button" id="exPrint">🖨️ Imprimir</button></div></div>
   </div>
   </section>
   <section id="fd" data-views="fd" aria-label="Folha diária"></section>
@@ -1716,7 +1779,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-05h";
+const APP_VERSAO = "2026-12-05i";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -7986,23 +8049,42 @@ function exPacSecao(x, jan, c){
     el("div", { class: "m" }, x.rotulo === "Prontuário " + x.pront ? null : el("span", { text: "Prontuário " + x.pront }), el("span", { text: `Busca: últimos ${dias} dias` }), el("span", { text: "Emitido em " + exQuando(c.em) })),
     c.res ? el("div", { class: "m ex-per", text: "Na folha: " + c.res }) : null);
   if (!u) return el("section", { class: "ex-pac" }, cab, el("p", { class: "ex-pac-erro", text: x.erro }));
-  const tab = exTabela(u, exFiltroFolha(jan, u), EX_MAXCOL_IMP), cult = exCultNos(u, jan), lf = exLaudFolha(exLaudos(u.resultados), jan);
+  // modelo do autor (05/12/2026): dois blocos de tabela (hemograma e bioquímica; gasometria e outros exames), cada um com as
+  // suas datas; até 10 datas por parte em pé e 16 deitada; urina por amostra, culturas e "Outros exames" em texto corrido
+  const filtro = exFiltroFolha(jan, u), maxcol = c.ori === "p" ? EX_MAXCOL_P : EX_MAXCOL_IMP;
+  let usou = false;
+  const blocos = EX_SECOES_IMP.map(sec => { const t = exTabela(u, sr => sec.gs.includes(exGrupo(sr.sigla)) ? filtro(sr) : [], maxcol); usou = usou || t.usou;
+    return t.nos.length ? [exPSec(sec.t, sec.ic), ...t.nos] : []; }).flat();
+  const cult = exCultNos(u, jan), lf = exLaudFolha(exLaudos(u.resultados), jan);
   const amo = jan ? exAmoFiltra(exAmostras(u.resultados), k => jan.cAmo(k)) : [];
-  return el("section", { class: "ex-pac" }, cab, ...tab.nos, tab.nos.length ? exNotas(u, tab.usou) : null,
-    amo.length ? el("h3", { class: "ex-sec" }, el("span", { text: "Urina e líquidos (por amostra)" })) : null, ...(amo.length ? exAmoTabs(amo) : []),
-    cult.length ? el("h3", { class: "ex-sec" }, el("span", { text: "Culturas e antibiogramas" })) : null, ...cult,
-    lf.length ? el("h3", { class: "ex-sec" }, el("span", { text: "Laudos sem evolução (texto)" })) : null, lf.length ? exLaudTab(lf) : null,
-    !tab.nos.length && !cult.length && !lf.length && !amo.length ? el("p", { class: "sub", text: "Nada da folha neste paciente." }) : null);
+  const amoNos = amo.length ? [...exAmoTabs(amo)[0].children].flatMap(d => { const h = d.querySelector(".ex-amo-h"), t = h ? h.textContent : "Amostra"; if (h) h.remove(); return [exPSec(t, "urina"), d]; }) : [];
+  return el("section", { class: "ex-pac" }, cab, ...blocos, blocos.length ? exNotas(u, usou) : null,
+    ...amoNos,
+    cult.length ? exPSec("Culturas e antibiogramas", "cult") : null, ...cult,
+    lf.length ? exPSec("Outros exames", "lupa") : null, lf.length ? exLaudLista(lf) : null,
+    !blocos.length && !cult.length && !lf.length && !amo.length ? el("p", { class: "sub", text: "Nada da folha neste paciente." }) : null);
 }
+const EX_MAXCOL_P = 10;   // datas por parte na folha em pé (A4 retrato)
+const EX_SECOES_IMP = [{ t: "Hemograma e bioquímica", ic: "gota", gs: [0, 1, 2, 3] }, { t: "Gasometria e outros exames", ic: "tubo", gs: [4, 5] }];
+const exPSec = (t, ic) => el("h3", { class: "ex-psec" }, exIco(ic), el("span", { text: t }));
+// "Outros exames" na folha: nome e data em negrito e o laudo em texto corrido (diagnóstico primeiro; sem os campos internos)
+const exLaudLista = lista => el("div", { class: "ex-plauds" }, ...exLaudAgrupa(lista).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR") || exDOrd(a.data) - exDOrd(b.data))
+  .map(x => el("div", { class: "ex-plaud" }, el("h4", {}, document.createTextNode(exNomeGrupo(x.nome) + " "), el("small", { text: "· " + x.data.slice(0, 5) })),
+    ...x.campos.map(cp => el("div", { class: "lc" + (cp.dx ? " dx" : "") + (cp.alt ? " alt" : "") }, cp.rot ? el("b", { text: cp.rot + ": " }) : null, document.createTextNode(cp.txt + (cp.alt ? " *" : "")))))));
+const exOri = () => (store.settings && store.settings.exOri === "l") ? "l" : "p";   // orientação da folha (padrão: em pé, como no modelo)
 function exPrevRender(){
-  const itens = exItens(), jan = exFolhaJan(), t = exModo() === "todos" ? exTodos : null, em = new Date(), res = exFolhaResumo(jan);
+  const itens = exItens(), jan = exFolhaJan(), t = exModo() === "todos" ? exTodos : null, em = new Date(), res = exFolhaResumo(jan), ori = exOri();
+  $("#ex").classList.toggle("ori-p", ori === "p"); $("#exPrev").className = "prev-" + ori;
+  document.querySelectorAll("[data-exori]").forEach(b => { const on = b.dataset.exori === ori; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
   $("#exPrevInfo").textContent = jan ? "Folha montada: " + res + "." : "Folha vazia: vão todos os exames e culturas do período buscado. Para escolher, volte a “Montar a impressão”.";
-  $("#exPrev").replaceChildren(...itens.map(x => exPacSecao(x, jan, { dias: x.u ? x.u.dias : t && t.dias, mod: t && t.mod, em, res })));
+  $("#exPrev").replaceChildren(...itens.map(x => exPacSecao(x, jan, { dias: x.u ? x.u.dias : t && t.dias, mod: t && t.mod, em, res, ori })));
   exRolaFim($("#exPrev"));
 }
 // a impressão sempre leva a folha (mesmo com Ctrl+P em outra etapa)
 window.addEventListener("beforeprint", () => { if (view === "ex" && exItens().length) exPrevRender(); });
 $("#exPrint").addEventListener("click", () => window.print());
+$("#exP4").addEventListener("click", e => { const b = e.target.closest("[data-exori]"); if (!b) return;
+  store.settings = store.settings || {}; store.settings.exOri = b.dataset.exori; saveSoon(); exPrevRender(); });
 
 /* ---------- todos os leitos (pedido do autor, 27/11/2026) ----------
    Busca de uma vez os exames de todos os pacientes marcados do CTI ou da enfermaria (padrão: últimos 7 dias),
