@@ -298,9 +298,10 @@ class Sessao {
     const dados: Record<string, string> = {
       ztmUnidade: unidade, ztmDataInicio: diaParaBr(inicio), ztmDataFinal: diaParaBr(fim),
       ztmRequisicao: "", ztmSetor: "", ztmPosto: "", ztmProntuario: prontuario, ztmNascimento: "",
-      // campo "Nome ▾" da tela: a lista escolhe a coluna (pac_st_nome = nome do paciente) e ztmPacNomeA leva o texto
+      // campo "Nome ▾" da tela: a lista escolhe a coluna (pac_st_nome = nome do paciente) e o texto vai, como a própria
+      // tela faz, nos três campos ztmPacNomeA/B/C (Payload real enviado pelo autor, 04/12/2026)
       ztmOptsMultiplasA: this.info!.optsA || "pac_st_nome", ztmOptsMultiplasB: this.info!.optsB || "pac_in_codsus",
-      ztmCodMultiplosB: "", ztmPacNomeA: nome, ztmPacNomeB: "", ztmPacNomeC: "",
+      ztmCodMultiplosB: "", ztmPacNomeA: nome, ztmPacNomeB: nome, ztmPacNomeC: nome,
       ztmProcedimento: "", ztmCkImpresso: "N", ztmCkLiberado: "N", ztmCkUrgente: "N",
     };
     // ATENÇÃO: com ztmProntuario preenchido o portal ignora o filtro de datas E a paginação
