@@ -11,6 +11,11 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Anamnesia">
 
+        <!-- baixa o leitor de QR code do Google junto com o app -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="barcode_ui" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"
