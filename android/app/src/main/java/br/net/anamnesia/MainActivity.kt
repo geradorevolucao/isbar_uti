@@ -22,6 +22,10 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import org.json.JSONObject
 import java.io.File
 
 /**
@@ -112,6 +116,13 @@ class MainActivity : ComponentActivity() {
         return "$BASE?abrir=ck&pt=$pt"
     }
 
+    /** Devolve ao site o texto do QR code lido (ou o motivo de não ter lido): window.anamnesiaQr(texto, erro). */
+    private fun qrResult(text: String?, err: String?) {
+        val a = if (text != null) JSONObject.quote(text) else "null"
+        val b = if (err != null) JSONObject.quote(err) else "null"
+        runOnUiThread { web.evaluateJavascript("window.anamnesiaQr && anamnesiaQr($a, $b)", null) }
+    }
+
     /** Métodos que o site chama (window.AnamnesiaApp.*). Só o domínio do Anamnesia carrega no app. */
     inner class Bridge {
         @JavascriptInterface
@@ -148,6 +159,24 @@ class MainActivity : ComponentActivity() {
                 runOnUiThread { Toast.makeText(this@MainActivity, "Salvo em Downloads: $safe", Toast.LENGTH_LONG).show() }
             } catch (_: Exception) {
                 runOnUiThread { Toast.makeText(this@MainActivity, "Não foi possível salvar o arquivo", Toast.LENGTH_LONG).show() }
+            }
+        }
+
+        /** Lê um QR code (liberar outro aparelho na conta) com o leitor do Google Play Services. */
+        @JavascriptInterface
+        fun scanQr() {
+            runOnUiThread {
+                val opts = GmsBarcodeScannerOptions.Builder()
+                    .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
+                    .enableAutoZoom()
+                    .build()
+                GmsBarcodeScanning.getClient(this@MainActivity, opts).startScan()
+                    .addOnSuccessListener { b -> qrResult(b.rawValue ?: "", null) }
+                    .addOnCanceledListener { qrResult(null, "Leitura cancelada.") }
+                    .addOnFailureListener { e ->
+                        qrResult(null, "O leitor de QR code do Google não abriu (" + (e.message ?: "erro") +
+                            "). Na primeira vez ele é baixado pelo Google Play: aguarde um pouco e tente de novo.")
+                    }
             }
         }
 

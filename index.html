@@ -145,6 +145,18 @@ body.locked #lock{display:block;max-width:460px;margin:24px auto;background:var(
 .acct .msg{min-height:1.2em;font-size:.88rem;margin:4px 0;color:var(--muted)}
 .acct .msg.err{color:#B3261E}
 .linkbtn{background:none;border:0;color:var(--accent);text-decoration:underline;padding:6px 0;cursor:pointer;font-size:.88rem;display:block}
+/* liberar aparelho pelo QR code */
+.acct .btn.qr{width:100%;margin:2px 0 6px}
+.acct .ou{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:.82rem;margin:8px 0}
+.acct .ou::before,.acct .ou::after{content:"";flex:1;border-top:1px solid var(--line)}
+.acct .ou-sub{font-size:.8rem;text-align:center}
+.vinc-qr{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:8px;width:min(260px,100%);aspect-ratio:1;margin:8px auto 4px;box-sizing:border-box}
+.vinc-qr svg{display:block;width:100%;height:auto}
+.vinc-qr.venc{opacity:.12}
+.vinc-t{text-align:center;font-size:.85rem;color:var(--muted);margin:0 0 8px;min-height:1.2em}
+.vinc-pc{background:var(--band);border-radius:var(--radius);padding:10px 12px;margin:6px 0 10px;font-size:.92rem}
+#vincCam{padding:14px}
+#vincCam video{display:block;width:100%;max-height:60vh;border-radius:var(--radius);background:#000}
 .chk{display:flex;gap:8px;align-items:center;font-size:.88rem;margin:4px 0 8px;cursor:pointer}
 .chk input{width:18px;height:18px;flex:0 0 auto}
 
@@ -1811,7 +1823,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-05l";
+const APP_VERSAO = "2026-12-06a";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -3534,9 +3546,10 @@ function syncCfg(){
 const te = new TextEncoder(), td = new TextDecoder();
 function b64(buf){ const b = new Uint8Array(buf); let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
 function unb64(s){ return Uint8Array.from(atob(s), c => c.charCodeAt(0)); }
-async function deriveKey(pass, saltB64, iter){
+// ext = true: a chave dos dados pode ser repassada a um aparelho novo pelo QR code (vincView); a do código temporário não
+async function deriveKey(pass, saltB64, iter, ext = false){
   const base = await crypto.subtle.importKey("raw", te.encode(pass), "PBKDF2", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey({ name: "PBKDF2", salt: unb64(saltB64), iterations: iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt: unb64(saltB64), iterations: iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, ext, ["encrypt", "decrypt"]);
 }
 async function enc(obj, key = cryptoKey){
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -3548,7 +3561,7 @@ async function dec(iv, data, key = cryptoKey){
   return JSON.parse(td.decode(pt));
 }
 
-/* ---------- chave lembrada neste aparelho (IndexedDB, chave não exportável) ---------- */
+/* ---------- chave lembrada neste aparelho (IndexedDB; exportável desde 06/12/2026, para liberar aparelhos pelo QR code) ---------- */
 function idbOpen(){ return new Promise((res, rej) => { const r = indexedDB.open("isbar-keys", 1); r.onupgradeneeded = () => r.result.createObjectStore("k"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
 async function idbGet(k){ try { const db = await idbOpen(); return await new Promise(res => { const q = db.transaction("k").objectStore("k").get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch(e){ return null; } }
 async function idbPut(k, v){ try { const db = await idbOpen(); await new Promise(res => { const tx = db.transaction("k", "readwrite"); tx.objectStore("k").put(v, k); tx.oncomplete = res; tx.onerror = res; }); } catch(e){} }
@@ -3605,7 +3618,7 @@ async function fetchKeyRow(){
 function cachedKeyRow(){ try { return JSON.parse(ls.get(KROW_KEY + session.user_id) || "null"); } catch(e){ return null; } }
 async function createKeyRow(pass){
   const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
-  const key = await deriveKey(pass, salt, PBKDF2_ITER);
+  const key = await deriveKey(pass, salt, PBKDF2_ITER, true);
   const chk = await enc({ ok: "isbar" }, key);
   const row = { salt, iterations: PBKDF2_ITER, check_iv: chk.iv, check_data: chk.data };
   await api("/rest/v1/user_keys", { method: "POST", headers: { Prefer: "return=minimal" }, body: { user_id: session.user_id, ...row } });
@@ -3613,7 +3626,7 @@ async function createKeyRow(pass){
   return key;
 }
 async function keyFromRow(pass, row){
-  const key = await deriveKey(pass, row.salt, row.iterations);
+  const key = await deriveKey(pass, row.salt, row.iterations, true);
   try { const o = await dec(row.check_iv, row.check_data, key); if (!o || o.ok !== "isbar") throw 0; }
   catch(e){ throw new Error("Senha de criptografia incorreta."); }
   return key;
@@ -3938,7 +3951,10 @@ function acctView(kind){
     };
     b.onclick = go; p.querySelector("input").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
     out.onclick = logout;
-    root.append(p, rem.box, msg, el("div", { class: "acts" }, b), out);
+    const bq = el("button", { class: "btn qr", type: "button", text: "📱 Validar com o celular (QR code)" });
+    bq.onclick = () => root.replaceWith(vincQrView());
+    root.append(p, rem.box, msg, el("div", { class: "acts" }, b), el("p", { class: "ou", text: "ou" }), bq,
+      el("p", { class: "sub ou-sub", text: "Sem digitar a senha: um aparelho seu já desbloqueado lê o QR code e libera este." }), out);
   }
 
   if (kind === "account"){
@@ -3953,7 +3969,9 @@ function acctView(kind){
     const bO = el("button", { class: "btn danger", type: "button", text: "Sair da conta" });
     bS.onclick = async () => { busy(root, true, "Sincronizando…"); await syncNow(true); openAcct("account"); };
     bL.onclick = lockNow; bO.onclick = logout;
-    root.append(msg, el("div", { class: "acts" }, bL, bS), bO, biomegaTestBox());
+    const bV = el("button", { class: "btn qr", type: "button", text: "📱 Liberar outro aparelho (ler QR code)" });
+    bV.onclick = () => openVinc();
+    root.append(msg, el("div", { class: "acts" }, bL, bS), bV, bO, biomegaTestBox());
   }
 
   if (kind === "reset"){
@@ -4026,6 +4044,300 @@ async function handleRecoveryLink(){
     openAcct("reset");
     return true;
   } catch(e){ toast("Link de recuperação inválido ou expirado"); return false; }
+}
+/* ---------- QR code (modo byte, correção M; segue a norma ISO/IEC 18004, sem bibliotecas) ---------- */
+function qrMatriz(texto){
+  const dados = Array.from(te.encode(texto));
+  const ECC = [0,10,16,26,18,24,16,18,22,22,26,30,22,22,24,24,28,28,26,26,26,26,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28];
+  const NB  = [0,1,1,1,2,2,4,4,4,5,5,5,8,9,9,10,10,11,13,14,16,17,17,18,20,21,23,25,26,28,29,31,33,35,37,38,40,43,45,47,49];
+  const brutos = v => { let r = (16*v + 128)*v + 64; if (v >= 2){ const a = Math.floor(v/7) + 2; r -= (25*a - 10)*a - 55; if (v >= 7) r -= 36; } return r; };
+  const cap = v => Math.floor(brutos(v)/8) - ECC[v]*NB[v];
+  let v = 1; for (; v <= 40; v++) if (4 + (v < 10 ? 8 : 16) + dados.length*8 <= cap(v)*8) break;
+  if (v > 40) throw new Error("texto longo demais para o QR code");
+  // bits: modo byte (0100), tamanho, dados, terminador e preenchimento
+  const bits = []; const poe = (x, n) => { for (let i = n - 1; i >= 0; i--) bits.push((x >>> i) & 1); };
+  poe(4, 4); poe(dados.length, v < 10 ? 8 : 16); dados.forEach(b => poe(b, 8));
+  const nd = cap(v); poe(0, Math.min(4, nd*8 - bits.length)); poe(0, (8 - bits.length % 8) % 8);
+  for (let p = 0xEC; bits.length < nd*8; p ^= 0xEC ^ 0x11) poe(p, 8);
+  const cw = []; for (let i = 0; i < bits.length; i += 8) cw.push(parseInt(bits.slice(i, i + 8).join(""), 2));
+  // Reed-Solomon em GF(256), polinômio 0x11D
+  const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--){ z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z & 255; };
+  const grau = ECC[v], div = new Array(grau).fill(0); div[grau - 1] = 1;
+  for (let i = 0, r = 1; i < grau; i++){ for (let j = 0; j < grau; j++){ div[j] = mul(div[j], r); if (j + 1 < grau) div[j] ^= div[j + 1]; } r = mul(r, 2); }
+  const resto = d => { const r = new Array(grau).fill(0); for (const b of d){ const f = b ^ r.shift(); r.push(0); div.forEach((c, i) => r[i] ^= mul(c, f)); } return r; };
+  const nb = NB[v], tot = Math.floor(brutos(v)/8), curtos = nb - tot % nb, lc = Math.floor(tot/nb);
+  const blocos = []; for (let i = 0, k = 0; i < nb; i++){ const d = cw.slice(k, k + lc - grau + (i < curtos ? 0 : 1)); k += d.length; const e = resto(d); if (i < curtos) d.push(0); blocos.push(d.concat(e)); }
+  const fim = []; for (let i = 0; i < blocos[0].length; i++) blocos.forEach((b, j) => { if (i !== lc - grau || j >= curtos) fim.push(b[i]); });
+  // matriz: padrões de função
+  const n = v*4 + 17, m = [...Array(n)].map(() => new Array(n).fill(false)), fn = [...Array(n)].map(() => new Array(n).fill(false));
+  const set = (x, y, d) => { m[y][x] = d; fn[y][x] = true; };
+  for (let i = 0; i < n; i++){ set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  const finder = (cx, cy) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++){ const d = Math.max(Math.abs(dx), Math.abs(dy)), x = cx + dx, y = cy + dy; if (x >= 0 && x < n && y >= 0 && y < n) set(x, y, d !== 2 && d !== 4); } };
+  finder(3, 3); finder(n - 4, 3); finder(3, n - 4);
+  const al = []; if (v > 1){ const na = Math.floor(v/7) + 2, passo = v === 32 ? 26 : Math.ceil((v*4 + 4)/(na*2 - 2))*2; al.push(6); for (let p = n - 7; al.length < na; p -= passo) al.splice(1, 0, p); }
+  al.forEach((a, i) => al.forEach((b, j) => { if ((i === 0 && j === 0) || (i === 0 && j === al.length - 1) || (i === al.length - 1 && j === 0)) return; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) set(a + dx, b + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1); }));
+  const formato = mask => {
+    const d = (0 << 3) | mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+    const b = ((d << 10) | r) ^ 0x5412, bit = i => ((b >>> i) & 1) === 1;
+    for (let i = 0; i <= 5; i++) set(8, i, bit(i));
+    set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8));
+    for (let i = 9; i < 15; i++) set(14 - i, 8, bit(i));
+    for (let i = 0; i < 8; i++) set(n - 1 - i, 8, bit(i));
+    for (let i = 8; i < 15; i++) set(8, n - 15 + i, bit(i));
+    set(8, n - 8, true);
+  };
+  formato(0);
+  if (v >= 7){ let r = v; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25); const b = (v << 12) | r;
+    for (let i = 0; i < 18; i++){ const bit = ((b >>> i) & 1) === 1, a = n - 11 + i % 3, c = Math.floor(i/3); set(a, c, bit); set(c, a, bit); } }
+  // dados em zigue-zague
+  let i = 0;
+  for (let dir = n - 1; dir >= 1; dir -= 2){ if (dir === 6) dir = 5;
+    for (let vert = 0; vert < n; vert++) for (let j = 0; j < 2; j++){
+      const x = dir - j, sobe = ((dir + 1) & 2) === 0, y = sobe ? n - 1 - vert : vert;
+      if (!fn[y][x] && i < fim.length*8){ m[y][x] = ((fim[i >>> 3] >>> (7 - (i & 7))) & 1) === 1; i++; }
+    } }
+  // máscara: escolhe a de menor penalidade
+  const MASK = [(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+  const aplica = k => { for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (!fn[y][x] && MASK[k](x, y)) m[y][x] = !m[y][x]; };
+  const pena = () => {
+    let p = 0, escuros = 0;
+    const linha = get => { let run = 1; for (let k = 1; k < n; k++){ if (get(k) === get(k - 1)) run++; else { if (run >= 5) p += run - 2; run = 1; } } if (run >= 5) p += run - 2;
+      const s = Array.from({ length: n }, (_, k) => get(k) ? 1 : 0).join("");
+      p += 40 * ((s.match(/(?=10111010000|00001011101)/g) || []).length); };
+    for (let y = 0; y < n; y++) linha(x => m[y][x]);
+    for (let x = 0; x < n; x++) linha(y => m[y][x]);
+    for (let y = 0; y < n - 1; y++) for (let x = 0; x < n - 1; x++){ const c = m[y][x]; if (c === m[y][x+1] && c === m[y+1][x] && c === m[y+1][x+1]) p += 3; }
+    m.forEach(r => r.forEach(c => { if (c) escuros++; }));
+    return p + Math.floor(Math.abs(escuros*20 - n*n*10) / (n*n)) * 10;
+  };
+  let melhor = 0, menor = Infinity;
+  for (let k = 0; k < 8; k++){ aplica(k); formato(k); const p = pena(); if (p < menor){ menor = p; melhor = k; } aplica(k); }
+  aplica(melhor); formato(melhor);
+  return m;
+}
+function qrSvg(texto){
+  const m = qrMatriz(texto), n = m.length, q = 4; let d = "";
+  m.forEach((r, y) => r.forEach((c, x) => { if (c) d += `M${x + q} ${y + q}h1v1h-1z`; }));
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n + 2*q} ${n + 2*q}" shape-rendering="crispEdges" role="img" aria-label="QR code"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+
+/* =====================================================================
+   LIBERAR UM APARELHO NOVO PELO QR CODE (pedido do autor, 06/12/2026)
+   Depois do login com e-mail e senha, o aparelho novo pode ser liberado por outro aparelho já
+   desbloqueado (o celular), sem digitar a senha de criptografia:
+   1. o aparelho novo gera um par de chaves ECDH P-256 (a privada fica só na memória) e um segredo
+      de 16 bytes; grava em key_links só a chave pública e mostra um QR code com o id do pedido e o
+      segredo (o segredo vai depois do "#" e nunca é enviado ao servidor);
+   2. o celular lê o QR, confere o pedido (só a própria conta enxerga, RLS), gera o seu par ECDH e
+      cifra a chave dos dados (AES-GCM) com uma chave tirada do segredo comum ECDH + HKDF-SHA-256
+      (sal = segredo do QR, info = id do pedido); grava a sua chave pública e o texto cifrado;
+   3. o aparelho novo lê a resposta, abre a chave, confere com o verificador (user_keys) e apaga o
+      pedido. O servidor vê só chaves públicas e texto cifrado; uma foto do QR não basta sem o login
+      da conta, e o login sem o QR também não. Pedido vale 3 min.
+   Para poder repassar a chave, ela precisa ser exportável: chaves tiradas da senha agora são; um
+   aparelho com chave lembrada antes desta mudança pede a senha uma vez (vincView).
+   ===================================================================== */
+const VINC_MS = 180000;
+const b64u = buf => b64(buf).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = s => unb64(s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - s.length % 4) % 4));
+const ECDH = { name: "ECDH", namedCurve: "P-256" };
+async function vincChave(shared, sal, id){
+  const base = await crypto.subtle.importKey("raw", shared, "HKDF", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: sal, info: te.encode("anamnesia-vincular-v1|" + id) },
+    base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+function vincAparelho(){
+  const u = navigator.userAgent;
+  const nav = /AnamnesiaApp/.test(u) ? "App Android" : /Edg\//.test(u) ? "Edge" : /OPR\//.test(u) ? "Opera" : /Firefox\//.test(u) ? "Firefox" : /Chrome\//.test(u) ? "Chrome" : /Safari\//.test(u) ? "Safari" : "Navegador";
+  const so = /Android/.test(u) ? "Android" : /iPhone|iPad/.test(u) ? "iOS" : /Windows/.test(u) ? "Windows" : /Mac OS X/.test(u) ? "macOS" : /Linux/.test(u) ? "Linux" : "";
+  return so ? nav + " · " + so : nav;
+}
+function vincParse(t){
+  try {
+    const u = new URL(String(t || "").trim()), id = u.searchParams.get("vincular"), s = new URLSearchParams(u.hash.slice(1)).get("s");
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id || "") && s){ const sal = unb64u(s); if (sal.length === 16) return { id: id.toLowerCase(), sal }; }
+  } catch(e){}
+  return null;
+}
+const vincApaga = id => api("/rest/v1/key_links?id=eq." + id, { method: "DELETE", headers: { Prefer: "return=minimal" } }).catch(() => {});
+
+/* aparelho novo: cria o pedido e espera a resposta */
+async function vincPedido(){
+  const kp = await crypto.subtle.generateKey(ECDH, false, ["deriveBits"]);
+  const pub = b64(await crypto.subtle.exportKey("raw", kp.publicKey));
+  const sal = crypto.getRandomValues(new Uint8Array(16));
+  const rows = await api("/rest/v1/key_links?select=id", { method: "POST", headers: { Prefer: "return=representation" }, body: { pc_pub: pub, device: vincAparelho() } });
+  const id = rows && rows[0] && rows[0].id; if (!id) throw new Error("O servidor não criou o pedido.");
+  const base = location.protocol === "https:" ? location.origin + location.pathname : "https://anamnesia.net.br/";
+  return { id, kp, sal, fim: Date.now() + VINC_MS, texto: base + "?vincular=" + id + "#s=" + b64u(sal) };
+}
+async function vincRecebe(ped, r){
+  const outro = await crypto.subtle.importKey("raw", unb64(r.phone_pub), ECDH, false, []);
+  const shared = await crypto.subtle.deriveBits({ name: "ECDH", public: outro }, ped.kp.privateKey, 256);
+  const k = await vincChave(shared, ped.sal, ped.id);
+  let raw;
+  try { raw = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(r.iv), additionalData: te.encode(ped.id) }, k, unb64(r.data)); }
+  catch(e){ throw new Error("A resposta não confere com este QR code."); }
+  const key = await crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, true, ["encrypt", "decrypt"]);
+  let row = cachedKeyRow(); if (!row) row = await fetchKeyRow();
+  try { const o = await dec(row.check_iv, row.check_data, key); if (!o || o.ok !== "isbar") throw 0; }
+  catch(e){ throw new Error("A chave recebida não abre os dados desta conta."); }
+  return key;
+}
+function vincQrView(){
+  const root = el("div", { class: "acct" });
+  root.append(el("h4", { text: "Validar com o celular" }),
+    el("p", { class: "sub", text: "No celular em que a conta já está desbloqueada, abra o Anamnesia → Conta e sincronização → “Liberar outro aparelho” e leia este QR code." }));
+  const qr = el("div", { class: "vinc-qr", "aria-live": "polite" }), tempo = el("p", { class: "vinc-t" });
+  const rem = checkbox("Manter desbloqueado neste aparelho (só em aparelho pessoal)", false);
+  const msg = el("p", { class: "msg", role: "status" });
+  const novo = el("button", { class: "btn", type: "button", text: "Gerar outro QR code" });
+  const senha = el("button", { class: "linkbtn", type: "button", text: "Usar a senha de criptografia" });
+  const out = el("button", { class: "linkbtn", type: "button", text: "Sair da conta neste aparelho" });
+  root.append(qr, tempo, rem.box, msg, el("div", { class: "acts" }, novo), senha, out);
+  let ped = null, timer = null, vez = 0;
+  const para = () => { clearTimeout(timer); timer = null; if (ped){ vincApaga(ped.id); ped = null; } };
+  const gera = async () => {
+    para(); const eu = ++vez;
+    qr.replaceChildren(); qr.classList.remove("venc"); tempo.textContent = ""; showMsg(root, "Gerando o QR code…");
+    try { ped = await vincPedido(); }
+    catch(e){ showMsg(root, e.message, true); return; }
+    if (eu !== vez || !root.isConnected){ vincApaga(ped.id); ped = null; return; }
+    qr.innerHTML = qrSvg(ped.texto); showMsg(root, "Aguardando o celular…");
+    const olha = async () => {
+      if (!ped || eu !== vez) return;
+      if (!root.isConnected) return para();
+      const falta = ped.fim - Date.now();
+      if (falta <= 0){ qr.classList.add("venc"); tempo.textContent = ""; showMsg(root, "O QR code venceu. Gere outro.", true); return para(); }
+      tempo.textContent = "Vale por " + Math.floor(falta/60000) + ":" + pad2(Math.floor(falta % 60000 / 1000));
+      try {
+        const r = (await api("/rest/v1/key_links?select=phone_pub,iv,data&id=eq." + ped.id))[0];
+        if (r && r.phone_pub && r.data){
+          const p = ped; ped = null; showMsg(root, "Liberado pelo celular. Abrindo…");
+          let key; try { key = await vincRecebe(p, r); } finally { vincApaga(p.id); }
+          closeAcct(); await completeUnlock(key, rem.input.checked); toast("Aparelho liberado pelo celular");
+          return;
+        }
+        if (!r){ ped = null; showMsg(root, "O pedido não existe mais. Gere outro QR code.", true); qr.classList.add("venc"); return; }
+      } catch(e){ if (!ped){ showMsg(root, e.message, true); qr.classList.add("venc"); return; } }
+      timer = setTimeout(olha, 2000);
+    };
+    olha();
+  };
+  novo.onclick = gera;
+  senha.onclick = () => { para(); vez++; root.replaceWith(acctView("unlock")); const i = document.querySelector("#lock input, #acctBody input"); if (i) i.focus(); };
+  out.onclick = () => { para(); vez++; logout(); };
+  setTimeout(gera, 0);
+  return root;
+}
+
+/* aparelho já desbloqueado: lê o QR e libera */
+function vincScan(){
+  return new Promise((res, rej) => {
+    if (APP && typeof APP.scanQr === "function"){
+      window.anamnesiaQr = (t, erro) => { window.anamnesiaQr = null; t ? res(t) : rej(new Error(erro || "Leitura cancelada.")); };
+      try { APP.scanQr(); } catch(e){ rej(new Error("Não foi possível abrir o leitor de QR code.")); }
+      return;
+    }
+    if (APP) return rej(new Error("Atualize o app Android (baixe o anamnesia.apk novo) para ler o QR code."));
+    if (!("BarcodeDetector" in window) || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia)
+      return rej(new Error("Este navegador não lê QR code. Use o app Android do Anamnesia ou o Chrome do celular."));
+    const video = el("video", { playsinline: true, muted: true });
+    const can = el("button", { class: "btn", type: "button", text: "Cancelar" });
+    const d = el("dialog", { id: "vincCam", class: "dlg" }, el("p", { class: "sub", text: "Aponte a câmera para o QR code do outro aparelho." }), video, el("div", { class: "acts" }, can));
+    document.body.append(d); d.showModal();
+    let stream = null, fim = false;
+    const sai = (t, erro) => { if (fim) return; fim = true; if (stream) stream.getTracks().forEach(x => x.stop()); d.close(); d.remove(); t ? res(t) : rej(new Error(erro || "Leitura cancelada.")); };
+    can.onclick = () => sai(null); d.addEventListener("cancel", () => sai(null));
+    (async () => {
+      try {
+        const det = new BarcodeDetector({ formats: ["qr_code"] });
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        if (fim) return stream.getTracks().forEach(x => x.stop());
+        video.srcObject = stream; await video.play();
+        const loop = async () => { if (fim) return; try { const c = await det.detect(video); if (c && c[0] && c[0].rawValue) return sai(c[0].rawValue); } catch(e){} setTimeout(loop, 250); };
+        loop();
+      } catch(e){ sai(null, "Sem acesso à câmera: " + (e.message || e)); }
+    })();
+  });
+}
+async function vincResponde(alvo, row){
+  const pcPub = await crypto.subtle.importKey("raw", unb64(row.pc_pub), ECDH, false, []);
+  const kp = await crypto.subtle.generateKey(ECDH, false, ["deriveBits"]);
+  const shared = await crypto.subtle.deriveBits({ name: "ECDH", public: pcPub }, kp.privateKey, 256);
+  const k = await vincChave(shared, alvo.sal, alvo.id);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: te.encode(alvo.id) }, k, await crypto.subtle.exportKey("raw", cryptoKey));
+  const r = await api("/rest/v1/key_links?id=eq." + alvo.id + "&phone_pub=is.null&select=id", { method: "PATCH", headers: { Prefer: "return=representation" },
+    body: { phone_pub: b64(await crypto.subtle.exportKey("raw", kp.publicKey)), iv: b64(iv), data: b64(ct) } });
+  if (!r || !r.length) throw new Error("Esse pedido já foi respondido ou venceu. Gere outro QR code no outro aparelho.");
+}
+function vincView(texto){
+  const root = el("div", { class: "acct" });
+  const tela = (...kids) => root.replaceChildren(el("h4", { text: "Liberar outro aparelho" }), ...kids);
+  const passoSenha = () => {
+    const p = field("Senha de criptografia", { type: "password", autocomplete: "current-password" });
+    const b = el("button", { class: "btn primary", type: "button", text: "Continuar" });
+    tela(el("p", { class: "sub", text: "Na primeira vez, digite a senha de criptografia neste aparelho. Depois disso, ele libera outros aparelhos sem pedir a senha de novo." }),
+      p, el("p", { class: "msg", role: "status" }), el("div", { class: "acts" }, b));
+    const go = async () => {
+      const pass = p.querySelector("input").value; if (!pass) return;
+      busy(root, true, "Verificando… (pode levar alguns segundos)");
+      try {
+        let row = cachedKeyRow(); if (!row) row = await fetchKeyRow();
+        const key = await keyFromRow(pass, row);
+        const lembrada = await idbGet("k-" + session.user_id);
+        cryptoKey = key; if (lembrada) await idbPut("k-" + session.user_id, key);
+        texto ? passoPedido() : passoLer();
+      } catch(e){ busy(root, false); showMsg(root, e.message, true); }
+    };
+    b.onclick = go; p.querySelector("input").addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+    setTimeout(() => p.querySelector("input").focus(), 50);
+  };
+  const passoLer = erro => {
+    const b = el("button", { class: "btn primary", type: "button", text: "📷 Ler QR code" });
+    tela(el("p", { class: "sub", text: "No outro aparelho, entre com o e-mail e a senha de login e escolha “Validar com o celular (QR code)”. Depois toque em “Ler QR code” aqui e aponte a câmera para a tela." }),
+      el("p", { class: "msg" + (erro ? " err" : ""), role: "status", text: erro || "" }), el("div", { class: "acts" }, b));
+    b.onclick = async () => {
+      try { texto = await vincScan(); passoPedido(); }
+      catch(e){ passoLer(e.message); }
+    };
+  };
+  const passoPedido = async () => {
+    tela(el("p", { class: "msg", role: "status", text: "Conferindo o pedido…" }));
+    const alvo = vincParse(texto); texto = null;
+    if (!alvo) return passoLer("Este QR code não é um pedido de liberação do Anamnesia.");
+    let row;
+    try { row = (await api("/rest/v1/key_links?select=pc_pub,device,created_at,phone_pub&id=eq." + alvo.id))[0]; }
+    catch(e){ return passoLer(e.message); }
+    if (!row) return passoLer("Pedido não encontrado: o QR code é de outra conta, venceu ou já foi cancelado.");
+    if (row.phone_pub) return passoLer("Esse pedido já foi respondido.");
+    const t = new Date(row.created_at);
+    if (Date.now() - t.getTime() > VINC_MS + 30000) return passoLer("Esse QR code venceu. Gere outro no outro aparelho.");
+    const ok = el("button", { class: "btn primary", type: "button", text: "Liberar este aparelho" });
+    const no = el("button", { class: "btn", type: "button", text: "Cancelar" });
+    tela(el("p", { class: "sub", text: "Liberar o acesso à conta " + session.email + " no aparelho abaixo?" }),
+      el("div", { class: "vinc-pc" }, el("b", { text: row.device || "Aparelho sem descrição" }), el("br"), "Pedido às " + hhmm(t)),
+      el("p", { class: "warn", text: "Só libere se o QR code estiver na tela de um aparelho seu, na sua frente. O aparelho liberado passa a abrir todos os prontuários da conta." }),
+      el("p", { class: "msg", role: "status" }), el("div", { class: "acts" }, no, ok));
+    no.onclick = closeAcct;
+    ok.onclick = async () => {
+      busy(root, true, "Enviando a chave cifrada…");
+      try {
+        await vincResponde(alvo, row);
+        const f = el("button", { class: "btn primary", type: "button", text: "Fechar" }); f.onclick = closeAcct;
+        tela(el("p", { class: "sub", text: "Pronto. O outro aparelho abre a conta em alguns segundos." }), el("div", { class: "acts" }, f));
+      } catch(e){ busy(root, false); showMsg(root, e.message, true); }
+    };
+  };
+  if (!cryptoKey.extractable) passoSenha(); else if (texto) passoPedido(); else passoLer();
+  return root;
+}
+function openVinc(texto){
+  if (!session || !cryptoKey) return openAccountEntry();
+  const d = $("#acct");
+  $("#acctBody").replaceChildren(vincView(texto));
+  if (!d.open) d.showModal();
 }
 
 /* =====================================================================
@@ -4306,13 +4618,16 @@ function widgetSync(now){
   if (now) go(); else widgetTimer = setTimeout(go, 800);
 }
 // pedido vindo do widget (?abrir=ck&pt=ID ao abrir o app, ou anamnesiaOpen() com o app já aberto)
-let pendingOpen = null;
+let pendingOpen = null, pendingVinc = null;
 (() => {
   const q = new URLSearchParams(location.search);
   if (q.get("abrir") === "ck") pendingOpen = { pt: q.get("pt") || "" };
   if (q.has("abrir")) history.replaceState(null, "", location.pathname + location.hash);
+  // QR code de liberação lido pela câmera comum: abre "Liberar outro aparelho" depois de desbloquear
+  if (q.has("vincular")){ pendingVinc = location.href; history.replaceState(null, "", location.pathname); }
 })();
 function runPendingOpen(){
+  if (pendingVinc && session && cryptoKey && booted){ const t = pendingVinc; pendingVinc = null; setTimeout(() => openVinc(t), 300); }
   if (!pendingOpen || locked() || !booted) return false;
   const pt = pendingOpen.pt; pendingOpen = null;
   hideHome(); setView("ck");

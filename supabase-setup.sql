@@ -140,3 +140,81 @@ drop trigger if exists shares_cleanup on public.shares;
 create trigger shares_cleanup
   after insert on public.shares
   for each statement execute function public.shares_cleanup();
+
+-- ---------- liberar um aparelho novo pelo QR code (sem digitar a senha de criptografia) ----------
+-- O aparelho novo (já logado com e-mail e senha) cria um pedido com a sua chave pública ECDH
+-- e mostra um QR code com o id do pedido e um segredo que nunca vai ao servidor. O aparelho já
+-- desbloqueado lê o QR, cifra a chave dos dados para o aparelho novo (ECDH + HKDF com o segredo)
+-- e grava a resposta aqui. O servidor só vê chaves públicas e texto cifrado. Pedidos valem 3 min
+-- (5 min de folga aqui) e são apagados pelo aparelho novo ou na limpeza a cada pedido.
+create table if not exists public.key_links (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  pc_pub      text not null check (length(pc_pub) < 200),     -- chave pública do aparelho novo
+  device      text check (length(device) < 200),              -- descrição do aparelho novo
+  created_at  timestamptz not null default now(),
+  phone_pub   text check (length(phone_pub) < 200),           -- chave pública do aparelho que liberou
+  iv          text check (length(iv) < 100),
+  data        text check (length(data) < 300),                -- chave dos dados cifrada
+  answered_at timestamptz
+);
+alter table public.key_links enable row level security;
+
+drop policy if exists key_links_select on public.key_links;
+drop policy if exists key_links_insert on public.key_links;
+drop policy if exists key_links_update on public.key_links;
+drop policy if exists key_links_delete on public.key_links;
+create policy key_links_select on public.key_links for select to authenticated
+  using (user_id = (select auth.uid()));
+create policy key_links_insert on public.key_links for insert to authenticated
+  with check (user_id = (select auth.uid()) and phone_pub is null and data is null);
+-- só responde uma vez, e só a pedidos recentes
+create policy key_links_update on public.key_links for update to authenticated
+  using (user_id = (select auth.uid()) and phone_pub is null and created_at > now() - interval '5 minutes')
+  with check (user_id = (select auth.uid()));
+create policy key_links_delete on public.key_links for delete to authenticated
+  using (user_id = (select auth.uid()));
+
+revoke all on public.key_links from anon, authenticated;
+grant select, insert, delete on public.key_links to authenticated;
+grant update (phone_pub, iv, data) on public.key_links to authenticated;
+
+-- a resposta não muda o pedido (chave pública, dono, data) e carimba a hora
+create or replace function public.key_links_guard()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if old.phone_pub is not null then
+    raise exception 'pedido já respondido';
+  end if;
+  new.id := old.id; new.user_id := old.user_id; new.pc_pub := old.pc_pub;
+  new.device := old.device; new.created_at := old.created_at;
+  new.answered_at := now();
+  return new;
+end;
+$$;
+drop trigger if exists key_links_guard on public.key_links;
+create trigger key_links_guard
+  before update on public.key_links
+  for each row execute function public.key_links_guard();
+
+-- a cada novo pedido, apaga os antigos
+create or replace function public.key_links_cleanup()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  delete from public.key_links where created_at < now() - interval '10 minutes';
+  return null;
+end;
+$$;
+revoke all on function public.key_links_cleanup() from public, anon, authenticated;
+revoke all on function public.key_links_guard() from public, anon, authenticated;
+drop trigger if exists key_links_cleanup on public.key_links;
+create trigger key_links_cleanup
+  after insert on public.key_links
+  for each statement execute function public.key_links_cleanup();
