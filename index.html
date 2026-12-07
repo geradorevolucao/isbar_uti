@@ -1020,7 +1020,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .fd-g{border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;margin:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-width:0}
 .fd-g legend{display:flex;gap:10px;align-items:center;font-weight:700;padding:0 6px}
 .fd-g legend .btn{min-height:34px;padding:4px 12px;font-size:.8rem}
-.fd-g > .btn{min-height:38px;font-size:.82rem}
+.fd-g > .btn{min-height:38px;font-size:.82rem;white-space:normal;max-width:100%;text-align:left}
 .fd-exo{display:grid;gap:6px;width:100%}
 .fd-exo select{max-width:12em;padding:8px;border:1px solid var(--line);border-radius:var(--radius);background:var(--field);color:var(--ink);font:inherit}
 .fd-av{color:var(--accent)}
@@ -1052,6 +1052,53 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .fd-pv.n8{grid-template-columns:repeat(8,1fr)}.fd-pv.n10{grid-template-columns:repeat(5,1fr)}
 .fd-pvi{border:.3mm solid #b9b9b9;border-radius:1.5mm;height:10mm;padding:.6mm 1.4mm;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between}
 .fd-pvi span{font-size:6.5pt;color:#555}.fd-pvi b{font-size:9pt}
+/* folha diária da enfermaria no modelo do autor (07/12/2026) */
+.fd-pag.enf{gap:2mm;font-size:9pt;color:#1B2A41}
+.fd-pag.enf .fd-pcab{align-items:center;font-size:11.5pt;padding-bottom:1.4mm}
+.fd-pct{display:flex;align-items:center;gap:4mm}
+.fd-marca{display:inline-flex;align-items:center;gap:1.4mm;font-weight:400;font-size:10.5pt}
+.fd-marca svg{width:6mm;height:6mm}
+.fd-pag.enf .fd-pb{border-color:#C9D3DF;border-radius:2.5mm;padding:1.8mm 3mm 2mm}
+.fd-pag.enf .fd-ph{font-size:9pt;margin-bottom:1.2mm}
+.fd-pag.enf .fd-ph .fd-l{width:5.6mm;height:5.6mm;font-size:8pt}
+.fd-pag.enf .fd-i{flex:0 0 19mm}.fd-pag.enf .fd-s{flex:0 0 42mm}.fd-pag.enf .fd-b{flex:0 0 50mm}
+.fd-pag.enf .fd-a{flex:1 1 auto;gap:1.6mm}
+.fd-pag.enf .fd-r{flex:0 0 auto;min-height:44mm}
+.fd-ev5{display:grid;grid-template-columns:repeat(5,1fr);gap:1.6mm;flex:none}
+.fd-ec{border:.3mm solid #C9D3DF;border-radius:1.8mm;background:#F4F6F9;min-height:8.5mm;padding:1mm 2mm;box-sizing:border-box;display:flex;align-items:center;gap:1.2mm;font-size:9pt;color:#1B2A41;min-width:0}
+.fd-lin{flex:1 1 auto;min-width:5mm;border-bottom:.3mm solid #555;min-height:4mm;font-weight:700;white-space:nowrap;overflow:hidden}
+.fd-ev5:nth-child(2) .fd-ec .fd-lin{flex:0 1 12mm}
+.fd-pag.enf .fd-i .fd-pt{background:none;line-height:1.45;--fs:9.5pt}
+.fd-eg{grid-column:3 / span 3;flex-direction:column;align-items:stretch;gap:.6mm}
+.fd-eg small{font-size:7pt;color:#555}
+.fd-eg4{display:grid;grid-template-columns:repeat(4,1fr);gap:2mm}
+.fd-eg4 > span{display:flex;align-items:center;gap:1mm;border-right:.3mm solid #C9D3DF;padding-right:2mm}
+.fd-eg4 > span:last-child{border-right:0}
+.fd-eq{display:grid;grid-template-columns:repeat(3,1fr);gap:1.4mm 3mm;background:#F4F6F9;border-radius:1.8mm;padding:1.8mm 3mm;flex:none;font-size:8.8pt}
+.fd-eq > div{display:flex;align-items:center;gap:1.6mm;white-space:nowrap}
+.fd-cbw{display:inline-flex;align-items:center;gap:.8mm;margin-left:1mm}
+.fd-cb{display:inline-grid;place-items:center;width:3.4mm;height:3.4mm;border:.3mm solid #555;border-radius:.6mm;font-size:7pt;line-height:1;color:#1F3A5F;font-weight:700}
+.fd-eqx{flex:1 1 auto;min-height:16mm;display:flex;flex-direction:column;border:.3mm solid #C9D3DF;border-radius:1.8mm;background:#F4F6F9;padding:1.4mm 3mm;overflow:hidden}
+.fd-eqt{font-size:8.6pt;color:#1B2A41;flex:none}
+.fd-eqx .fd-pt{--fs:10pt}
+.fd-rl{list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-template-columns:1fr 1fr;column-gap:7mm;flex:1 1 auto;min-height:0}
+.fd-rl li{position:relative;border-bottom:.3mm solid #b9b9b9;padding:0 0 .4mm 3.6mm;display:flex;align-items:flex-end;min-height:5.6mm;font-size:9.5pt;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fd-rl li::before{content:"•";position:absolute;left:.4mm;bottom:.2mm;color:#1F3A5F;font-weight:700}
+.fd-pag.enf .fd-ativ{flex:none;border:.3mm solid #C9D3DF;border-radius:2.5mm;padding:1.8mm 3mm;display:flex;align-items:center;gap:4mm;font-size:9.5pt}
+.fd-pag.enf .fd-ativ b{color:#1F3A5F}
+.fd-ass{flex:none;margin-top:auto;align-self:flex-end;width:60mm;border-top:.3mm solid #888;text-align:center;font-size:8pt;color:#555;padding-top:.8mm}
+/* tela */
+.fd-sheet .fd-glic{margin-bottom:8px}
+.fd-g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.fd-g4 label{display:flex;align-items:center;gap:4px;min-width:0}
+.fd-g4 input{min-width:0;width:100%}
+.fd-qs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 14px;background:var(--bg);border-radius:var(--radius);padding:10px 12px;margin-bottom:8px;font-size:.88rem}
+.fd-q{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fd-q > span{flex:1 1 auto}
+.fd-sn{display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.fd-sn input{width:18px;height:18px;margin:0}
+.fd-sheet .fd-ativ{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;font-size:.9rem}
+.fd-sheet .fd-ativ b{color:var(--accent)}
 @page folhadia{size:A4 portrait;margin:8mm}
 
 /* ---------- impressão ---------- */
@@ -8768,7 +8815,14 @@ const fdLeitoN = d => { const l = String(d.leito || ""); return /^\d+$/.test(l) 
 const fdPacs = () => Object.entries(store.patients).filter(([, p]) => p.tpl === "cti" || p.tpl === "enf")
   .sort(([, a], [, b]) => (a.tpl === b.tpl ? 0 : a.tpl === "cti" ? -1 : 1) || fdLeitoN(a.data || {}) - fdLeitoN(b.data || {}) || ptLabel(a).localeCompare(ptLabel(b), "pt-BR"));
 // dados vitais de cada módulo (os mesmos itens do bloco Dados vitais da ficha) + diurese e balanço hídrico
-const FD_VIT = { cti: ["PA", "PAM", "FC", "FR", "SpO2", "Tmáx", "Diurese", "BH"], enf: ["PA", "FC", "FR", "Tax", "SpO2", "Suporte de O2", "Dor (EVN)", "Glicemias", "Diurese", "BH"] };
+const FD_VIT = { cti: ["PA", "PAM", "FC", "FR", "SpO2", "Tmáx", "Diurese", "BH"] };
+// enfermaria no modelo do autor (07/12/2026): sinais vitais com unidade, diurese, evacuação, 4 glicemias, perguntas Sim/Não,
+// queixas espontâneas, recomendações em tópicos (duas colunas), atividades concluídas e assinatura. Chaves só na memória (fdEd):
+// v0–v6 (PA, FC, FR, Tax, SpO2, Diurese, Evacuação), g0–g3 (glicemias), q0–q5 ("S"/"N"), a (queixas), r (condutas), c0–c3.
+const FD_ENF_V = [["PA", ""], ["FC", "bpm"], ["FR", "irpm"], ["Tax", "°C"], ["SpO2", "%"], ["Diurese", ""], ["Evacuação", ""]];
+const FD_ENF_Q = ["Sono adequado?", "Apetite preservado?", "Náusea / Vômitos?", "Dor?", "Febre?", "Deambula?"];
+const FD_ENF_AT = ["Prescrição", "Evolução", "Exames", "Outros"];
+const FD_LOGO = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 55C14.5 43.5 5 34 5 22.5 5 13.6 11.8 7 20 7c5.2 0 9.5 2.7 12 6.8C34.5 9.7 38.8 7 44 7c8.2 0 15 6.6 15 15.5C59 34 49.5 43.5 32 55z" fill="#1F3A5F"/><path d="M3 31h15l4-8 6 15 5-12 3 5h25" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // I, S e B como estão escritos na ficha (sem interpretação)
 function fdDaFicha(p){
   const d = p.data || {}, v = k => String(d[k] == null ? "" : d[k]).trim(), cti = p.tpl === "cti";
@@ -8821,6 +8875,7 @@ function renderFd(){
 // folha de um paciente na tela (editável)
 function fdFolhaTela(id){
   const p = store.patients[id], d = p.data || {}, cti = p.tpl === "cti";
+  if (!cti) return fdFolhaTelaEnf(id);
   const area = (k, rows, cls) => el("textarea", { class: "fd-ta" + (cls ? " " + cls : ""), rows: String(rows), "data-fdk": id + ":" + k, "aria-label": k }, fdTxt(id, k));
   const vit = FD_VIT[p.tpl].map((l, n) => el("label", { class: "fd-v" }, el("span", { text: l }), el("input", { type: "text", "data-fdk": `${id}:v${n}`, value: fdTxt(id, "v" + n) })));
   return el("article", { class: "fd-sheet" },
@@ -8829,9 +8884,36 @@ function fdFolhaTela(id){
       k === "a" ? el("div", { class: "fd-vits" }, ...vit) : null,
       area(k, k === "a" ? 8 : k === "r" ? 7 : k === "i" ? 2 : k === "b" ? 6 : 4, k === "a" || k === "r" ? "fd-pauta" : ""))));
 }
+function fdFolhaTelaEnf(id){
+  const p = store.patients[id];
+  const area = (k, rows, cls, rot) => el("textarea", { class: "fd-ta" + (cls ? " " + cls : ""), rows: String(rows), "data-fdk": id + ":" + k, "aria-label": rot || k }, fdTxt(id, k));
+  const inp = (k, rot) => el("input", { type: "text", "data-fdk": `${id}:${k}`, value: fdTxt(id, k), "aria-label": rot });
+  const sn = (k, v) => el("label", { class: "fd-sn" }, el("input", { type: "checkbox", "data-fdsn": `${id}:${k}`, value: v, checked: fdTxt(id, k) === v ? true : null }), el("span", { text: v === "S" ? "Sim" : "Não" }));
+  const tit = (k, L, t) => el("div", { class: "fd-st" }, el("span", { class: "fd-l", text: L }), el("span", { text: t }));
+  const bl = (k, L, t, ...kids) => el("div", { class: "fd-sb" }, tit(k, L, t), ...kids);
+  return el("article", { class: "fd-sheet enf" },
+    el("div", { class: "fd-sh" }, el("b", { text: ptLabel(p) }), el("span", { text: "Enfermaria · " + brDate(todayISO()) })),
+    bl("i", "I", "Identificação", area("i", 2)),
+    bl("s", "S", "Situação · lista de problemas", area("s", 4)),
+    bl("b", "B", "Background · contexto da internação e histórico prévio", area("b", 6)),
+    bl("a", "A", "Avaliação",
+      el("div", { class: "fd-vits enf" }, ...FD_ENF_V.map(([l, u], n) => el("label", { class: "fd-v" }, el("span", { text: l + (u ? " (" + u + ")" : "") }), inp("v" + n, l)))),
+      el("div", { class: "fd-v fd-glic" }, el("span", { text: "Glicemia (4 aferições / 24h)" }),
+        el("div", { class: "fd-g4" }, ...[0, 1, 2, 3].map(n => el("label", {}, el("span", { text: (n + 1) + "ª" }), inp("g" + n, "Glicemia " + (n + 1)))))),
+      el("div", { class: "fd-qs" }, ...FD_ENF_Q.map((q, n) => el("div", { class: "fd-q" }, el("span", { text: q }), sn("q" + n, "S"), sn("q" + n, "N")))),
+      el("label", { class: "fd-v" }, el("span", { text: "Queixas e demandas espontâneas" }), area("a", 3, "fd-pauta", "Queixas e demandas espontâneas"))),
+    bl("r", "R", "Recomendação · condutas do dia", el("p", { class: "sub", text: "Uma conduta por linha: cada linha vira um tópico (•) na folha, em duas colunas." }), area("r", 6, "fd-pauta", "Condutas do dia")),
+    el("div", { class: "fd-ativ" }, el("b", { text: "✓ Atividades concluídas:" }),
+      ...FD_ENF_AT.map((t, n) => el("label", { class: "fd-sn" }, el("input", { type: "checkbox", "data-fdsn": `${id}:c${n}`, value: "1", checked: fdTxt(id, "c" + n) === "1" ? true : null }), el("span", { text: t })))));
+}
 $("#fd").addEventListener("input", e => { const k = e.target.dataset && e.target.dataset.fdk; if (k) fdEd.set(k, e.target.value); });
 $("#fd").addEventListener("change", e => {
   const t = e.target;
+  if (t.dataset.fdsn){   // Sim/Não (um só por pergunta) e atividades concluídas
+    fdEd.set(t.dataset.fdsn, t.checked ? t.value : "");
+    if (t.checked) t.closest(".fd-q, .fd-ativ").querySelectorAll(`input[data-fdsn="${CSS.escape(t.dataset.fdsn)}"]`).forEach(o => { if (o !== t) o.checked = false; });
+    return;
+  }
   if (t.dataset.fdpid){ if (t.checked) fdSel.add(t.dataset.fdpid); else fdSel.delete(t.dataset.fdpid); renderFd(); }
   else if (t.dataset.fdopt){ fdOpt[t.dataset.fdopt] = t.checked; renderFd(); }
   else if (t.id === "fdDias"){ fdOpt.dias = Number(t.value) || 7; }
@@ -8873,10 +8955,7 @@ function fdMontaPrint(){
     const txt = k => String(fdTxt(id, k) || "").trim();
     const bl = (k, L, t, extra) => el("div", { class: "fd-pb fd-" + k }, el("div", { class: "fd-ph" }, el("span", { class: "fd-l", text: L }), el("span", { text: t })), extra || null,
       el("div", { class: "fd-pt fd-pauta", text: txt(k) }));
-    const vits = el("div", { class: "fd-pv n" + FD_VIT[p.tpl].length }, ...FD_VIT[p.tpl].map((l, n) => el("div", { class: "fd-pvi" }, el("span", { text: l }), el("b", { text: txt("v" + n) }))));
-    const folha = el("section", { class: "fd-pag" },
-      el("div", { class: "fd-pcab" }, el("b", { text: "Folha diária · " + (cti ? "CTI" : "Enfermaria") }), el("span", { text: hoje })),
-      ...FD_BL.map(([k, L, t]) => bl(k, L, t, k === "a" ? vits : null)));
+    const folha = cti ? fdPagCti(id, txt, bl, hoje) : fdPagEnf(id, txt, bl, hoje);
     if (!fdOpt.ex) return [folha];
     const x = fdExCache.get(id + ":" + fdOpt.dias + ":" + String(p.data.bio_pront || "").replace(/\D/g, ""));
     if (!x || !x.u){ semEx.push(ptLabel(p) + (x && x.erro ? " (" + x.erro.replace(/\.$/, "") + ")" : "")); return [folha]; }   // sem exames: não gasta folha
@@ -8887,6 +8966,36 @@ function fdMontaPrint(){
   out.querySelectorAll(".fd-pt").forEach(e => { if (e.textContent) fdCabe(e, 6.5, e.closest(".fd-a,.fd-r") ? 11 : 9); });
   out.classList.remove("fd-medir");
   const m = $("#fdMsg"); if (m) m.textContent = semEx.length ? "Sem folha de exames: " + semEx.join("; ") + "." : "";
+}
+function fdPagCti(id, txt, bl, hoje){
+  const vits = el("div", { class: "fd-pv n" + FD_VIT.cti.length }, ...FD_VIT.cti.map((l, n) => el("div", { class: "fd-pvi" }, el("span", { text: l }), el("b", { text: txt("v" + n) }))));
+  return el("section", { class: "fd-pag" },
+    el("div", { class: "fd-pcab" }, el("b", { text: "Folha diária · CTI" }), el("span", { text: hoje })),
+    ...FD_BL.map(([k, L, t]) => bl(k, L, t, k === "a" ? vits : null)));
+}
+// enfermaria no modelo do autor (07/12/2026)
+function fdPagEnf(id, txt, bl, hoje){
+  const cb = (on, t) => el("span", { class: "fd-cbw" }, el("span", { class: "fd-cb" + (on ? " on" : ""), text: on ? "✓" : "" }), t);
+  const campo = (l, v, u) => el("div", { class: "fd-ec" }, el("span", { text: l + ":" }), el("span", { class: "fd-lin", text: v }), u ? el("span", { text: u }) : null);
+  const ph = (L, t) => el("div", { class: "fd-ph" }, el("span", { class: "fd-l", text: L }), el("span", { text: t }));
+  const v = n => txt("v" + n);
+  const a = el("div", { class: "fd-pb fd-a" }, ph("A", "Avaliação"),
+    el("div", { class: "fd-ev5" }, ...FD_ENF_V.slice(0, 5).map(([l, u], n) => campo(l, v(n), u))),
+    el("div", { class: "fd-ev5" }, campo("Diurese", v(5)), campo("Evacuação", v(6)),
+      el("div", { class: "fd-ec fd-eg" }, el("small", { text: "Glicemia (4 aferições / 24h):" }),
+        el("div", { class: "fd-eg4" }, ...[0, 1, 2, 3].map(n => el("span", {}, el("small", { text: (n + 1) + "ª:" }), el("span", { class: "fd-lin", text: txt("g" + n) })))))),
+    el("div", { class: "fd-eq" }, ...FD_ENF_Q.map((q, n) => el("div", {}, "• " + q + " ", cb(txt("q" + n) === "S", "Sim"), cb(txt("q" + n) === "N", "Não")))),
+    el("div", { class: "fd-eqx" }, el("div", { class: "fd-eqt", text: "Queixas e demandas espontâneas:" }), el("div", { class: "fd-pt fd-pauta", text: txt("a") })));
+  const linhas = txt("r").split("\n").map(x => x.replace(/^\s*(?:[-•·*]|\d+[.)])\s*/, "").trim()).filter(Boolean);
+  const nl = Math.max(6, Math.ceil(linhas.length / 2));
+  const r = el("div", { class: "fd-pb fd-r" }, ph("R", "Recomendação · condutas do dia"),
+    el("ul", { class: "fd-rl", style: `grid-template-rows:repeat(${nl},1fr)` }, ...Array.from({ length: nl * 2 }, (_, n) => el("li", { text: linhas[n] || "" }))));
+  return el("section", { class: "fd-pag enf" },
+    el("div", { class: "fd-pcab" }, el("span", { class: "fd-pct" }, el("b", { text: "Folha diária · Enfermaria" }), (() => { const m = el("span", { class: "fd-marca" }); m.innerHTML = FD_LOGO + "<span>Anamnesia</span>"; return m; })()), el("span", { text: hoje })),
+    bl("i", "I", "Identificação"), bl("s", "S", "Situação · lista de problemas"), bl("b", "B", "Background · contexto da internação e histórico prévio"),
+    a, r,
+    el("div", { class: "fd-ativ" }, el("b", { text: "✓ Atividades concluídas:" }), ...FD_ENF_AT.map((t, n) => cb(txt("c" + n) === "1", t))),
+    el("div", { class: "fd-ass" }, el("span", { text: "Assinatura / Carimbo" })));
 }
 async function fdGerar(){
   const ids = fdPacs().map(([id]) => id).filter(id => fdSel.has(id)); if (!ids.length) return;
