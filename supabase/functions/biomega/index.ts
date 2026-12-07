@@ -105,6 +105,9 @@ function forma(j: any): string {
   if (r0 && typeof r0 === "object" && !Array.isArray(r0)) txt += ` [${nomes(r0)}]`;
   txt += `; cell=${tipo(c)}`;
   if (c && typeof c === "object" && !Array.isArray(c)) txt += ` [${nomes(c)}]`;
+  // nº de células das primeiras linhas (título do laudo = 9, resultado = 8 no formato de 05/12/2026)
+  const tams = lista(j.rows).slice(0, 12).map((r: any) => { const x = r && typeof r === "object" && !Array.isArray(r) ? r.cell : r; return Array.isArray(x) ? x.length : tipo(x); });
+  if (tams.length) txt += `; células=${tams.join(",")}`;
   return txt;
 }
 /** Linha do jqGrid → {coluna: valor}. Aceita os formatos do jqGrid:
@@ -120,7 +123,11 @@ function linhaParaDict(row: any, colunas: string[]): Record<string, unknown> {
     return d;
   };
   const porPosicao = (cell: unknown[]) => {
-    const c = cell.length === colunas.length + 1 ? cell.slice(1) : cell; // multiselect inclui a coluna "cb"
+    // multiselect inclui a coluna "cb" no começo: só é tirada quando a 1ª célula é mesmo uma caixinha (vazia, "<input…>", "on").
+    // Antes saía pelo tamanho, e uma linha de título de laudo com uma célula a mais ("URE - UREIA" | "ABH" | … | 10 células)
+    // perdia o nome: o app ficava sem o laudo e "RESULTADO" da ureia, creatinina e eletrólitos não virava exame (07/12/2026)
+    const cb = (x: unknown) => x == null || /^\s*$|<input|checkbox|^\s*(cb|on|off|true|false)\s*$/i.test(String(x));
+    const c = cell.length === colunas.length + 1 && cb(cell[0]) ? cell.slice(1) : cell;
     const d: Record<string, unknown> = {};
     colunas.forEach((k, i) => { d[k] = c[i]; });
     return d;

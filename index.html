@@ -1823,7 +1823,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-06a";
+const APP_VERSAO = "2026-12-07a";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -6691,6 +6691,10 @@ const BIO = (() => {
   // a coluna de situação do laudo ("PA2", "NPC", "ABH"), como todos os títulos do portal; antes a hemocultura não abria laudo e o
   // microrganismo dela ia para a cultura anterior (ex.: secreção pulmonar)
   const CABECALHO_LONGO = /^[A-Z0-9ÇÁÉÍÓÚÀÂÊÔÃÕ]{2,10}\s*-\s*(.+)$/, SITUACAO_LAUDO = /^[A-Z0-9]{2,5}$/;
+  // situação de impressão do laudo (3ª coluna do título: "IMPRESSO", "ASSINADO", "ASSINADO/PARCIAL"): também marca título,
+  // mesmo se a coluna da situação vier com número (07/12/2026: ureia, creatinina e eletrólitos sumiram porque os títulos
+  // não eram reconhecidos e "RESULTADO" ficava sem o nome do laudo)
+  const STATUS_COL = /^(impresso|assinado|liberado|parcial|em andamento|digitado|conferido|nao impresso)\b/;
   // observações das culturas e dos antibiogramas ficam ("POSSÍVEL CONTAMINANTE…"); nos outros exames continuam fora (RUIDO)
   const LAUDO_MICRO = /cultur|antibiogram|\btsa\b|sensibilidade|bacterioscop/;
   const VALOR_NUMERICO = /^[<>=~]?\s*-?\d/;
@@ -6716,7 +6720,7 @@ const BIO = (() => {
   // pedidos: na ordem da função; linhasDe(pedido) devolve as linhas já lidas (ou {erro})
   function processar(prontuario, pedidos, linhasDe, dias){
     prontuario = String(prontuario).replace(/\D/g, "");
-    const resultados = [], avisos = [], vistos = new Set(), cron = new Map();
+    const resultados = [], avisos = [], vistos = new Set(), cron = new Map(); let semTitulo = false;
     pedidos.map((p, i) => ({ p, i })).filter(x => !x.p._pulado && x.p._data)
       .map(x => ({ ...x, k: [x.p._data.ord, horaDe(x.p.entrada), numSol(x.p.solicitacao), x.i] }))
       .sort((a, b) => { for (let i = 0; i < 4; i++) if (a.k[i] !== b.k[i]) return a.k[i] - b.k[i]; return 0; })
@@ -6733,7 +6737,7 @@ const BIO = (() => {
       // iLaudo = nº do laudo dentro do pedido (vários "AUTO - ANTIBIOGRAMA AUTOMATIZADO ( MIC)" com o mesmo nome no mesmo pedido,
       // resposta real de 05/12/2026: o "CARBAPENEMASE POSITIVO" do 2º sumia como repetido); nRes = "RESULTADO n" em curso;
       // nomes = parâmetros já vistos no laudo (a urina I traz "LEUCÓCITOS" duas vezes: fita e sedimento)
-      let iLaudo = 0, nRes = 0, nomes = new Map();
+      let iLaudo = 0, nRes = 0, nomes = new Map(), nTit = 0;
       linhas.forEach((linha, ordemLinha) => {
         let parametro = linha.Parametro || "";
         const valor = semEntidade(linha.Result), calculado = semEntidade(linha.Calcu), unidadeMed = linha.Unidmed || "";
@@ -6746,8 +6750,15 @@ const BIO = (() => {
         const obsMicro = /^observac/.test(normalizar(parametro)) && LAUDO_MICRO.test(normalizar(laudo || grupo));
         if (!parametro || (RUIDO.test(normalizar(parametro)) && !obsMicro)) return;
         const titulo = (!VALOR_NUMERICO.test(valor) && CABECALHO.exec(parametro))
-          || (SITUACAO_LAUDO.test(valor) && !VALOR_NUMERICO.test(valor) && !VALOR_NUMERICO.test(calculado) && CABECALHO_LONGO.exec(parametro));
+          || (SITUACAO_LAUDO.test(valor) && !VALOR_NUMERICO.test(valor) && !VALOR_NUMERICO.test(calculado) && CABECALHO_LONGO.exec(parametro))
+          || (STATUS_COL.test(normalizar(calculado)) && CABECALHO_LONGO.exec(parametro));
+        // título que chegou sem o nome (a 1ª célula, "COD - NOME", perdida no caminho): "ABH" | "IMPRESSO". Fecha o laudo anterior,
+        // para os exames seguintes não herdarem o nome dele (ex.: o leucócito da urina ia para o hemograma)
+        if (!titulo && SITUACAO_LAUDO.test(parametro.trim()) && STATUS_COL.test(normalizar(valor)) && !calculado){
+          grupo = laudo = ""; iLaudo++; nRes = 0; nomes = new Map(); return;
+        }
         if (titulo){
+          nTit++;
           // "ANTIBIOGRAMA AUTOMATIZADO ( MIC) 05" (05/12/2026): o número no fim é do laboratório; fica "… (MIC)" como os outros
           grupo = laudo = stripChars(titulo[1].replace(STATUS_LAUDO, "").trim(), " -").replace(/\(\s*MIC\s*\)\s*\d*$/i, "(MIC)");
           iLaudo++; nRes = 0; nomes = new Map();
@@ -6780,11 +6791,19 @@ const BIO = (() => {
         resultados.push({ data: data.br, solicitacao, grupo, laudo, exame: parametro, resultado: valor || calculado, calculado: valor ? calculado : "",
           unidade: unidadeMed, alterado: !!linha.Flegui, flag: linha.Flegui || "", pendente: false, peso, ped: ordemPedido, il: iLaudo, seq: ordemPedido * 1e4 + ordemLinha, _ord: [-data.ord, peso, ordemPedido, ordemLinha] });
       });
+      // nenhum título de laudo reconhecido num pedido com resultados: formato novo do portal. Mostra as 3 primeiras linhas (só
+      // nomes de exame, situação e valores; o down=D não traz nome nem prontuário) para o autor enviar ao Claude
+      const uteis = linhas.filter(l => l.Parametro && !/^linha\d+$/i.test(String(l.Parametro).trim()));
+      if (!nTit && uteis.length >= 3 && !semTitulo){
+        semTitulo = true;
+        avisos.push("Diagnóstico técnico (envie ao Claude) – os laudos vieram sem título reconhecível; primeiras linhas: "
+          + uteis.slice(0, 3).map(l => "[" + [l.Parametro, l.Result, l.Calcu, l.Unidmed].map(x => String(x || "").slice(0, 40)).join(" | ") + "]").join(" "));
+      }
     });
     if (!pedidos.length) avisos.push(`Nenhum pedido encontrado para este prontuário nos últimos ${dias} dias.`);
     resultados.sort((a, b) => { for (let i = 0; i < 4; i++) if (a._ord[i] !== b._ord[i]) return a._ord[i] - b._ord[i]; return 0; });
     resultados.forEach(r => delete r._ord);
-    return { resultados, avisos, pedidos: pedidos.length };   // o sexo vem de prepararPedidos
+    return { resultados, avisos, pedidos: pedidos.length, semTitulo };   // o sexo vem de prepararPedidos
   }
   // checagens feitas antes de buscar os resultados (prontuário diferente, data ilegível) e o sexo
   function prepararPedidos(prontuario, pedidos){
@@ -7189,7 +7208,7 @@ async function bioCarregar(pront, dias, unidade, aviso, cred){
   if (!pedidos.length && r1.forma) diag.push("Diagnóstico técnico (envie ao Claude) – pedidos: " + r1.forma + " · unidade usada: " + (r1.unidade || "?"));
   if (pedidos.length && pedidos.every(x => !x.solicitacao && !x.entrada)) diag.push("Diagnóstico técnico (envie ao Claude) – pedidos: " + (r1.forma || "sem forma"));
   const sexo = BIO.prepararPedidos(pront, pedidos);
-  const validos = pedidos.filter(x => !x._pulado), lidos = new Map();
+  const validos = pedidos.filter(x => !x._pulado), lidos = new Map(); let formaRes = "";
   const lerLotes = async (lista, rotulo) => {
     for (let i = 0; i < lista.length; i += BIO_LOTE){
       const lote = lista.slice(i, i + BIO_LOTE);
@@ -7198,6 +7217,7 @@ async function bioCarregar(pront, dias, unidade, aviso, cred){
       try { r2 = await bioChamarDeNovo({ acao: "resultados", unidade: r1.unidade || unidade, pedidos: lote.map(x => ({ infopac: x.infopac })) }, cred); }
       catch(e){ r2 = { ok: false, erro: e.message }; }
       if (r2 && r2.ok){
+        if (r2.forma && !formaRes) formaRes = String(r2.forma);
         (r2.resultados || []).forEach(x => { if (!x.erro || !(lidos.get(x.infopac) || {}).linhas) lidos.set(x.infopac, x); });
         const linhas = (r2.resultados || []).flatMap(x => x.linhas || []);
         if (linhas.length && linhas.every(l => !l.Parametro) && !diag.some(d => d.includes("resultados"))) diag.push("Diagnóstico técnico (envie ao Claude) – resultados: " + (r2.forma || "sem forma"));
@@ -7214,6 +7234,7 @@ async function bioCarregar(pront, dias, unidade, aviso, cred){
   const falhos = validos.filter(x => { const l = lidos.get(x.infopac); return !l || l.erro; });
   if (falhos.length && !loginRecusado) await lerLotes(falhos, "Lendo de novo os que falharam");
   const e = BIO.processar(pront, pedidos, x => lidos.get(x.infopac) || { erro: "sem resposta do portal." }, dias);
+  if (e.semTitulo && formaRes) diag.push("Diagnóstico técnico (envie ao Claude) – resultados: " + formaRes);
   e.avisos.push(...diag);
   return { ...e, pront, dias, sexo, unidadeUsada: r1.unidade || unidade, series: BIO.series(e.resultados) };
 }
