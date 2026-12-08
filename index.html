@@ -1054,22 +1054,22 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .fd-pvi{border:.3mm solid #b9b9b9;border-radius:1.5mm;height:10mm;padding:.6mm 1.4mm;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between}
 .fd-pvi span{font-size:6.5pt;color:#555}.fd-pvi b{font-size:9pt}
 /* folha diária da enfermaria no modelo do autor (07/12/2026) */
-.fd-pag.enf{gap:2mm;font-size:9pt;color:#1B2A41}
-.fd-pag.enf .fd-pcab{align-items:center;font-size:11.5pt;padding-bottom:1.4mm}
+.fd-pag.nv{gap:2mm;font-size:9pt;color:#1B2A41}
+.fd-pag.nv .fd-pcab{align-items:center;font-size:11.5pt;padding-bottom:1.4mm}
 .fd-pct{display:flex;align-items:center;gap:4mm}
 .fd-marca{display:inline-flex;align-items:center;gap:1.4mm;font-weight:400;font-size:10.5pt}
 .fd-marca svg{width:6mm;height:6mm}
-.fd-pag.enf .fd-pb{border-color:#C9D3DF;border-radius:2.5mm;padding:1.8mm 3mm 2mm}
-.fd-pag.enf .fd-ph{font-size:9pt;margin-bottom:1.2mm}
-.fd-pag.enf .fd-ph .fd-l{width:5.6mm;height:5.6mm;font-size:8pt}
-.fd-pag.enf .fd-i{flex:0 0 19mm}
-.fd-pag.enf .fd-a{flex:1 1 auto;gap:1.6mm;min-height:64mm}
-.fd-pag.enf .fd-r{flex:0 0 auto;min-height:44mm}
+.fd-pag.nv .fd-pb{border-color:#C9D3DF;border-radius:2.5mm;padding:1.8mm 3mm 2mm}
+.fd-pag.nv .fd-ph{font-size:9pt;margin-bottom:1.2mm}
+.fd-pag.nv .fd-ph .fd-l{width:5.6mm;height:5.6mm;font-size:8pt}
+.fd-pag.nv .fd-i{flex:0 0 19mm}
+.fd-pag.nv .fd-a{flex:1 1 auto;gap:1.6mm;min-height:64mm}
+.fd-pag.nv .fd-r{flex:0 0 auto;min-height:44mm}
 .fd-ev5{display:grid;grid-template-columns:repeat(5,1fr);gap:1.6mm;flex:none}
 .fd-ec{border:.3mm solid #C9D3DF;border-radius:1.8mm;background:#F4F6F9;min-height:8.5mm;padding:1mm 2mm;box-sizing:border-box;display:flex;align-items:center;gap:1.2mm;font-size:9pt;color:#1B2A41;min-width:0}
 .fd-lin{flex:1 1 auto;min-width:5mm;border-bottom:.3mm solid #555;min-height:4mm;font-weight:700;white-space:nowrap;overflow:hidden}
 .fd-ev5:nth-child(2) .fd-ec .fd-lin{flex:0 1 12mm}
-.fd-pag.enf .fd-i .fd-pt{background:none;line-height:1.45;--fs:9.5pt}
+.fd-pag.nv .fd-i .fd-pt{background:none;line-height:1.45;--fs:9.5pt}
 .fd-eg{grid-column:3 / span 3;flex-direction:column;align-items:stretch;gap:.6mm}
 .fd-eg small{font-size:7pt;color:#555}
 .fd-eg4{display:grid;grid-template-columns:repeat(4,1fr);gap:2mm}
@@ -1085,9 +1085,41 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .fd-rl{list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-template-columns:1fr 1fr;column-gap:7mm;flex:1 1 auto;min-height:0}
 .fd-rl li{position:relative;border-bottom:.3mm solid #b9b9b9;padding:0 0 .4mm 3.6mm;display:flex;align-items:flex-end;min-height:5.6mm;font-size:9.5pt;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .fd-rl li::before{content:"•";position:absolute;left:.4mm;bottom:.2mm;color:#1F3A5F;font-weight:700}
-.fd-pag.enf .fd-ativ{flex:none;border:.3mm solid #C9D3DF;border-radius:2.5mm;padding:1.8mm 3mm;display:flex;align-items:center;gap:4mm;font-size:9.5pt}
-.fd-pag.enf .fd-ativ b{color:#1F3A5F}
+.fd-pag.nv .fd-ativ{flex:none;border:.3mm solid #C9D3DF;border-radius:2.5mm;padding:1.8mm 3mm;display:flex;align-items:center;gap:4mm;font-size:9.5pt}
+.fd-pag.nv .fd-ativ b{color:#1F3A5F}
 .fd-ass{flex:none;margin-top:auto;align-self:flex-end;width:60mm;border-top:.3mm solid #888;text-align:center;font-size:8pt;color:#555;padding-top:.8mm}
+/* folha diária do CTI no modelo do autor (08/12/2026) */
+.fd-pag.cti{font-size:8pt}
+.fd-pag.cti .fd-i{flex:0 0 auto}
+.fd-pag.cti .fd-s{flex:0 1 auto;min-height:30mm;max-height:95mm}
+.fd-pag.cti .fd-be{flex:0 1 auto;min-height:20mm}
+.fd-pag.cti .fd-a{flex:0 0 auto;min-height:0;gap:0}
+.fd-pag.cti .fd-r{flex:1 20 auto;min-height:30mm}
+.fd-ar{display:flex;align-items:baseline;gap:2mm 3.5mm;flex-wrap:nowrap;white-space:nowrap;line-height:4.4mm;height:4.4mm;min-width:0}
+.fd-ar.vp{font-size:7.1pt;gap:1.2mm}.fd-ar.vp .fd-ln{min-width:5mm;padding:0 .4mm}.fd-ar.vp .fd-un{margin:0 .4mm}.fd-ar.vp .fd-cl{margin-right:.6mm}
+.fd-a2{display:grid;grid-template-columns:1fr 1fr;column-gap:6mm;line-height:4.4mm;grid-auto-rows:4.4mm}
+.fd-a2.inf{grid-template-columns:1.6fr 1fr}
+.fd-c{display:inline-flex;align-items:baseline;white-space:nowrap;flex:none}
+.fd-c.grow{flex:1 1 auto;min-width:0}
+.fd-cl{margin-right:1mm}.fd-un{margin:0 .8mm}.fd-op1{white-space:nowrap}
+.fd-c.grow .fd-ln{flex:1 1 auto}
+.fd-ln{display:inline-block;border-bottom:.3mm solid #555;min-width:8mm;height:3.5mm;line-height:3.5mm;padding:0 1mm;text-align:center;font-weight:700;overflow:hidden;text-overflow:ellipsis;vertical-align:baseline}
+.fd-op1{margin-right:3mm}
+.fd-at{font-weight:700;color:#1B2A41;margin-top:.7mm;font-size:8.2pt;line-height:4mm}
+.fd-pag.cti .fd-i .fd-ar{gap:6mm}
+.fd-sx{white-space:normal;--lh:calc(var(--fs) * 1.5);display:flex;flex-direction:column}
+.fd-sx > *{flex:none}
+.fd-sx b{font-size:inherit;line-height:var(--lh);margin-top:.6mm}
+.fd-nl{border-bottom:.3mm solid #c8c8c8;min-height:var(--lh);line-height:var(--lh)}
+.fd-sxp{white-space:pre-wrap;line-height:var(--lh);min-height:var(--lh);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--lh) - .3mm),#c8c8c8 calc(var(--lh) - .3mm),#c8c8c8 var(--lh))}
+.fd-sxp.n2{min-height:calc(var(--lh) * 2)}
+/* tela (CTI) */
+.fd-vits.cti{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+.fd-vits .fd-w2{grid-column:span 2}
+.fd-csub{font-weight:700;color:var(--accent);margin:10px 0 6px;font-size:.92rem}
+.fd-auto output{display:block;border:1px dashed var(--line);border-radius:var(--radius);padding:8px;font-size:.9rem;min-height:1.2em}
+.fd-op{background:var(--bg);border-radius:var(--radius);padding:8px 12px;margin-bottom:6px;font-size:.88rem}
+.fd-sheet .fd-solo{max-width:220px;margin-bottom:6px}
 /* tela */
 .fd-sheet .fd-glic{margin-bottom:8px}
 .fd-g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
@@ -1871,7 +1903,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-08a";
+const APP_VERSAO = "2026-12-08b";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -8879,9 +8911,29 @@ function fdDaFicha(p){
     atb && "Antimicrobianos em uso: " + atb, atbp && "Antimicrobianos prévios: " + atbp].filter(Boolean).join("\n");
   return { i, s: probs.join("\n"), b };
 }
+// folha do CTI no modelo do autor (08/12/2026): campos puxados da ficha, por bloco (caixas "Puxar da ficha")
+const FD_CTI_FICHA = { ib: "i", in: "i", ii: "i", ip: "i", ia: "i", ic: "i", sp: "s", sc: "s", sa: "s", be: "b" };
+function fdDaFichaCti(p){
+  const d = p.data || {}, v = k => String(d[k] == null ? "" : d[k]).trim(), dd = CALC.dcti(d);
+  const probs = []; for (let n = 1; n <= 12; n++){ const t = mvProbCorta(v(`prob_${n}`), null).t; if (t) probs.push(t); }
+  const ev = []; for (let i = 1; i <= 40; i++){ const t = v(`evint_${i}`); if (t) ev.push({ dt: v(`evint_${i}_d`), t }); }
+  ev.sort((a, b) => (a.dt || "").localeCompare(b.dt || ""));
+  return { ib: v("leito"), in: v("nome"), ii: v("idade").replace(/\s*anos?$/i, ""), ip: CALC.pp(d),
+    ia: v("adm_hosp") ? brDate(v("adm_hosp")) : "", ic: v("adm_cti") ? brDate(v("adm_cti")) + (dd ? ` (D${dd})` : "") : "",
+    sp: probs.join("\n"), sc: admUmaLinha(v("motivo")).replace(/ \| /g, " "), sa: psAtbTxt(d, "atbs"),
+    be: ev.map(x => (x.dt ? brDate(x.dt) + " – " : "") + x.t).join("\n") };
+}
 const fdTxt = (id, k) => { const key = id + ":" + k; if (fdEd.has(key)) return fdEd.get(key);
   if (k === "i" || k === "s" || k === "b") return fdOpt[k] ? fdDaFicha(store.patients[id])[k] : "";
+  if (FD_CTI_FICHA[k] && store.patients[id].tpl === "cti") return fdOpt[FD_CTI_FICHA[k]] ? fdDaFichaCti(store.patients[id])[k] : "";
   return ""; };
+// cálculos automáticos da folha do CTI (as mesmas fórmulas da ficha, CALC.pam e CALC.dkgh; peso real da ficha)
+function fdAutoCti(id){
+  const t = k => fdTxt(id, k), d = store.patients[id].data || {};
+  const pam = CALC.pam({ pas: t("pas"), pad: t("pad") });
+  const dk = String(t("diu")).trim() ? CALC.dkgh({ diurese: t("diu"), peso: d.peso, bh_per: t("bhp") === "12" ? "12h" : "24h" }) : "";
+  return { pam, dk };
+}
 const FD_BL = [["i", "I", "Identificação"], ["s", "S", "Situação · lista de problemas"], ["b", "B", "Background · contexto da internação e histórico prévio"],
   ["a", "A", "Avaliação"], ["r", "R", "Recomendação · condutas do dia (após discussão com a preceptoria/horizontal)"]];
 function renderFd(){
@@ -8916,6 +8968,7 @@ function renderFd(){
 function fdFolhaTela(id){
   const p = store.patients[id], d = p.data || {}, cti = p.tpl === "cti";
   if (!cti) return fdFolhaTelaEnf(id);
+  return fdFolhaTelaCti(id);
   const area = (k, rows, cls) => el("textarea", { class: "fd-ta" + (cls ? " " + cls : ""), rows: String(rows), "data-fdk": id + ":" + k, "aria-label": k }, fdTxt(id, k));
   const vit = FD_VIT[p.tpl].map((l, n) => el("label", { class: "fd-v" }, el("span", { text: l }), el("input", { type: "text", "data-fdk": `${id}:v${n}`, value: fdTxt(id, "v" + n) })));
   return el("article", { class: "fd-sheet" },
@@ -8946,12 +8999,55 @@ function fdFolhaTelaEnf(id){
     el("div", { class: "fd-ativ" }, el("b", { text: "✓ Atividades concluídas:" }),
       ...FD_ENF_AT.map((t, n) => el("label", { class: "fd-sn" }, el("input", { type: "checkbox", "data-fdsn": `${id}:c${n}`, value: "1", checked: fdTxt(id, "c" + n) === "1" ? true : null }), el("span", { text: t })))));
 }
-$("#fd").addEventListener("input", e => { const k = e.target.dataset && e.target.dataset.fdk; if (k) fdEd.set(k, e.target.value); });
+function fdFolhaTelaCti(id){
+  const p = store.patients[id];
+  const area = (k, rows, rot, cls) => el("textarea", { class: "fd-ta" + (cls ? " " + cls : ""), rows: String(rows), "data-fdk": id + ":" + k, "aria-label": rot }, fdTxt(id, k));
+  const inp = (k, rot, un, cls) => el("label", { class: "fd-v" + (cls ? " " + cls : "") }, el("span", { text: rot + (un ? " (" + un + ")" : "") }), el("input", { type: "text", "data-fdk": `${id}:${k}`, value: fdTxt(id, k), "aria-label": rot }));
+  const auto = (k, rot) => el("div", { class: "fd-v fd-auto" }, el("span", { text: rot + " · automático" }), el("output", { "data-fdauto": `${id}:${k}` }));
+  const op = (k, rot, ops) => el("div", { class: "fd-q fd-op" }, el("span", { text: rot }),
+    ...ops.map(([v, l]) => el("label", { class: "fd-sn" }, el("input", { type: "checkbox", "data-fdsn": `${id}:${k}`, value: v, checked: fdTxt(id, k) === v ? true : null }), el("span", { text: l }))));
+  const sub = t => el("div", { class: "fd-csub", text: t });
+  const tit = (L, t) => el("div", { class: "fd-st" }, el("span", { class: "fd-l", text: L }), el("span", { text: t }));
+  const g = (...kids) => el("div", { class: "fd-vits cti" }, ...kids);
+  const sn = [["S", "Sim"], ["N", "Não"]];
+  const box = el("article", { class: "fd-sheet cti", "data-fdpid": id },
+    el("div", { class: "fd-sh" }, el("b", { text: ptLabel(p) }), el("span", { text: "CTI · " + brDate(todayISO()) })),
+    el("div", { class: "fd-sb" }, tit("I", "Identificação"), g(inp("ib", "Box"), inp("in", "Nome", "", "fd-w2"), inp("ii", "Idade"), inp("ip", "Peso predito", "kg"), inp("ia", "Data da admissão"), inp("ic", "Admissão CTI"))),
+    el("div", { class: "fd-sb" }, tit("S", "Situação · Lista de problemas, contexto e antibióticos"),
+      el("label", { class: "fd-v" }, el("span", { text: "Lista de problemas (uma linha por problema)" }), area("sp", 4, "Lista de problemas")),
+      el("label", { class: "fd-v" }, el("span", { text: "Contexto da internação" }), area("sc", 4, "Contexto da internação")),
+      el("label", { class: "fd-v" }, el("span", { text: "Antibióticos em uso" }), area("sa", 2, "Antibióticos em uso"))),
+    el("div", { class: "fd-sb" }, tit("B", "Background · Evoluções diárias durante a internação no CTI"), area("be", 5, "Evoluções diárias")),
+    el("div", { class: "fd-sb" }, tit("A", "Avaliação · CTI"),
+      sub("Dados vitais"), g(inp("pas", "PAS", "mmHg"), inp("pad", "PAD", "mmHg"), auto("pam", "PAM"), inp("fc", "FC", "bpm"), inp("fr", "FR", "irpm"), inp("spo2", "SpO2", "%"), inp("tmax", "Tmáx", "°C")),
+      sub("Balanço hídrico"), op("bhp", "Período", [["12", "12 h (plantão noturno)"], ["24", "24 h (plantão diurno)"]]),
+      g(inp("gan", "Ganhos", "mL"), inp("per", "Perdas", "mL"), inp("bh", "Balanço hídrico", "mL"), inp("bha", "BH acumulado", "mL"), inp("diu", "Diurese", "mL"), auto("dk", "Diurese (mL/kg/h)")),
+      sub("Ventilação"), op("tot", "TOT", sn), inp("totd", "Data do TOT", "", "fd-solo"), op("tqt", "TQT", sn),
+      op("vm", "Suporte ventilatório", [["AA", "AA"], ["CNBF", "CNBF"], ["VCV", "VCV"], ["PCV", "PCV"], ["PSV", "PSV"]]),
+      g(inp("vc", "Volume corrente", "mL"), inp("frp", "FR programada", "irpm"), inp("peep", "PEEP", "cmH₂O"), inp("fio2", "FiO2", "%"), inp("flx", "Fluxo insp.", "L/min"), inp("ppico", "Ppico", "cmH₂O"), inp("pplato", "Pplatô", "cmH₂O")),
+      sub("Neurológico e sedoanalgesia"), op("esc", "Escala", [["RASS", "RASS"], ["Glasgow", "Glasgow"]]),
+      g(inp("escv", "Score / nível"), inp("sed", "Sedativo em uso", "", "fd-w2"), inp("sedi", "Infusão", "mL/h"), inp("ana", "Analgésico em uso", "", "fd-w2"), inp("anai", "Infusão", "mL/h")),
+      sub("Drogas vasoativas (DVA em uso)"), g(...[1, 2, 3].flatMap(n => [inp("dva" + n, "DVA " + n, "", "fd-w2"), inp("dva" + n + "i", "Infusão", "mL/h")])),
+      sub("Dieta e invasões"), op("via", "Nutrição / dieta: via", [["SNE", "SNE"], ["SNG", "SNG"], ["VO", "VO"], ["NPT", "NPT"]]),
+      g(inp("form", "Fórmula e meta", "", "fd-w2"), inp("inv", "Invasões / acessos (CVC, CDL, PAI, SVD etc.)", "", "fd-w2"))),
+    el("div", { class: "fd-sb" }, tit("R", "Recomendação · condutas do dia"), el("p", { class: "sub", text: "Uma conduta por linha: cada linha vira um tópico (•) na folha, em duas colunas." }), area("r", 6, "Condutas do dia", "fd-pauta")),
+    el("div", { class: "fd-ativ" }, el("b", { text: "✓ Atividades concluídas:" }),
+      ...FD_ENF_AT.map((t, n) => el("label", { class: "fd-sn" }, el("input", { type: "checkbox", "data-fdsn": `${id}:c${n}`, value: "1", checked: fdTxt(id, "c" + n) === "1" ? true : null }), el("span", { text: t })))));
+  fdAutoMostra(box, id);
+  return box;
+}
+function fdAutoMostra(box, id){
+  const a = fdAutoCti(id);
+  box.querySelectorAll("[data-fdauto]").forEach(o => { const k = o.dataset.fdauto.split(":").pop(); o.textContent = a[k] || "—"; });
+}
+$("#fd").addEventListener("input", e => { const k = e.target.dataset && e.target.dataset.fdk; if (k){ fdEd.set(k, e.target.value);
+  const sh = e.target.closest(".fd-sheet.cti"); if (sh) fdAutoMostra(sh, sh.dataset.fdpid); } });
 $("#fd").addEventListener("change", e => {
   const t = e.target;
   if (t.dataset.fdsn){   // Sim/Não (um só por pergunta) e atividades concluídas
     fdEd.set(t.dataset.fdsn, t.checked ? t.value : "");
     if (t.checked) t.closest(".fd-q, .fd-ativ").querySelectorAll(`input[data-fdsn="${CSS.escape(t.dataset.fdsn)}"]`).forEach(o => { if (o !== t) o.checked = false; });
+    const sh = t.closest(".fd-sheet.cti"); if (sh) fdAutoMostra(sh, sh.dataset.fdpid);
     return;
   }
   if (t.dataset.fdpid){ if (t.checked) fdSel.add(t.dataset.fdpid); else fdSel.delete(t.dataset.fdpid); renderFd(); }
@@ -9003,16 +9099,75 @@ function fdMontaPrint(){
   }));
   // medir com a largura da folha (A4 em pé, margens de 8 mm) e ajustar a letra de cada quadro
   out.classList.add("fd-medir");
-  out.querySelectorAll(".fd-pt").forEach(e => { if (e.textContent) fdCabe(e, 6.5, e.closest(".fd-a,.fd-r") ? 11 : 9); });
+  out.querySelectorAll(".fd-pt").forEach(e => { if (e.textContent && !e.closest(".fd-pag.cti .fd-s, .fd-pag.cti .fd-be")) fdCabe(e, 6.5, e.closest(".fd-a,.fd-r") ? 11 : 9); });
+  // CTI: S e B diminuem a letra juntos (a mesma nos dois), até os dois caberem
+  out.querySelectorAll(".fd-pag.cti").forEach(f => {
+    const es = [...f.querySelectorAll(".fd-s .fd-pt, .fd-be .fd-pt")], cabe = () => es.every(e => e.scrollHeight <= e.clientHeight + 1);
+    let fs = 9; for (; fs >= 6.5; fs -= .25){ es.forEach(e => e.style.setProperty("--fs", fs + "pt")); if (cabe()) break; }
+    if (fs < 6.5) es.forEach(e => { if (e.scrollHeight > e.clientHeight + 1) e.classList.add("corta"); });
+  });
+  // CTI: a R ocupa o que sobrou da folha, com linhas de 6 mm
+  out.querySelectorAll(".fd-pag.cti .fd-rl").forEach(ul => { const px = 6 * 96 / 25.4, n = Math.max(5, Number(ul.dataset.min) || 0, Math.floor(ul.clientHeight / px));
+    const tx = [...ul.children].map(li => li.textContent).filter(Boolean);
+    ul.style.gridTemplateRows = `repeat(${n},1fr)`; ul.replaceChildren(...Array.from({ length: n * 2 }, (_, i) => el("li", { text: tx[i] || "" }))); });
   out.classList.remove("fd-medir");
   const m = $("#fdMsg"); if (m) m.textContent = semEx.length ? "Sem folha de exames: " + semEx.join("; ") + "." : "";
 }
+// CTI no modelo do autor (08/12/2026): I com os campos da ficha; S com problemas, contexto e antibióticos; B com as evoluções diárias;
+// A com dados vitais, balanço hídrico, ventilação, neurológico/sedoanalgesia, DVA, dieta e invasões; R em tópicos; atividades e assinatura
 function fdPagCti(id, txt, bl, hoje){
-  const vits = el("div", { class: "fd-pv n" + FD_VIT.cti.length }, ...FD_VIT.cti.map((l, n) => el("div", { class: "fd-pvi" }, el("span", { text: l }), el("b", { text: txt("v" + n) }))));
-  return el("section", { class: "fd-pag" },
-    el("div", { class: "fd-pcab" }, el("b", { text: "Folha diária · CTI" }), el("span", { text: hoje })),
-    ...FD_BL.map(([k, L, t]) => bl(k, L, t, k === "a" ? vits : null)));
+  const ph = (L, t) => el("div", { class: "fd-ph" }, el("span", { class: "fd-l", text: L }), el("span", { text: t }));
+  const ln = (v, w, cls) => el("span", { class: "fd-ln" + (cls ? " " + cls : ""), style: w ? `min-width:${w}mm` : null, text: v || "" });
+  const lb = l => l ? el("span", { class: "fd-cl", text: l + ":" }) : null, un = u => u ? el("span", { class: "fd-un", text: u }) : null;
+  const c = (l, v, u, w, cls) => el("span", { class: "fd-c" + (cls ? " " + cls : "") }, lb(l), ln(v, w), un(u));
+  const op = (l, v, ops) => el("span", { class: "fd-c" }, lb(l), ...ops.map(([x, r]) => el("span", { class: "fd-op1", text: (v === x ? "(X) " : "( ) ") + r })));
+  const row = (...k) => el("div", { class: "fd-ar" }, ...k), sub = t => el("div", { class: "fd-at", text: t });
+  const t = k => txt(k), a = fdAutoCti(id), sn = [["S", "SIM"], ["N", "NÃO"]];
+  const probs = t("sp").split("\n").map(x => x.replace(/^\s*\d{1,2}[).]\s*/, "").trim()).filter(Boolean);
+  const nlP = Math.max(3, probs.length);
+  const S = el("div", { class: "fd-pb fd-s" }, ph("S", "Situação · Lista de problemas, contexto e antibióticos"),
+    el("div", { class: "fd-pt fd-sx" },
+      el("b", { text: "Lista de problemas (uma linha por problema):" }),
+      ...Array.from({ length: nlP }, (_, n) => el("div", { class: "fd-nl" }, el("span", { text: (n + 1) + ") " }), probs[n] || "")),
+      el("b", { text: "Contexto da internação:" }), el("div", { class: "fd-sxp n2", text: t("sc") }),
+      el("b", { text: "Antibióticos em uso:" }), el("div", { class: "fd-sxp", text: t("sa") })));
+  const I = el("div", { class: "fd-pb fd-i" }, ph("I", "Identificação"),
+    row(c("Box", t("ib"), "", 14), c("Nome", t("in"), "", 0, "grow"), c("Idade", t("ii"), "", 12), c("Peso predito", t("ip"), "kg", 12)),
+    row(c("Data da admissão", t("ia"), "", 24), c("Admissão CTI", t("ic"), "", 24)));
+  const A = el("div", { class: "fd-pb fd-a" }, ph("A", "Avaliação · CTI"),
+    sub("Dados vitais"),
+    row(el("span", { class: "fd-c" }, lb("PA"), ln(t("pas"), 8), el("span", { class: "fd-un", text: "/" }), ln(t("pad"), 8), un("mmHg")), c("PAM", a.pam, "", 11), c("FC", t("fc"), "bpm", 9), c("FR", t("fr"), "irpm", 9), c("SpO2", t("spo2"), "%", 9), c("Tmáx", t("tmax"), "°C", 9)),
+    sub("Balanço hídrico"),
+    row(op("Período", t("bhp"), [["12", "12 h (plantão noturno)"], ["24", "24 h (plantão diurno)"]])),
+    el("div", { class: "fd-a2" }, c("Ganhos", t("gan"), "mL", 0, "grow"), c("Perdas", t("per"), "mL", 0, "grow"), c("Balanço hídrico", t("bh"), "mL", 0, "grow"), c("BH acumulado", t("bha"), "mL", 0, "grow"),
+      c("Diurese", t("diu"), "mL", 0, "grow"), c("Diurese/kg/h", a.dk, "mL/kg/h", 0, "grow")),
+    sub("Ventilação"),
+    el("div", { class: "fd-a2" }, el("span", { class: "fd-c" }, op("TOT", t("tot"), sn), c("Data", t("totd"), "", 22)), op("TQT", t("tqt"), sn)),
+    row(op("Suporte ventilatório", t("vm"), [["AA", "AA"], ["CNBF", "CNBF"], ["VCV", "VCV"], ["PCV", "PCV"], ["PSV", "PSV"]])),
+    el("div", { class: "fd-ar vp" }, c("Volume corrente", t("vc"), "mL", 7), c("FR programada", t("frp"), "irpm", 7), c("PEEP", t("peep"), "cmH₂O", 7), c("FiO2", t("fio2"), "%", 7), c("Fluxo insp.", t("flx"), "L/min", 7), c("Ppico", t("ppico"), "cmH₂O", 7), c("Pplatô", t("pplato"), "cmH₂O", 7)),
+    sub("Neurológico e sedoanalgesia"),
+    row(op("Escala", t("esc"), [["RASS", "RASS"], ["Glasgow", "Glasgow"]]), c("Score / nível", t("escv"), "", 22)),
+    el("div", { class: "fd-a2 inf" }, c("Sedativo em uso", t("sed"), "", 0, "grow"), c("Infusão", t("sedi"), "mL/h", 0, "grow"), c("Analgésico em uso", t("ana"), "", 0, "grow"), c("Infusão", t("anai"), "mL/h", 0, "grow")),
+    sub("Drogas vasoativas (DVA em uso)"),
+    el("div", { class: "fd-a2 inf" }, ...[1, 2, 3].flatMap(n => [c("DVA " + n, t("dva" + n), "", 0, "grow"), c("Infusão", t("dva" + n + "i"), "mL/h", 0, "grow")])),
+    sub("Dieta e invasões"),
+    row(op("Nutrição / dieta: via", t("via"), [["SNE", "SNE"], ["SNG", "SNG"], ["VO", "VO"], ["NPT", "NPT"]]), el("span", { class: "fd-un", text: "|" }), c("Fórmula e meta", t("form"), "", 0, "grow")),
+    row(c("Invasões / acessos (CVC, CDL, PAI, SVD etc.)", t("inv"), "", 0, "grow")));
+  return el("section", { class: "fd-pag nv cti" },
+    el("div", { class: "fd-pcab" }, el("span", { class: "fd-pct" }, el("b", { text: "Folha diária · CTI" }), fdMarca()), el("span", { text: hoje })),
+    I, S, bl("be", "B", "Background · Evoluções diárias durante a internação no CTI"), A, fdRec(txt, 5), ...fdAtiv(txt));
 }
+const fdMarca = () => { const m = el("span", { class: "fd-marca" }); m.innerHTML = FD_LOGO + "<span>Anamnesia</span>"; return m; };
+// R em tópicos, duas colunas (min linhas por coluna)
+function fdRec(txt, min){
+  const linhas = txt("r").split("\n").map(x => x.replace(/^\s*(?:[-•·*]|\d+[.)])\s*/, "").trim()).filter(Boolean);
+  const nl = Math.max(min, Math.ceil(linhas.length / 2));
+  return el("div", { class: "fd-pb fd-r" }, el("div", { class: "fd-ph" }, el("span", { class: "fd-l", text: "R" }), el("span", { text: "Recomendação · condutas do dia" })),
+    el("ul", { class: "fd-rl", "data-min": String(Math.ceil(linhas.length / 2)), style: `grid-template-rows:repeat(${nl},1fr)` }, ...Array.from({ length: nl * 2 }, (_, n) => el("li", { text: linhas[n] || "" }))));
+}
+const fdAtiv = txt => { const cb = (on, t) => el("span", { class: "fd-cbw" }, el("span", { class: "fd-cb" + (on ? " on" : ""), text: on ? "✓" : "" }), t);
+  return [el("div", { class: "fd-ativ" }, el("b", { text: "✓ Atividades concluídas:" }), ...FD_ENF_AT.map((t, n) => cb(txt("c" + n) === "1", t))),
+    el("div", { class: "fd-ass" }, el("span", { text: "Assinatura / Carimbo" }))]; };
 // enfermaria no modelo do autor (07/12/2026)
 function fdPagEnf(id, txt, bl, hoje){
   const cb = (on, t) => el("span", { class: "fd-cbw" }, el("span", { class: "fd-cb" + (on ? " on" : ""), text: on ? "✓" : "" }), t);
@@ -9026,16 +9181,10 @@ function fdPagEnf(id, txt, bl, hoje){
         el("div", { class: "fd-eg4" }, ...[0, 1, 2, 3].map(n => el("span", {}, el("small", { text: (n + 1) + "ª:" }), el("span", { class: "fd-lin", text: txt("g" + n) })))))),
     el("div", { class: "fd-eq" }, ...FD_ENF_Q.map((q, n) => el("div", {}, "• " + q + " ", cb(txt("q" + n) === "S", "Sim"), cb(txt("q" + n) === "N", "Não")))),
     el("div", { class: "fd-eqx" }, el("div", { class: "fd-eqt", text: "Queixas e demandas espontâneas:" }), el("div", { class: "fd-pt fd-pauta", text: txt("a") })));
-  const linhas = txt("r").split("\n").map(x => x.replace(/^\s*(?:[-•·*]|\d+[.)])\s*/, "").trim()).filter(Boolean);
-  const nl = Math.max(6, Math.ceil(linhas.length / 2));
-  const r = el("div", { class: "fd-pb fd-r" }, ph("R", "Recomendação · condutas do dia"),
-    el("ul", { class: "fd-rl", style: `grid-template-rows:repeat(${nl},1fr)` }, ...Array.from({ length: nl * 2 }, (_, n) => el("li", { text: linhas[n] || "" }))));
-  return el("section", { class: "fd-pag enf" },
-    el("div", { class: "fd-pcab" }, el("span", { class: "fd-pct" }, el("b", { text: "Folha diária · Enfermaria" }), (() => { const m = el("span", { class: "fd-marca" }); m.innerHTML = FD_LOGO + "<span>Anamnesia</span>"; return m; })()), el("span", { text: hoje })),
+  return el("section", { class: "fd-pag nv enf" },
+    el("div", { class: "fd-pcab" }, el("span", { class: "fd-pct" }, el("b", { text: "Folha diária · Enfermaria" }), fdMarca()), el("span", { text: hoje })),
     bl("i", "I", "Identificação"), bl("s", "S", "Situação · lista de problemas"), bl("b", "B", "Background · contexto da internação e histórico prévio"),
-    a, r,
-    el("div", { class: "fd-ativ" }, el("b", { text: "✓ Atividades concluídas:" }), ...FD_ENF_AT.map((t, n) => cb(txt("c" + n) === "1", t))),
-    el("div", { class: "fd-ass" }, el("span", { text: "Assinatura / Carimbo" })));
+    a, fdRec(txt, 6), ...fdAtiv(txt));
 }
 async function fdGerar(){
   const ids = fdPacs().map(([id]) => id).filter(id => fdSel.has(id)); if (!ids.length) return;
