@@ -1903,7 +1903,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-08b";
+const APP_VERSAO = "2026-12-09a";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -5210,6 +5210,46 @@ const SC = {
       const s = ["t1", "t2", "t3", "t4"].reduce((x, k) => x + Number(v[k]), 0);
       return { r: ptsTxt(s), int: s >= 6 ? "Alta probabilidade (6 a 8)." : s >= 4 ? "Probabilidade intermediária (4 a 5)." : "Baixa probabilidade (0 a 3)." };
     } },
+  // pedido do autor, 09/12/2026: EGSYS, LRINEC, HINTS e Mosteller (critérios e cortes dos artigos originais)
+  egsys: { cat: "card", nome: "EGSYS", desc: "Probabilidade de síncope de origem cardíaca",
+    ref: "Del Rosso A, et al. Clinical predictors of cardiac syncope at initial evaluation in patients referred urgently to a general hospital: the EGSYS score. Heart. 2008;94:1620-6. doi:10.1136/hrt.2008.143123",
+    campos: [scC("palp", "Palpitações antes da síncope", 4), scC("card", "Cardiopatia e/ou ECG alterado", 3), scC("esf", "Síncope durante esforço", 3), scC("dec", "Síncope em decúbito dorsal", 2),
+      scC("pre", "Fatores precipitantes e/ou predisponentes (ambiente quente e lotado, ortostatismo prolongado, medo, dor ou emoção)", -1), scC("aut", "Pródromos autonômicos (náuseas, vômitos)", -1)],
+    calc(v, campos){ const s = somaC(v, campos);
+      return { r: ptsTxt(s).replace("-", "−"), int: s >= 3 ? "≥ 3: sugere síncope cardíaca (sensibilidade 92% e especificidade 69% na coorte de validação). No seguimento, mortalidade total de 21% com escore ≥ 3 contra 2% com < 3."
+        : "< 3: síncope cardíaca menos provável (o corte ≥ 3 teve sensibilidade de 92% na validação)." }; } },
+  lrinec: { cat: "pcc", nome: "LRINEC", desc: "Fasciíte necrotizante: diagnóstico inicial por exames laboratoriais",
+    ref: "Wong CH, et al. The LRINEC (Laboratory Risk Indicator for Necrotizing Fasciitis) score: a tool for distinguishing necrotizing fasciitis from other soft tissue infections. Crit Care Med. 2004;32:1535-41. doi:10.1097/01.ccm.0000129486.35458.7d",
+    campos: [scN("pcr", "PCR", ""), scS("pcru", "Unidade da PCR", [["L", "mg/L"], ["dL", "mg/dL"]], { def: "L" }), scN("leuco", "Leucócitos", "mil/mm³"), scN("hb", "Hemoglobina", "g/dL"),
+      scN("na", "Sódio", "mEq/L"), scN("cr", "Creatinina", "mg/dL"), scN("glic", "Glicose", "mg/dL")],
+    calc(v){
+      if (![v.pcr, v.leuco, v.hb, v.na, v.cr, v.glic].every(isFinite)) return null;
+      const pcr = v.pcru === "dL" ? v.pcr * 10 : v.pcr;
+      // cortes do artigo em unidades SI: creatinina > 141 µmol/L (mg/dL × 88,4); glicose > 10 mmol/L (mg/dL ÷ 18)
+      const c = { "PCR": pcr >= 150 ? 4 : 0, "Leucócitos": v.leuco > 25 ? 2 : v.leuco >= 15 ? 1 : 0, "Hb": v.hb < 11 ? 2 : v.hb <= 13.5 ? 1 : 0,
+        "Sódio": v.na < 135 ? 2 : 0, "Creatinina": v.cr * 88.4 > 141 ? 2 : 0, "Glicose": v.glic / 18 > 10 ? 1 : 0 };
+      const s = Object.values(c).reduce((a, b) => a + b, 0);
+      return { r: ptsTxt(s), det: Object.entries(c).map(([k, x]) => `${k} ${x}`).join(" | "),
+        int: (s >= 8 ? "≥ 8: alto risco (probabilidade > 75%)." : s >= 6 ? "6 a 7: risco intermediário (probabilidade de 50% a 75%)." : "≤ 5: baixo risco (probabilidade < 50%).")
+          + " Corte ≥ 6: valor preditivo positivo de 92% e negativo de 96% no estudo original. Não substitui a avaliação cirúrgica quando há suspeita clínica." }; } },
+  hints: { cat: "neuro", nome: "HINTS", desc: "Síndrome vestibular aguda: sinais de AVC (exame oculomotor)",
+    ref: "Kattah JC, et al. HINTS to diagnose stroke in the acute vestibular syndrome: three-step bedside oculomotor examination more sensitive than early MRI diffusion-weighted imaging. Stroke. 2009;40:3504-10. doi:10.1161/STROKEAHA.109.551234",
+    campos: [scS("hi", "Head impulse (impulso cefálico horizontal): sacada corretiva = periférico; sem sacada = central", [["p", "Com sacada (periférico)"], ["c", "Sem sacada (central)"]]),
+      scS("ny", "Nistagmo: horizontal unidirecional = periférico; muda de direção com o olhar excêntrico = central", [["p", "Unidirecional (periférico)"], ["c", "Muda de direção (central)"]]),
+      scS("ts", "Test of skew (cobertura alternada): desvio vertical = central", [["p", "Sem desvio (periférico)"], ["c", "Com desvio (central)"]])],
+    calc(v){
+      if (!v.hi || !v.ny || !v.ts) return null;
+      const cen = [v.hi === "c" && "impulso cefálico normal", v.ny === "c" && "nistagmo que muda de direção", v.ts === "c" && "skew"].filter(Boolean);
+      return { r: cen.length ? "Padrão central" : "Padrão periférico", det: cen.length ? "Sinais centrais: " + cen.join(", ") : "Nenhum sinal central",
+        int: (cen.length ? "Qualquer sinal central (INFARCT) sugere AVC: no estudo original, sensibilidade de 100% e especificidade de 96% para AVC."
+          : "Os três sinais periféricos sugerem lesão periférica (neurite vestibular).")
+          + " Vale só na síndrome vestibular aguda com nistagmo presente; no estudo, a ressonância com difusão nas primeiras 48 h foi falsamente negativa em 12%." }; } },
+  mosteller: { cat: "pcc", nome: "Mosteller", desc: "Superfície corporal",
+    ref: "Mosteller RD. Simplified calculation of body-surface area. N Engl J Med. 1987;317:1098. doi:10.1056/NEJM198710223171717",
+    campos: [scN("peso", "Peso", "kg", { from: d => d.peso }), scN("alt", "Altura", "cm", { from: d => d.altura })],
+    calc(v){
+      if (!(v.peso > 0 && v.alt > 0)) return null;
+      return { r: `${fmt(Math.sqrt(v.peso * v.alt / 3600), 2)} m²`, int: "Superfície corporal = √(altura em cm × peso em kg ÷ 3600)." }; } },
   abcd2: { cat: "neuro", nome: "ABCD2", desc: "Risco de AVC após AIT",
     ref: "Johnston SC, et al. Validation and refinement of scores to predict very early stroke risk after transient ischaemic attack. Lancet. 2007;369:283-92.",
     campos: [scC("a", "Idade ≥ 60 anos", 1, { from: d => num(d.idade) >= 60 }), scC("b", "PA ≥ 140/90 mmHg na avaliação inicial", 1, { from: d => num(d.pas) >= 140 || num(d.pad) >= 90 }),
