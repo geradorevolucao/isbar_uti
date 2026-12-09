@@ -1903,7 +1903,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-09a";
+const APP_VERSAO = "2026-12-09b";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -5220,10 +5220,10 @@ const SC = {
         : "< 3: síncope cardíaca menos provável (o corte ≥ 3 teve sensibilidade de 92% na validação)." }; } },
   lrinec: { cat: "pcc", nome: "LRINEC", desc: "Fasciíte necrotizante: diagnóstico inicial por exames laboratoriais",
     ref: "Wong CH, et al. The LRINEC (Laboratory Risk Indicator for Necrotizing Fasciitis) score: a tool for distinguishing necrotizing fasciitis from other soft tissue infections. Crit Care Med. 2004;32:1535-41. doi:10.1097/01.ccm.0000129486.35458.7d",
-    campos: [scN("pcr", "PCR", ""), scS("pcru", "Unidade da PCR", [["L", "mg/L"], ["dL", "mg/dL"]], { def: "L" }), scN("leuco", "Leucócitos", "mil/mm³"), scN("hb", "Hemoglobina", "g/dL"),
+    campos: [scN("pcr", "PCR", ""), scS("pcru", "Unidade da PCR", [["", "Escolha a unidade"], ["L", "mg/L"], ["dL", "mg/dL"]], { def: "" }), scN("leuco", "Leucócitos", "mil/mm³"), scN("hb", "Hemoglobina", "g/dL"),
       scN("na", "Sódio", "mEq/L"), scN("cr", "Creatinina", "mg/dL"), scN("glic", "Glicose", "mg/dL")],
     calc(v){
-      if (![v.pcr, v.leuco, v.hb, v.na, v.cr, v.glic].every(isFinite)) return null;
+      if (![v.pcr, v.leuco, v.hb, v.na, v.cr, v.glic].every(isFinite) || !v.pcru) return null;
       const pcr = v.pcru === "dL" ? v.pcr * 10 : v.pcr;
       // cortes do artigo em unidades SI: creatinina > 141 µmol/L (mg/dL × 88,4); glicose > 10 mmol/L (mg/dL ÷ 18)
       const c = { "PCR": pcr >= 150 ? 4 : 0, "Leucócitos": v.leuco > 25 ? 2 : v.leuco >= 15 ? 1 : 0, "Hb": v.hb < 11 ? 2 : v.hb <= 13.5 ? 1 : 0,
@@ -5387,6 +5387,7 @@ function scLabs(id){
   const p = store.patients[id], L = {}; if (!p) return L;
   // L[sigla] = valor mais recente; L._todos[sigla] = todos os valores com o dia (para as janelas e o pior valor)
   Object.defineProperty(L, "_todos", { value: {}, enumerable: false });
+  Object.defineProperty(L, "_un", { value: {}, enumerable: false });   // unidade de cada exame, quando vem do Biomega (o texto da ficha não traz)
   const hoje = new Date();
   const put = (sig, txt, ord, data, dia) => {
     const partes = String(txt).split("/").map(x => scNum(x)).filter(isFinite);   // "a/b": mais de um valor no mesmo dia
@@ -5418,6 +5419,7 @@ function scLabs(id){
   scBioListas(id).forEach(lista => BIO.series(lista.filter(r => !exEhCultura(r) && !/venos/.test(normTxt(r.grupo))), 1).forEach(sr => sr.pontos.forEach(pt => {
     const [dd, mm, aa] = pt.data.split("/").map(Number);
     put(sr.sigla, pt.texto, new Date(aa, mm - 1, dd).getTime() + 999, pt.data.slice(0, 5), scDia(aa, mm, dd));
+    if (sr.unidade) L._un[sr.sigla] = sr.unidade;
   })));
   return L;
 }
@@ -5427,11 +5429,14 @@ const scSim = (v, f) => isFinite(v) ? f(v) : undefined;
 // campos numéricos: chave do campo → sigla do exame (e conversão)
 const SC_LAB_N = { pao2: "pO2", paco2: "pCO2", pco2: "pCO2", ph: "pH", hco3: "HCO3", bili: "BT", cr: "Cr", na: "Na", k: "K", cl: "Cl", alb: "Alb", inr: "RNI",
   ht: "Ht", hb: "Hb", ureia: "Ur", ast: "TGO", alt: "TGP", tgo: "TGO", ca: "Ca", glic: "Glic", ferr: "Ferritina", tg: "TG", fib: "Fibrinog",
-  plaq: ["Plt", scMil], leuco: ["GL", scMil] };
+  plaq: ["Plt", scMil], leuco: ["GL", scMil], pcr: "PCR" };
 // critérios de exames em caixas de seleção e listas, por escore (mesmos limiares do rótulo de cada campo)
 function scTfg(L, d){ const cr = scV(L, "Cr"), i = num(d && d.idade), f = d && d.sexo === "F"; if (!(cr > 0 && i > 0 && d.sexo)) return NaN;
   const k = f ? 0.7 : 0.9; return 142 * Math.pow(Math.min(cr / k, 1), f ? -0.241 : -0.302) * Math.pow(Math.max(cr / k, 1), -1.2) * Math.pow(0.9938, i) * (f ? 1.012 : 1); }
 const SC_LAB_X = {
+  // PCR (pedido do autor, 09/12/2026): a unidade sai do Biomega; vinda só do texto da ficha (sem unidade), o autor escolhe mg/L ou mg/dL
+  lrinec: { pcru: L => { if (!isFinite(scV(L, "PCR"))) return undefined; const u = normTxt(L._un.PCR || "").replace(/\s/g, "");
+    return /mg\/dl/.test(u) ? "dL" : /mg\/l/.test(u) ? "L" : undefined; } },
   psi: { ph: L => scSim(scV(L, "pH"), v => v < 7.35), ureia: L => scSim(scV(L, "Ur"), v => v >= 64), na: L => scSim(scV(L, "Na"), v => v < 130),
     glic: L => scSim(scV(L, "Glic"), v => v >= 250), ht: L => scSim(scV(L, "Ht"), v => v < 30), o2: L => scSim(scV(L, "pO2"), v => v < 60) },
   bisap: { b: L => scSim(scV(L, "Ur"), v => v > 53.5) },
