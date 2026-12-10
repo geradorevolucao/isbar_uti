@@ -218,3 +218,133 @@ drop trigger if exists key_links_cleanup on public.key_links;
 create trigger key_links_cleanup
   after insert on public.key_links
   for each statement execute function public.key_links_cleanup();
+
+-- ---------- arquivos pessoais cifrados (hoje: o extrator do MV, nome "mv-extrator") ----------
+-- O conteúdo é cifrado no aparelho com a chave dos prontuários; o servidor guarda só o texto cifrado.
+create table if not exists public.user_files (
+  user_id    uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  name       text not null check (length(name) between 1 and 60),
+  iv         text not null check (length(iv) < 100),
+  data       text not null check (length(data) < 400000),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, name)
+);
+alter table public.user_files enable row level security;
+
+drop policy if exists user_files_select on public.user_files;
+drop policy if exists user_files_insert on public.user_files;
+drop policy if exists user_files_update on public.user_files;
+drop policy if exists user_files_delete on public.user_files;
+create policy user_files_select on public.user_files for select to authenticated
+  using (user_id = (select auth.uid()));
+create policy user_files_insert on public.user_files for insert to authenticated
+  with check (user_id = (select auth.uid()));
+create policy user_files_update on public.user_files for update to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+create policy user_files_delete on public.user_files for delete to authenticated
+  using (user_id = (select auth.uid()));
+
+revoke all on public.user_files from anon, authenticated;
+grant select, insert, update, delete on public.user_files to authenticated;
+
+-- ---------- entrar num aparelho novo só com o QR code (sem e-mail nem senha) ----------
+-- O aparelho novo, ainda sem conta, cria um pedido com a sua chave pública ECDH (login_link_new) e
+-- mostra um QR code com o id e um segredo que nunca vai ao servidor. O aparelho já desbloqueado lê
+-- o QR, pede à função "entrar-qr" um código de entrada de uso único para a própria conta (a função
+-- marca o pedido com o dono), cifra o código e a chave dos dados para o aparelho novo e grava a
+-- resposta (login_link_answer). O aparelho novo lê a resposta uma vez só (login_link_poll apaga o
+-- pedido). A tabela não tem acesso direto: tudo passa pelas funções abaixo. Pedido vale 3 min
+-- (5 min de folga aqui); os antigos são apagados a cada pedido novo.
+create table if not exists public.login_links (
+  id          uuid primary key default gen_random_uuid(),
+  pc_pub      text not null check (length(pc_pub) < 200),     -- chave pública do aparelho novo
+  device      text check (length(device) < 200),              -- descrição do aparelho novo
+  created_at  timestamptz not null default now(),
+  user_id     uuid references auth.users(id) on delete cascade,   -- conta que respondeu
+  phone_pub   text check (length(phone_pub) < 200),           -- chave pública do aparelho que liberou
+  iv          text check (length(iv) < 100),
+  data        text check (length(data) < 1000),               -- código de entrada e chave dos dados, cifrados
+  answered_at timestamptz
+);
+alter table public.login_links enable row level security;
+revoke all on public.login_links from anon, authenticated;
+
+create or replace function public.login_link_new(p_pub text, p_device text)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare v_id uuid;
+begin
+  delete from public.login_links where created_at < now() - interval '10 minutes';
+  if (select count(*) from public.login_links) >= 300 then
+    raise exception 'Muitos pedidos de entrada ao mesmo tempo. Tente de novo em alguns minutos.';
+  end if;
+  if p_pub is null or length(p_pub) < 40 or length(p_pub) >= 200 then
+    raise exception 'pedido inválido';
+  end if;
+  insert into public.login_links (pc_pub, device) values (p_pub, left(coalesce(p_device, ''), 80))
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+create or replace function public.login_link_read(p_id uuid)
+returns table (pc_pub text, device text, created_at timestamptz, answered boolean)
+language sql
+security definer
+set search_path = ''
+as $$
+  select l.pc_pub, l.device, l.created_at, (l.phone_pub is not null or l.user_id is not null)
+  from public.login_links l
+  where l.id = p_id and (select auth.uid()) is not null;
+$$;
+
+create or replace function public.login_link_answer(p_id uuid, p_phone_pub text, p_iv text, p_data text)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if (select auth.uid()) is null then return false; end if;
+  update public.login_links
+     set phone_pub = p_phone_pub, iv = p_iv, data = p_data, answered_at = now()
+   where id = p_id and user_id = (select auth.uid()) and phone_pub is null
+     and created_at > now() - interval '5 minutes';
+  return found;
+end;
+$$;
+
+-- o aparelho novo pergunta pela resposta: 'wait' (ainda não), 'ok' (devolve e apaga) ou nada (não existe)
+create or replace function public.login_link_poll(p_id uuid)
+returns table (status text, phone_pub text, iv text, data text)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  return query
+    with d as (
+      delete from public.login_links l
+       where l.id = p_id and l.phone_pub is not null and l.data is not null
+      returning l.phone_pub, l.iv, l.data
+    )
+    select 'ok'::text, d.phone_pub, d.iv, d.data from d;
+  if found then return; end if;
+  return query
+    select 'wait'::text, null::text, null::text, null::text
+    from public.login_links l
+    where l.id = p_id and l.created_at > now() - interval '5 minutes';
+end;
+$$;
+
+revoke all on function public.login_link_new(text, text) from public;
+revoke all on function public.login_link_read(uuid) from public, anon;
+revoke all on function public.login_link_answer(uuid, text, text, text) from public, anon;
+revoke all on function public.login_link_poll(uuid) from public;
+grant execute on function public.login_link_new(text, text) to anon, authenticated;
+grant execute on function public.login_link_read(uuid) to authenticated;
+grant execute on function public.login_link_answer(uuid, text, text, text) to authenticated;
+grant execute on function public.login_link_poll(uuid) to anon, authenticated;

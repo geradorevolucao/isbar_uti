@@ -90,6 +90,7 @@ details.menu .menu-list button:hover{background:var(--band)}
 .listrow .n{width:1.6rem;text-align:right;color:var(--muted);font-weight:600;font-size:.9rem;flex:0 0 auto}
 .listrow .inp{flex:1}
 .prob{border:1px solid var(--line);border-radius:var(--radius);padding:10px;margin-bottom:10px;background:color-mix(in srgb,var(--band) 35%,transparent)}
+@supports not (color:color-mix(in srgb,red,blue)){.prob{background:var(--band)}}
 .prob-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .prob-h .n{font-weight:700;color:var(--accent);min-width:1.6rem;text-align:right}
 .prob-h .inp{flex:1}
@@ -105,6 +106,7 @@ details.menu .menu-list button:hover{background:var(--band)}
 .prob-addsub{width:auto;max-width:100%;border:1px dashed var(--accent);border-radius:var(--radius);background:var(--card);color:var(--accent);font:inherit;font-size:.9rem;padding:8px 12px;min-height:40px}
 .add-prob{align-self:flex-start}
 .cond-sub{margin:8px 0 0;padding:8px 10px;border-left:3px solid var(--accent);background:color-mix(in srgb,var(--band) 45%,transparent);border-radius:0 var(--radius) var(--radius) 0}
+@supports not (color:color-mix(in srgb,red,blue)){.cond-sub{background:var(--band)}}
 .cond-sub[hidden],.diary-row[hidden]{display:none}
 .diary-row{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:flex-start;margin-bottom:8px}
 .diary-d{flex:0 0 10.5rem}
@@ -260,9 +262,9 @@ body[data-view="list"] header.top,body[data-view="rx"] header.top{padding-bottom
 .hdr-volta{width:40px;height:40px;border:0;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer;border-radius:50%;margin-left:-8px}
 .hdr-volta svg{width:26px;height:26px}
 .hdr-volta[hidden]{display:none}
-body:is([data-view="ex"],[data-view="sc"],[data-view="list"]) #status{display:none}
-body:is([data-view="ex"],[data-view="sc"],[data-view="list"]) .pt-row{display:none}   /* extração e escores: o ⋯ não tem opção; pacientes: as opções ficam nos links da página */
-body:is([data-view="ex"],[data-view="sc"],[data-view="list"]) #vtitle{font-weight:600;color:var(--ink)}
+body[data-view="ex"] #status,body[data-view="sc"] #status,body[data-view="list"] #status{display:none}
+body[data-view="ex"] .pt-row,body[data-view="sc"] .pt-row,body[data-view="list"] .pt-row{display:none}   /* extração e escores: o ⋯ não tem opção; pacientes: as opções ficam nos links da página */
+body[data-view="ex"] #vtitle,body[data-view="sc"] #vtitle,body[data-view="list"] #vtitle{font-weight:600;color:var(--ink)}
 .ex-steps[hidden]{display:none}
 #exP1{max-width:620px;margin:0 auto}
 .ex-h1{font-size:clamp(1.9rem,7.6vw,2.5rem);font-weight:800;color:var(--ink);margin:12px 0 14px;letter-spacing:-.01em}
@@ -273,6 +275,7 @@ body:is([data-view="ex"],[data-view="sc"],[data-view="list"]) #vtitle{font-weigh
 .ex-f > label + .ex-inp{margin-top:4px}
 .ex-inp{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid #C9CDD3;border-radius:10px;background:#EEEEEC}
 .ex-inp:focus-within{border-color:var(--teal);box-shadow:0 0 0 3px color-mix(in srgb,var(--teal) 22%,transparent)}
+@supports not (color:color-mix(in srgb,red,blue)){.ex-inp:focus-within{box-shadow:0 0 0 3px rgba(47,110,115,.22)}}
 .ex-inp input,.ex-inp select{flex:1;min-width:0;height:42px;border:0;background:transparent;outline:none;padding:0;font-size:1rem;color:var(--ink)}
 .ex-inp input::placeholder{color:#6B7280;font-style:normal}
 .ex-inp select{appearance:none;-webkit-appearance:none;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 14px) 50%,calc(100% - 8px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:30px;white-space:normal}
@@ -297,9 +300,12 @@ body:is([data-view="ex"],[data-view="sc"],[data-view="list"]) #vtitle{font-weigh
 .ex-bio-it:disabled .mais{background:var(--muted)}
 .ex-bio p{margin:4px 0;font-size:.85rem;color:var(--muted)}
 .ex-add-pac{position:absolute;left:4px;right:4px;bottom:-26px;display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;border:2px solid var(--coral);border-radius:999px;background:var(--card);color:var(--coral);font-size:1.1rem;font-weight:500;cursor:pointer;box-shadow:0 3px 12px color-mix(in srgb,var(--coral) 28%,transparent)}
+@supports not (color:color-mix(in srgb,red,blue)){.ex-add-pac{box-shadow:0 3px 12px rgba(228,112,92,.28)}}
 .ex-add-pac span{font-size:1.6rem;line-height:1;font-weight:300}
 .ex-add-pac:hover{background:color-mix(in srgb,var(--coral) 8%,var(--card))}
+@supports not (color:color-mix(in srgb,red,blue)){.ex-add-pac:hover{background:var(--band)}}
 .ex-fila-box{padding:12px 16px 14px;border:0;border-radius:14px;background:color-mix(in srgb,var(--steel) 40%,var(--bg))}
+@supports not (color:color-mix(in srgb,red,blue)){.ex-fila-box{background:var(--band)}}
 .ex-fila-t{margin:0 0 8px;font-size:1.1rem;font-weight:500;color:var(--ink)}
 .ex-fila{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .ex-fila li{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:6px 8px 6px 14px;border-radius:999px;background:#EEEEEC;color:var(--ink)}
@@ -319,6 +325,7 @@ body:is([data-view="ex"],[data-view="sc"],[data-view="list"]) #vtitle{font-weigh
 .ex-cred #exCredSaved strong{font-weight:400}
 .ex-cred #exCredForm{text-align:left}
 .ex-go{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:52px;margin:12px 0 0;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:1.15rem;font-weight:500;cursor:pointer;box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 35%,transparent)}
+@supports not (color:color-mix(in srgb,red,blue)){.ex-go{box-shadow:0 6px 18px rgba(31,58,95,.35)}}
 .ex-go svg{width:24px;height:24px}
 .ex-go:disabled{opacity:.55;cursor:default}
 #exP1 > .msg{margin:10px 4px 0}
@@ -411,11 +418,13 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 .ex-tab thead th:first-child{text-align:left}
 .ex-tab th[scope=row]{text-align:left;font-weight:700;color:var(--ink);width:1%;white-space:normal;min-width:4.5em;max-width:13em;overflow-wrap:anywhere}
 .ex-tab tbody tr:nth-child(even){background:color-mix(in srgb,var(--band) 40%,var(--card))}
+@supports not (color:color-mix(in srgb,red,blue)){.ex-tab tbody tr:nth-child(even){background:var(--band)}}
 .ex-tab tbody tr:last-child th,.ex-tab tbody tr:last-child td{border-bottom:0}
 .ex-tab td{text-align:center}
 .ex-tab td.ult{font-weight:700}
 .ex-tab .u{display:inline;margin-left:5px;color:var(--muted);font-weight:400;font-size:.68rem}
 .ex-tab td.alt{font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,transparent)}
+@supports not (color:color-mix(in srgb,red,blue)){.ex-tab td.alt{background:rgba(31,58,95,.11)}}
 .ex-tab td.vazio{color:var(--line)}
 .ex-emo{display:inline;font-size:.85em;line-height:1;margin-right:3px;letter-spacing:0}
 .ex-parte{margin:4px 2px 8px;color:var(--muted);font-size:.8rem}
@@ -470,8 +479,11 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 .ex-tab1 .v{white-space:nowrap}
 .ex-tab.ex-tab1 th,.ex-tab.ex-tab1 td{padding:4px 7px}
 .ex-tab1 tbody tr:nth-child(even) .ex-c0{background:color-mix(in srgb,var(--band) 40%,var(--card))}
+@supports not (color:color-mix(in srgb,red,blue)){.ex-tab1 tbody tr:nth-child(even) .ex-c0{background:var(--band)}}
 .ex-tab1 tr.g-ini:not(:first-child) > *{border-top:2px solid color-mix(in srgb,var(--accent) 45%,var(--line))}
+@supports not (color:color-mix(in srgb,red,blue)){.ex-tab1 tr.g-ini:not(:first-child) > *{border-top:2px solid var(--steel)}}
 .ex-sig{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;text-decoration:underline dotted color-mix(in srgb,var(--accent) 60%,transparent);text-underline-offset:3px}
+@supports not (color:color-mix(in srgb,red,blue)){.ex-sig{text-decoration:underline dotted rgba(31,58,95,.6)}}
 .ex-sig:hover{color:var(--accent)}
 .ex-tab.ex-laud th[scope=row]{min-width:11em;max-width:22em;white-space:normal;overflow-wrap:normal;word-break:normal}
 .ex-laud td,.ex-tab.ex-laud thead th{text-align:left}
@@ -509,6 +521,7 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 .ex-abg span{border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:.8rem;white-space:nowrap}
 .ex-abg span b{margin-left:4px}
 .ex-abg .res{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}
+@supports not (color:color-mix(in srgb,red,blue)){.ex-abg .res{background:rgba(31,58,95,.1)}}
 .ex-grafs{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
 .ex-fig{margin:0;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;break-inside:avoid}
 .ex-fig figcaption{font-size:.9rem}
@@ -554,13 +567,17 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 .ex-cult-h .dt{color:var(--muted);font-weight:400;white-space:nowrap}
 .ex-st{border-radius:999px;padding:1px 9px;font-size:.72rem;font-weight:700;letter-spacing:.03em;white-space:nowrap;border:1px solid currentColor}
 .ex-st.pos{color:var(--ex-pos);background:color-mix(in srgb,var(--ex-pos) 10%,transparent)}
+@supports not (color:color-mix(in srgb,red,blue)){.ex-st.pos{background:rgba(183,28,28,.1)}}
 .ex-st.neg{color:var(--ex-neg);background:color-mix(in srgb,var(--ex-neg) 10%,transparent)}
+@supports not (color:color-mix(in srgb,red,blue)){.ex-st.neg{background:rgba(46,125,50,.1)}}
 .ex-st.and{color:var(--ex-and);background:color-mix(in srgb,#C99A00 14%,transparent)}
+@supports not (color:color-mix(in srgb,red,blue)){.ex-st.and{background:rgba(201,154,0,.14)}}
 .ex-st.res{color:var(--muted)}
 .ex-cult.pos .ex-cult-h{border-left-color:var(--ex-pos)}
 .ex-cult.and .ex-cult-h{border-left-color:#C99A00}
 .ex-cult.neg .ex-cult-h{border-left-color:var(--ex-neg)}
 .ex-micro{display:flex;align-items:center;gap:12px;margin:4px 0 8px;padding:8px 10px;border-radius:var(--radius);background:color-mix(in srgb,var(--band) 55%,var(--card))}
+@supports not (color:color-mix(in srgb,red,blue)){.ex-micro{background:var(--band)}}
 .ex-micro svg{width:46px;height:46px;flex:none}
 .ex-micro strong{display:block;font-style:italic}
 .ex-micro small{display:block;color:var(--muted);font-size:.78rem}
@@ -581,6 +598,7 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 .ex-atbl .it{flex:0 1 auto;color:var(--muted);font-size:.88em;text-align:right;max-width:55%;overflow-wrap:normal;word-break:normal}
 .ex-atbl li.sir-r .nm,.ex-atbl li.sir-r .it{color:var(--ex-pos);font-weight:700}
 .ex-abg-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding:6px 10px;background:color-mix(in srgb,var(--band) 55%,var(--card));font-size:.8rem}
+@supports not (color:color-mix(in srgb,red,blue)){.ex-abg-h{background:var(--band)}}
 .ex-abg-nota{margin:0;padding:3px 10px;font-size:.8rem;border-bottom:1px solid var(--line)}
 .ex-abg-h .t{flex-basis:100%;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
 .ex-abg-h .org em{font-size:.95rem;font-weight:700}
@@ -613,9 +631,31 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 .mv-rows .ja{color:#9A6700;font-size:.75rem}
 #mvPrev[hidden],#mvSobraBox[hidden]{display:none}
 /* importar do MV (pedido do autor, 10/12/2026) */
-#imvPrev[hidden],#imvSobraBox[hidden],.imv-aviso[hidden]{display:none}
+#imvPrev[hidden],.imv-aviso[hidden]{display:none}
+.imv-pac{border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;margin:0 0 12px;background:var(--card,#fff)}
+.imv-cab{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;margin-bottom:6px;overflow-wrap:anywhere}
+.imv-cab b{color:var(--accent)}.imv-cab span{color:var(--muted);font-size:.8rem}
+.imv-alvo{margin:0 0 8px}.imv-alvo select{width:100%;min-width:0}
+.imv-pac .imv-aviso{margin:0 0 8px}
+.imv-nada{margin:4px 0;color:var(--muted);font-size:.85rem}
+.imv-sobra{margin-top:8px}.imv-sobra>summary{cursor:pointer;font-size:.82rem;color:var(--accent);padding:4px 0}
+.imv-arq{margin:0 0 4px}.imv-arq .btn{flex:0 0 auto;min-height:40px;font-size:.85rem}
+.imv-cab .c{flex-basis:100%;color:var(--ink)}
+.rx-mv{margin:0 0 14px}
+.imv-st{margin:0 0 8px;color:var(--teal);font-size:.82rem}
+.imv-prov{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.imv-prov span{flex:1 1 220px}.imv-prov .btn{flex:0 0 auto;min-height:40px;font-size:.85rem}
+#imvDia{margin:0 0 10px}
+.imv-como{margin:0 0 10px;padding:8px 12px;border:1px solid var(--line);border-radius:var(--radius)}
+.imv-como>summary{cursor:pointer;color:var(--accent);font-size:.9rem}
+.imv-como .acts{margin:8px 0 0;align-items:center}.imv-como .btn{flex:0 0 auto;min-height:40px}
+.imv-como ol{margin:8px 0 2px;padding-left:22px;font-size:.85rem;line-height:1.5}
+.imv-ver{color:var(--muted);font-size:.8rem}
+.imv-como .inp{margin:6px 0}.imv-como textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem}
+.imv-ext-l{display:flex;flex-wrap:wrap;gap:0 18px}
+.imv-fim{margin:0;padding-left:20px;font-size:.85rem;line-height:1.45;overflow-wrap:anywhere}.imv-fim li{margin:0 0 6px}.imv-fim li.nao{color:var(--muted)}
 .mv-rows .acr{color:var(--teal);font-size:.75rem}
 .imv-aviso{margin:10px 0 0;padding:8px 12px;border:1px solid var(--coral);border-radius:var(--radius);background:color-mix(in srgb,var(--coral) 12%,transparent);color:var(--ink);font-size:.85rem}
+@supports not (color:color-mix(in srgb,red,blue)){.imv-aviso{background:rgba(228,112,92,.12)}}
 details.mv-box{border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:var(--radius);background:var(--card,#fff);padding:0 14px 8px;margin:4px 0 12px}
 details.mv-box>summary{cursor:pointer;padding:10px 0 6px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
 details.mv-box>summary .t{font-weight:700;color:var(--accent)}
@@ -642,77 +682,77 @@ details.mv-box>summary .s{color:var(--muted);font-size:.8rem}
   body[data-view="ex"] #ex.ori-p{page:exp}
   body[data-view="ex"] #exPrev{max-width:none;padding:0;box-shadow:none;background:none}
   body[data-view="ex"] #ex,body[data-view="ex"] #ex *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-head{margin:0 0 3mm;padding:2.5mm 4mm;border-radius:2.5mm;color:#fff}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-head .n{font-size:12pt;margin:.5mm 0 1mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-head .t,:is(body[data-view="ex"],body[data-view="fd"]) .ex-head .m{font-size:7.5pt}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-sec{margin:3mm 0 2mm;font-size:8pt;break-after:avoid}
+  body[data-view="ex"] .ex-head,body[data-view="fd"] .ex-head{margin:0 0 3mm;padding:2.5mm 4mm;border-radius:2.5mm;color:#fff}
+  body[data-view="ex"] .ex-head .n,body[data-view="fd"] .ex-head .n{font-size:12pt;margin:.5mm 0 1mm}
+  body[data-view="ex"] .ex-head .t,body[data-view="fd"] .ex-head .t,body[data-view="ex"] .ex-head .m,body[data-view="fd"] .ex-head .m{font-size:7.5pt}
+  body[data-view="ex"] .ex-sec,body[data-view="fd"] .ex-sec{margin:3mm 0 2mm;font-size:8pt;break-after:avoid}
   /* a impressão leva sempre a folha da etapa 4 (A4 deitada, tabela única) */
   body[data-view="ex"] #exP1,body[data-view="ex"] #exP2,body[data-view="ex"] #exP3{display:none!important}
   body[data-view="ex"] #exP4{display:block!important}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-scroll{overflow:visible;max-height:none!important;border:1px solid #cfcfcf;border-radius:2mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab1 thead th{position:static;box-shadow:none}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab1{width:100%;min-width:0}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab1 td{min-width:0}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab.ex-tab1{font-size:7.4pt}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab.ex-tab1 th,:is(body[data-view="ex"],body[data-view="fd"]) .ex-tab.ex-tab1 td{padding:.6mm 1.1mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab.ex-tab1 .ex-emo{font-size:5.8pt;margin-right:.3mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab1 .ex-c0{position:static;box-shadow:none;border-right:1px solid #cfcfcf;min-width:19mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab1 thead{display:table-header-group}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-sig{text-decoration:none}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tabw{margin:0 0 2mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-head .ex-per{margin-top:.8mm;opacity:1}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-laud{font-size:7.8pt}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-laud td.res{min-width:0}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab{font-size:8pt}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab th,:is(body[data-view="ex"],body[data-view="fd"]) .ex-tab td{padding:.75mm 2mm;border-bottom-color:#e2e2e2}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab thead th{font-size:6.8pt}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab .u{font-size:6.3pt;margin-left:1mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-emo{font-size:6.8pt;margin-right:.6mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab tr{break-inside:avoid}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-nota,:is(body[data-view="ex"],body[data-view="fd"]) .ex-parte{font-size:7pt;margin-bottom:1.5mm}
+  body[data-view="ex"] .ex-scroll,body[data-view="fd"] .ex-scroll{overflow:visible;max-height:none!important;border:1px solid #cfcfcf;border-radius:2mm}
+  body[data-view="ex"] .ex-tab1 thead th,body[data-view="fd"] .ex-tab1 thead th{position:static;box-shadow:none}
+  body[data-view="ex"] .ex-tab1,body[data-view="fd"] .ex-tab1{width:100%;min-width:0}
+  body[data-view="ex"] .ex-tab1 td,body[data-view="fd"] .ex-tab1 td{min-width:0}
+  body[data-view="ex"] .ex-tab.ex-tab1,body[data-view="fd"] .ex-tab.ex-tab1{font-size:7.4pt}
+  body[data-view="ex"] .ex-tab.ex-tab1 th,body[data-view="fd"] .ex-tab.ex-tab1 th,body[data-view="ex"] .ex-tab.ex-tab1 td,body[data-view="fd"] .ex-tab.ex-tab1 td{padding:.6mm 1.1mm}
+  body[data-view="ex"] .ex-tab.ex-tab1 .ex-emo,body[data-view="fd"] .ex-tab.ex-tab1 .ex-emo{font-size:5.8pt;margin-right:.3mm}
+  body[data-view="ex"] .ex-tab1 .ex-c0,body[data-view="fd"] .ex-tab1 .ex-c0{position:static;box-shadow:none;border-right:1px solid #cfcfcf;min-width:19mm}
+  body[data-view="ex"] .ex-tab1 thead,body[data-view="fd"] .ex-tab1 thead{display:table-header-group}
+  body[data-view="ex"] .ex-sig,body[data-view="fd"] .ex-sig{text-decoration:none}
+  body[data-view="ex"] .ex-tabw,body[data-view="fd"] .ex-tabw{margin:0 0 2mm}
+  body[data-view="ex"] .ex-head .ex-per,body[data-view="fd"] .ex-head .ex-per{margin-top:.8mm;opacity:1}
+  body[data-view="ex"] .ex-laud,body[data-view="fd"] .ex-laud{font-size:7.8pt}
+  body[data-view="ex"] .ex-laud td.res,body[data-view="fd"] .ex-laud td.res{min-width:0}
+  body[data-view="ex"] .ex-tab,body[data-view="fd"] .ex-tab{font-size:8pt}
+  body[data-view="ex"] .ex-tab th,body[data-view="fd"] .ex-tab th,body[data-view="ex"] .ex-tab td,body[data-view="fd"] .ex-tab td{padding:.75mm 2mm;border-bottom-color:#e2e2e2}
+  body[data-view="ex"] .ex-tab thead th,body[data-view="fd"] .ex-tab thead th{font-size:6.8pt}
+  body[data-view="ex"] .ex-tab .u,body[data-view="fd"] .ex-tab .u{font-size:6.3pt;margin-left:1mm}
+  body[data-view="ex"] .ex-emo,body[data-view="fd"] .ex-emo{font-size:6.8pt;margin-right:.6mm}
+  body[data-view="ex"] .ex-tab tr,body[data-view="fd"] .ex-tab tr{break-inside:avoid}
+  body[data-view="ex"] .ex-nota,body[data-view="fd"] .ex-nota,body[data-view="ex"] .ex-parte,body[data-view="fd"] .ex-parte{font-size:7pt;margin-bottom:1.5mm}
   /* culturas: os cartões grandes podem continuar na página seguinte (antes pulavam inteiros e deixavam a folha vazia) */
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-cults{grid-template-columns:repeat(3,1fr);gap:3mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-cults.so{display:block}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-cults + .ex-cults{margin-top:3mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-cult{display:block;overflow:visible;border-radius:2mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-cult:not(.atb){break-inside:avoid}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-cult.atb{break-inside:auto}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-cult-h{padding:1.1mm 3mm;font-size:7.8pt;break-after:avoid;border-radius:2mm 2mm 0 0}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-cult-b{padding:1.5mm 2.5mm;font-size:8pt}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-cult-b p{margin:.3mm 0}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-abg span{font-size:7.5pt;padding:.4mm 2.5mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-grafs{grid-template-columns:repeat(3,1fr)}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-pac{margin:0}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-pac + .ex-pac{break-before:page}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-micros{gap:1.5mm 3mm;margin:0 0 1.5mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-micros .ex-micro{flex-basis:60mm;padding:1mm 2mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-micro svg{width:8mm;height:8mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-micro strong{font-size:8.5pt}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-micro small{font-size:7pt}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-abgs{gap:2.5mm;margin:1.5mm 0 .5mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-abgs.n2{grid-template-columns:1fr 1fr}
+  body[data-view="ex"] .ex-cults,body[data-view="fd"] .ex-cults{grid-template-columns:repeat(3,1fr);gap:3mm}
+  body[data-view="ex"] .ex-cults.so,body[data-view="fd"] .ex-cults.so{display:block}
+  body[data-view="ex"] .ex-cults + .ex-cults,body[data-view="fd"] .ex-cults + .ex-cults{margin-top:3mm}
+  body[data-view="ex"] .ex-cult,body[data-view="fd"] .ex-cult{display:block;overflow:visible;border-radius:2mm}
+  body[data-view="ex"] .ex-cult:not(.atb),body[data-view="fd"] .ex-cult:not(.atb){break-inside:avoid}
+  body[data-view="ex"] .ex-cult.atb,body[data-view="fd"] .ex-cult.atb{break-inside:auto}
+  body[data-view="ex"] .ex-cult-h,body[data-view="fd"] .ex-cult-h{padding:1.1mm 3mm;font-size:7.8pt;break-after:avoid;border-radius:2mm 2mm 0 0}
+  body[data-view="ex"] .ex-cult-b,body[data-view="fd"] .ex-cult-b{padding:1.5mm 2.5mm;font-size:8pt}
+  body[data-view="ex"] .ex-cult-b p,body[data-view="fd"] .ex-cult-b p{margin:.3mm 0}
+  body[data-view="ex"] .ex-abg span,body[data-view="fd"] .ex-abg span{font-size:7.5pt;padding:.4mm 2.5mm}
+  body[data-view="ex"] .ex-grafs,body[data-view="fd"] .ex-grafs{grid-template-columns:repeat(3,1fr)}
+  body[data-view="ex"] .ex-pac,body[data-view="fd"] .ex-pac{margin:0}
+  body[data-view="ex"] .ex-pac + .ex-pac,body[data-view="fd"] .ex-pac + .ex-pac{break-before:page}
+  body[data-view="ex"] .ex-micros,body[data-view="fd"] .ex-micros{gap:1.5mm 3mm;margin:0 0 1.5mm}
+  body[data-view="ex"] .ex-micros .ex-micro,body[data-view="fd"] .ex-micros .ex-micro{flex-basis:60mm;padding:1mm 2mm}
+  body[data-view="ex"] .ex-micro svg,body[data-view="fd"] .ex-micro svg{width:8mm;height:8mm}
+  body[data-view="ex"] .ex-micro strong,body[data-view="fd"] .ex-micro strong{font-size:8.5pt}
+  body[data-view="ex"] .ex-micro small,body[data-view="fd"] .ex-micro small{font-size:7pt}
+  body[data-view="ex"] .ex-abgs,body[data-view="fd"] .ex-abgs{gap:2.5mm;margin:1.5mm 0 .5mm}
+  body[data-view="ex"] .ex-abgs.n2,body[data-view="fd"] .ex-abgs.n2{grid-template-columns:1fr 1fr}
   /* cada antibiograma fica inteiro na mesma página (prints do autor, 03/12/2026: as colunas se dividiam entre duas folhas);
      o cartão da cultura pode continuar na página seguinte, mas só entre um bloco e outro */
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-abg-b{overflow:visible;border-radius:2mm;break-inside:avoid}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-micros,:is(body[data-view="ex"],body[data-view="fd"]) .ex-micro,:is(body[data-view="ex"],body[data-view="fd"]) .ex-cult-b > p{break-inside:avoid}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-laud tr{break-inside:auto}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-laud tr.multi{break-inside:avoid}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-laud .lc{margin:0 0 1mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-laud .lc.int{display:none}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-amo{break-inside:avoid;margin:0 0 2.5mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-amo-h{font-size:7.8pt;margin:0 0 1mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-tab.ex-amot{font-size:7.6pt;width:auto;min-width:0}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-abg-h{padding:1mm 2.5mm;font-size:7.3pt;gap:.3mm 4mm;break-after:avoid;border-radius:2mm 2mm 0 0}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-abg-h .t{font-size:6.8pt}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-abg-h .org em{font-size:8.5pt}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-atbl{columns:3;font-size:7.6pt}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-abgs.n2 .ex-atbl{columns:2}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-atbl li{padding:.45mm 2mm;gap:1.5mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-st{font-size:6.6pt}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-sir{font-size:6.6pt;padding:0 1mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-and{font-size:7.5pt;margin-top:1mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-leg{font-size:6.6pt;margin-top:1.5mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-list li{margin:.6mm 0;font-size:8pt}
+  body[data-view="ex"] .ex-abg-b,body[data-view="fd"] .ex-abg-b{overflow:visible;border-radius:2mm;break-inside:avoid}
+  body[data-view="ex"] .ex-micros,body[data-view="fd"] .ex-micros,body[data-view="ex"] .ex-micro,body[data-view="fd"] .ex-micro,body[data-view="ex"] .ex-cult-b > p,body[data-view="fd"] .ex-cult-b > p{break-inside:avoid}
+  body[data-view="ex"] .ex-laud tr,body[data-view="fd"] .ex-laud tr{break-inside:auto}
+  body[data-view="ex"] .ex-laud tr.multi,body[data-view="fd"] .ex-laud tr.multi{break-inside:avoid}
+  body[data-view="ex"] .ex-laud .lc,body[data-view="fd"] .ex-laud .lc{margin:0 0 1mm}
+  body[data-view="ex"] .ex-laud .lc.int,body[data-view="fd"] .ex-laud .lc.int{display:none}
+  body[data-view="ex"] .ex-amo,body[data-view="fd"] .ex-amo{break-inside:avoid;margin:0 0 2.5mm}
+  body[data-view="ex"] .ex-amo-h,body[data-view="fd"] .ex-amo-h{font-size:7.8pt;margin:0 0 1mm}
+  body[data-view="ex"] .ex-tab.ex-amot,body[data-view="fd"] .ex-tab.ex-amot{font-size:7.6pt;width:auto;min-width:0}
+  body[data-view="ex"] .ex-abg-h,body[data-view="fd"] .ex-abg-h{padding:1mm 2.5mm;font-size:7.3pt;gap:.3mm 4mm;break-after:avoid;border-radius:2mm 2mm 0 0}
+  body[data-view="ex"] .ex-abg-h .t,body[data-view="fd"] .ex-abg-h .t{font-size:6.8pt}
+  body[data-view="ex"] .ex-abg-h .org em,body[data-view="fd"] .ex-abg-h .org em{font-size:8.5pt}
+  body[data-view="ex"] .ex-atbl,body[data-view="fd"] .ex-atbl{columns:3;font-size:7.6pt}
+  body[data-view="ex"] .ex-abgs.n2 .ex-atbl,body[data-view="fd"] .ex-abgs.n2 .ex-atbl{columns:2}
+  body[data-view="ex"] .ex-atbl li,body[data-view="fd"] .ex-atbl li{padding:.45mm 2mm;gap:1.5mm}
+  body[data-view="ex"] .ex-st,body[data-view="fd"] .ex-st{font-size:6.6pt}
+  body[data-view="ex"] .ex-sir,body[data-view="fd"] .ex-sir{font-size:6.6pt;padding:0 1mm}
+  body[data-view="ex"] .ex-and,body[data-view="fd"] .ex-and{font-size:7.5pt;margin-top:1mm}
+  body[data-view="ex"] .ex-leg,body[data-view="fd"] .ex-leg{font-size:6.6pt;margin-top:1.5mm}
+  body[data-view="ex"] .ex-list li,body[data-view="fd"] .ex-list li{margin:.6mm 0;font-size:8pt}
 }
 #sc{max-width:960px;margin:0 auto}
 .sc-h1{font-size:clamp(1.4rem,6.3vw,2.5rem);white-space:nowrap}
@@ -746,6 +786,7 @@ details.mv-box>summary .s{color:var(--muted);font-size:.8rem}
 .sc-vazio{color:var(--muted);margin:8px 2px}
 .sc-pills{position:sticky;bottom:0;z-index:3;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:18px -4px 0;padding:14px 4px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(to bottom,transparent,var(--bg) 40%)}
 .sc-pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 18px;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:.92rem;cursor:pointer;box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 30%,transparent)}
+@supports not (color:color-mix(in srgb,red,blue)){.sc-pill{box-shadow:0 4px 14px rgba(31,58,95,.3)}}
 .sc-pill svg{width:20px;height:20px;flex:none}
 @media (max-width:600px){.sc-pills{flex-wrap:nowrap;gap:8px}.sc-pill{flex:0 1 auto;min-width:0;white-space:nowrap;font-size:.8rem;padding:8px 12px;gap:6px}.sc-pill svg{width:17px;height:17px}}
 @media (max-width:380px){.sc-mods{gap:10px}.sc-pill{font-size:.72rem;padding:7px 9px}}
@@ -918,12 +959,13 @@ body[data-view="ps"] #jump{display:none}
 
 /* ---------- tela inicial ---------- */
 /* rola quando o conteúdo (ex.: o menu num celular) é mais alto que a tela; margin:auto centraliza sem cortar o topo */
-.home{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:24px 16px calc(24px + env(safe-area-inset-bottom));transition:opacity .35s ease, visibility .35s}
+.home{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;background:var(--bg);display:flex;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:24px 16px calc(24px + env(safe-area-inset-bottom));transition:opacity .35s ease, visibility .35s}
 .home.hide{opacity:0;visibility:hidden;pointer-events:none}
 .home-in{max-width:560px;width:100%;text-align:center;margin:auto}
 .ecg{width:min(320px,80vw);height:auto;display:block;margin:0 auto 18px;overflow:visible}
 .ecg .trace{fill:none;stroke:var(--line);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 .ecg .beat{fill:none;stroke:var(--accent);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:22 78;stroke-dashoffset:22;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--accent) 55%,transparent))}
+@supports not (color:color-mix(in srgb,red,blue)){.ecg .beat{filter:drop-shadow(0 0 4px rgba(31,58,95,.55))}}
 .h-title{margin:0;font-size:clamp(1.35rem,5.5vw,2rem);font-weight:600;color:var(--ink);line-height:1.25}
 .h-title .brandname{display:block;font-size:clamp(2.3rem,11vw,3.6rem);font-weight:800;letter-spacing:-.02em;color:var(--accent);margin-top:2px}
 .h-sub{margin:14px auto 28px;max-width:28ch;font-size:clamp(1rem,4vw,1.2rem);color:var(--muted);line-height:1.45}
@@ -977,6 +1019,7 @@ details.grp>summary .t{flex:1}
 .w-xs{flex:0 1 6.5rem}.w-s{flex:0 1 9.5rem}.w-m{flex:1 1 13rem}.w-l{flex:2 1 18rem}.w-full{flex:1 1 100%}.w-auto{flex:0 1 auto}
 .inp{display:flex;align-items:center;border:1px solid var(--line);border-radius:var(--radius);background:var(--field);min-height:50px}
 .inp:focus-within{border-color:var(--focus);box-shadow:0 0 0 3px color-mix(in srgb,var(--focus) 25%,transparent)}
+@supports not (color:color-mix(in srgb,red,blue)){.inp:focus-within{box-shadow:0 0 0 3px rgba(47,110,115,.25)}}
 .inp input,.inp textarea{flex:1;min-width:0;border:0;background:transparent;padding:14px;outline:none}
 .inp textarea{resize:vertical;min-height:72px;line-height:1.4}
 .inp .u{padding:0 10px 0 0;color:var(--muted);font-size:.8rem;white-space:nowrap}
@@ -991,7 +1034,7 @@ details.grp>summary .t{flex:1}
 fieldset.fld{border:0;margin:0;padding:0}
 .opts{display:flex;flex-wrap:wrap;gap:6px}
 .opt{position:relative}
-.opt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.opt input{position:absolute;opacity:0;top:0;right:0;bottom:0;left:0;margin:0;cursor:pointer}
 .opt span{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--field);font-size:.9rem;cursor:pointer;user-select:none}
 .opt span::before{content:"";width:14px;height:14px;border:1.5px solid var(--muted);border-radius:3px;flex:0 0 auto}
 .opt input[type=radio]+span::before{border-radius:50%}
@@ -1230,6 +1273,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .ex-psel select{appearance:none;-webkit-appearance:none;max-width:100%;border:0;background:transparent;padding:0 30px 0 12px;min-height:38px;font:inherit;font-size:.88rem;color:inherit;cursor:pointer}
 .ex-psel::after{content:"";position:absolute;right:12px;top:50%;width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-70%) rotate(45deg);pointer-events:none}
 #exP2 .ex-verx summary{min-height:38px;padding:0 14px;border:0;border-radius:999px;background:color-mix(in srgb,var(--steel) 45%,var(--card));color:var(--ink);font-size:.88rem;width:auto}
+@supports not (color:color-mix(in srgb,red,blue)){#exP2 .ex-verx summary{background:var(--band)}}
 .ex-pbtn{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 12px;border:1px solid #C9CDD3;border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:.88rem;cursor:pointer}
 .ex-pbtn svg{width:18px;height:18px;flex:none}
 .ex-pbtn:hover{background:var(--band)}
@@ -1260,6 +1304,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .ex-vcard.cult,.ex-vcard.out{padding:12px 14px 14px}
 .ex-vcard.cult .ex-vh,.ex-vcard.out .ex-vh{margin:0 0 10px}
 #exVer .ex-cult{border:0;border-radius:12px;background:color-mix(in srgb,var(--band) 45%,var(--card))}
+@supports not (color:color-mix(in srgb,red,blue)){#exVer .ex-cult{background:var(--band)}}
 #exVer .ex-cult-h{border:0;background:none}
 #exVer .ex-st{border:0;padding:2px 10px;font-size:.75rem}
 #exVer .ex-st.neg{background:#D7F0DA;color:#1E6B2A}
@@ -1293,6 +1338,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 @media (min-width:900px){.ex-outg{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:359px){.ex-outg{grid-template-columns:1fr}}
 .ex-outc{min-width:0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--band) 45%,var(--card))}
+@supports not (color:color-mix(in srgb,red,blue)){.ex-outc{background:var(--band)}}
 .ex-outc h4{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:.8rem;font-weight:800;letter-spacing:.02em;text-transform:uppercase;color:var(--ink)}
 .ex-outi{margin:0 0 6px;font-size:.85rem;line-height:1.35}
 .ex-outi > summary{list-style:none;cursor:pointer}
@@ -1312,12 +1358,14 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .ex-mini{min-height:32px;padding:4px 10px;border:1px solid #C9CDD3;border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:.76rem;cursor:pointer;text-align:left;white-space:nowrap}
 .ex-mini:hover{background:var(--band)}
 .ex-p2-go{flex:0 1 auto;min-height:50px;padding:0 18px;border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font:inherit;font-size:1rem;font-weight:600;cursor:pointer;box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 30%,transparent)}
+@supports not (color:color-mix(in srgb,red,blue)){.ex-p2-go{box-shadow:0 4px 14px rgba(31,58,95,.3)}}
 .ex-vcard .ex-amot th[scope=row],.ex-vcard .ex-amot thead th:first-child{position:sticky;left:0;z-index:1;background:var(--card);box-shadow:inset -1px 0 0 var(--line)}
 @media (max-width:600px){.ex-vh .dl2{display:none}.ex-vh{font-size:.92rem}.ex-p2-links{flex:none}.ex-mini{font-size:.7rem;padding:4px 8px}.ex-p2-go{flex:1 1 auto;min-width:0;font-size:.9rem;padding:0 12px;line-height:1.2}}
 /* ---------- extração, etapa 3 no modelo do autor (05/12/2026) ---------- */
 #exP3{max-width:1100px;margin:0 auto}
 #exP3 .ex-sel{border:0;background:none;padding:0;margin:0 0 12px}
 .ex-dica{display:flex;gap:10px;align-items:flex-start;margin:0 0 12px;padding:10px 14px;border:1px solid color-mix(in srgb,var(--steel) 70%,transparent);border-radius:12px;background:color-mix(in srgb,var(--steel) 22%,var(--card));color:var(--ink);font-size:.92rem;line-height:1.4}
+@supports not (color:color-mix(in srgb,red,blue)){.ex-dica{border:1px solid rgba(157,178,203,.7);background:var(--band)}}
 .ex-gtabs{display:flex;gap:8px;overflow-x:auto;margin:0 0 12px;padding:2px 0 4px;scrollbar-width:thin}
 .ex-gtab{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:84px;min-height:68px;padding:8px 12px;border:1px solid #C9CDD3;border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:.85rem;cursor:pointer}
 .ex-gtab svg{width:26px;height:26px}
@@ -1329,6 +1377,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .ex-tchip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .ex-selq{margin:0 0 10px;background:var(--card)}
 .ex-incall{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:0 0 10px;padding:6px 14px;border:2px solid var(--coral);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:.98rem;cursor:pointer;box-shadow:0 2px 8px color-mix(in srgb,var(--coral) 18%,transparent)}
+@supports not (color:color-mix(in srgb,red,blue)){.ex-incall{box-shadow:0 2px 8px rgba(228,112,92,.18)}}
 .ex-incall b{color:var(--coral);font-size:1.2rem;font-weight:400}
 .ex-incall.on{border-color:var(--accent);background:var(--accent);color:var(--accent-ink);box-shadow:none}
 .ex-incall.on b{color:inherit}
@@ -1341,8 +1390,10 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .ex-inc:hover{border-color:var(--coral);color:var(--coral)}
 .ex-inc.on{background:var(--accent);color:var(--accent-ink)}
 .ex-inc.on:hover{background:color-mix(in srgb,var(--accent) 85%,#000);color:var(--accent-ink);border-color:var(--accent)}
+@supports not (color:color-mix(in srgb,red,blue)){.ex-inc.on:hover{background:var(--accent)}}
 .ex-p3-pe{position:sticky;bottom:8px;z-index:4;margin:14px 0 0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 -4px 18px rgba(27,42,65,.10)}
 #exP3 .ex-folha{margin:0 0 10px;padding:8px 10px;border:0;border-radius:12px;background:color-mix(in srgb,var(--band) 60%,var(--card));max-height:32vh;overflow:auto}
+@supports not (color:color-mix(in srgb,red,blue)){#exP3 .ex-folha{background:var(--band)}}
 #exP3 .ex-folha-h{flex-wrap:nowrap;justify-content:flex-start;gap:8px;font-size:.82rem;letter-spacing:.03em;text-transform:uppercase}
 #exP3 .ex-folha-h > span{min-width:0}
 @media (max-width:600px){#exP3 .ex-folha-h{font-size:.72rem;letter-spacing:.01em}#exP3 .ex-folha-h .vz{display:none}}
@@ -1358,8 +1409,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .ex-p3-acts{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .ex-p3-volta{min-height:44px;padding:0 16px;border:1px solid #C9CDD3;border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-size:.95rem;cursor:pointer}
 @media (max-width:600px){.ex-gtab{min-width:74px;font-size:.78rem;padding:6px 8px}.ex-inc{padding:0 10px;font-size:.82rem}.ex-p3-acts .ex-p2-go{flex:1 1 auto;min-width:0}}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) :is(.ex-gtab,.ex-tchip:not(.on),.ex-p3-volta,.ex-fchip){background:var(--field);border-color:var(--line)}}
-:root[data-theme="dark"] :is(.ex-gtab,.ex-tchip:not(.on),.ex-p3-volta,.ex-fchip){background:var(--field);border-color:var(--line)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .ex-gtab,:root:not([data-theme="light"]) .ex-tchip:not(.on),:root:not([data-theme="light"]) .ex-p3-volta,:root:not([data-theme="light"]) .ex-fchip{background:var(--field);border-color:var(--line)}}
+:root[data-theme="dark"] .ex-gtab,:root[data-theme="dark"] .ex-tchip:not(.on),:root[data-theme="dark"] .ex-p3-volta,:root[data-theme="dark"] .ex-fchip{background:var(--field);border-color:var(--line)}
 /* ---------- extração, etapa 4 e a folha no modelo do autor (05/12/2026) ---------- */
 #exP4{max-width:1180px;margin:0 auto}
 .ex-p4-cab{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:0 0 12px}
@@ -1376,6 +1427,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .ex-pac .ex-tab td.alt{color:#9B1C1C;background:#FBE3E0;font-weight:700}
 .ex-pac .ex-tab1 thead th{border-bottom:2px solid var(--accent);color:var(--ink)}
 .ex-pac .ex-tab1 tbody tr:nth-child(even) > *{background-color:color-mix(in srgb,var(--band) 60%,var(--card))}
+@supports not (color:color-mix(in srgb,red,blue)){.ex-pac .ex-tab1 tbody tr:nth-child(even) > *{background-color:var(--band)}}
 .ex-pac .ex-tab1 tbody tr:nth-child(even) > td.alt{background:#FBE3E0}
 .ex-pac .ex-amot td .v{display:inline-block}
 .ex-pac .ex-amot td.tx .v,.ex-pac .ex-amot td.alt .v,.ex-pac .ex-amot td[class*="cor-"] .v{padding:0 2mm;border-radius:999px;color:#1B2A41}
@@ -1399,12 +1451,12 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .ex-plaud .lc.dx{font-weight:700}
 .ex-plaud .lc.alt{color:var(--ex-pos)}
 @media print{
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-psec{margin:3.5mm 0 1.8mm;font-size:9pt}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-psec svg{width:4.6mm;height:4.6mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-plauds{gap:2mm}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-plaud h4{font-size:8.4pt}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-plaud .lc{font-size:7.6pt}
-  :is(body[data-view="ex"],body[data-view="fd"]) .ex-pac .ex-amot td .v{font-size:7pt}
+  body[data-view="ex"] .ex-psec,body[data-view="fd"] .ex-psec{margin:3.5mm 0 1.8mm;font-size:9pt}
+  body[data-view="ex"] .ex-psec svg,body[data-view="fd"] .ex-psec svg{width:4.6mm;height:4.6mm}
+  body[data-view="ex"] .ex-plauds,body[data-view="fd"] .ex-plauds{gap:2mm}
+  body[data-view="ex"] .ex-plaud h4,body[data-view="fd"] .ex-plaud h4{font-size:8.4pt}
+  body[data-view="ex"] .ex-plaud .lc,body[data-view="fd"] .ex-plaud .lc{font-size:7.6pt}
+  body[data-view="ex"] .ex-pac .ex-amot td .v,body[data-view="fd"] .ex-pac .ex-amot td .v{font-size:7pt}
   body[data-view="ex"] #ex.ori-p .ex-cults{grid-template-columns:repeat(2,1fr)}
   body[data-view="ex"] #ex.ori-p .ex-atbl{columns:2}
   body[data-view="ex"] #ex.ori-p .ex-abgs.n2 .ex-atbl{columns:1}
@@ -1463,6 +1515,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
       <div class="hm-pop" id="homePop" hidden>
         <button type="button" data-hm="all">Meus pacientes</button>
         <button type="button" data-hm="fd">Folha diária</button>
+        <button type="button" data-hm="nota">Notas</button>
         <button type="button" data-hm-acao="acct">Conta e sincronização</button>
         <button type="button" data-hm-acao="code">Abrir texto por código</button>
       </div>
@@ -1473,7 +1526,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
       <button class="hm-card" type="button" data-hm="all"><span class="hm-img"><svg viewBox="0 0 200 140" aria-hidden="true"><rect x="66" y="8" width="96" height="62" rx="8" fill="#C9D3DF"/><circle cx="90" cy="26" r="7" fill="#5B6B7F"/><path d="M78 46c2-10 22-10 24 0z" fill="#5B6B7F"/><rect x="50" y="22" width="104" height="72" rx="8" fill="#3B4F70"/><rect x="62" y="34" width="22" height="24" rx="3" fill="#9DB2CB"/><rect x="32" y="42" width="122" height="86" rx="10" fill="#EEF2F6" stroke="#C9D3DF" stroke-width="2"/><rect x="44" y="56" width="36" height="42" rx="4" fill="#fff" stroke="#C9D3DF"/><circle cx="62" cy="71" r="8" fill="#1F3A5F"/><path d="M47 97c2-13 28-13 30 0z" fill="#1F3A5F"/><rect x="88" y="62" width="48" height="6" rx="3" fill="#B9C4D1"/><rect x="88" y="76" width="36" height="6" rx="3" fill="#B9C4D1"/><rect x="44" y="108" width="74" height="6" rx="3" fill="#B9C4D1"/><circle cx="142" cy="52" r="13" fill="#E4705C"/><path d="M142 45v14M135 52h14" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span><span class="hm-t">Pacientes</span><span class="hm-s">Todos os prontuários<span data-hm-n="all"></span></span></button>
       <button class="hm-card" type="button" data-hm="ex"><span class="hm-img"><svg viewBox="0 0 200 140" aria-hidden="true"><rect x="108" y="8" width="72" height="96" rx="7" fill="#2F6E73"/><path d="M170 8v16h-16" fill="#9DB2CB"/><circle cx="160" cy="38" r="12" fill="#9DB2CB"/><path d="M160 38V26a12 12 0 0 1 12 12z" fill="#E4705C"/><rect x="72" y="18" width="80" height="106" rx="7" fill="#3B5E7A"/><path d="M82 74l14-14 12 10 16-20 14 9" fill="none" stroke="#9DB2CB" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="84" y="88" width="56" height="26" rx="3" fill="none" stroke="#9DB2CB" stroke-width="2"/><path d="M84 101h56M103 88v26M122 88v26" stroke="#9DB2CB" stroke-width="2"/><rect x="34" y="30" width="34" height="11" rx="3" fill="#1F3A5F"/><path d="M40 41h22v24l20 38a9 9 0 0 1-8 13H28a9 9 0 0 1-8-13l20-38z" fill="#1F3A5F"/><path d="M30 86h42l10 18a6 6 0 0 1-5 9H25a6 6 0 0 1-5-9z" fill="#E4705C"/><circle cx="46" cy="98" r="3" fill="#fff" opacity=".7"/><circle cx="58" cy="104" r="2" fill="#fff" opacity=".7"/></svg></span><span class="hm-t">Extração de exames</span><span class="hm-s">Tabelas e pendentes</span></button>
       <button class="hm-card" type="button" data-hm="sc"><span class="hm-img"><svg viewBox="0 0 200 140" aria-hidden="true"><rect x="64" y="8" width="76" height="124" rx="10" fill="#1F3A5F"/><rect x="72" y="18" width="60" height="28" rx="4" fill="#C9D3DF"/><path d="M76 36l8-5 6 4 8-12 8 13 6-5 8 4" fill="none" stroke="#1F3A5F" stroke-width="2.5" stroke-linejoin="round"/><rect x="74" y="56" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="88" y="56" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="102" y="56" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="116" y="56" width="10" height="11" rx="2" fill="#E4705C"/><rect x="74" y="71" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="88" y="71" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="102" y="71" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="116" y="71" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="74" y="86" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="88" y="86" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="102" y="86" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="116" y="86" width="10" height="11" rx="2" fill="#E4705C"/><rect x="74" y="101" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="88" y="101" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="102" y="101" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="116" y="101" width="10" height="11" rx="2" fill="#E4705C"/><path d="M38 64c-6-8-20-4-18 6 1 6 9 12 18 18 9-6 17-12 18-18 2-10-12-14-18-6z" fill="none" stroke="#E4705C" stroke-width="3"/><path d="M8 78h18l5-10 6 18 5-12 4 4h18" fill="none" stroke="#E4705C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M148 60h14M148 68h14" stroke="#E4705C" stroke-width="3" stroke-linecap="round"/><path d="M188 54h-16l10 12-10 12h16" fill="none" stroke="#E4705C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="hm-t">Escores e calculadoras</span><span class="hm-s" id="hmScN">38 calculadoras</span></button>
-      <button class="hm-card" type="button" data-hm="nota"><span class="hm-img"><svg viewBox="0 0 200 140" aria-hidden="true"><rect x="60" y="14" width="88" height="120" rx="8" fill="#1F3A5F"/><rect x="68" y="26" width="72" height="100" rx="4" fill="#F4F6F9"/><rect x="84" y="6" width="40" height="18" rx="6" fill="#E4705C"/><circle cx="104" cy="12" r="3" fill="#fff"/><rect x="70" y="28" width="50" height="6" rx="3" fill="#1F3A5F" opacity=".85"/><rect x="76" y="46" width="12" height="12" rx="2" fill="#1F3A5F"/><path d="M79 52l3 3 5-6" fill="none" stroke="#fff" stroke-width="2"/><rect x="94" y="49" width="40" height="6" rx="3" fill="#B9C4D1"/><rect x="76" y="66" width="12" height="12" rx="2" fill="#1F3A5F"/><path d="M79 72l3 3 5-6" fill="none" stroke="#fff" stroke-width="2"/><rect x="94" y="69" width="32" height="6" rx="3" fill="#B9C4D1"/><rect x="76" y="86" width="12" height="12" rx="2" fill="#C9D3DF"/><rect x="94" y="89" width="40" height="6" rx="3" fill="#B9C4D1"/><rect x="76" y="108" width="10" height="4" rx="2" fill="#C9D3DF"/><rect x="90" y="108" width="10" height="4" rx="2" fill="#C9D3DF"/><g transform="rotate(18 168 78)"><rect x="162" y="26" width="13" height="84" rx="4" fill="#1F3A5F"/><rect x="162" y="38" width="13" height="5" fill="#9DB2CB"/><path d="M162 110h13l-6.5 14z" fill="#C9D3DF"/></g></svg></span><span class="hm-t">Notas</span><span class="hm-s">Bloco por paciente</span></button>
+      <button class="hm-card" type="button" data-hm="rx"><span class="hm-img"><svg viewBox="0 0 200 140" aria-hidden="true"><rect x="44" y="10" width="92" height="122" rx="8" fill="#F4F6F9" stroke="#C9D3DF" stroke-width="2"/><rect x="44" y="10" width="92" height="26" rx="8" fill="#1F3A5F"/><rect x="44" y="26" width="92" height="10" fill="#1F3A5F"/><path d="M56 18v10M56 18h5a3 3 0 0 1 0 6h-5M60 24l5 6M70 20l6 9M76 20l-6 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="56" y="48" width="8" height="8" rx="2" fill="#2F6E73"/><rect x="70" y="49" width="54" height="6" rx="3" fill="#B9C4D1"/><rect x="56" y="64" width="8" height="8" rx="2" fill="#2F6E73"/><rect x="70" y="65" width="42" height="6" rx="3" fill="#B9C4D1"/><rect x="56" y="80" width="8" height="8" rx="2" fill="#E4705C"/><rect x="70" y="81" width="50" height="6" rx="3" fill="#B9C4D1"/><rect x="56" y="96" width="8" height="8" rx="2" fill="#9DB2CB"/><rect x="70" y="97" width="36" height="6" rx="3" fill="#B9C4D1"/><rect x="56" y="114" width="40" height="5" rx="2.5" fill="#C9D3DF"/><g transform="rotate(-38 158 92)"><rect x="140" y="78" width="38" height="28" rx="14" fill="#E4705C"/><path d="M159 78h5a14 14 0 0 1 0 28h-5z" fill="#F4F6F9" stroke="#E4705C" stroke-width="2"/></g><circle cx="160" cy="36" r="13" fill="#9DB2CB"/><path d="M152 36h16" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></span><span class="hm-t">Prescrições</span><span class="hm-s">Do MV e proposta<span data-hm-n="rx"></span></span></button>
     </div>
     <div class="hm-links">
       <button class="hm-pill" type="button" id="homeAcct"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Conta e sincronização</span></button>
@@ -1508,7 +1561,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
         <button type="button" data-act="std" hidden>Preencher com o texto padrão</button>
         <button type="button" data-act="rx-newday" data-views="rx">Nova proposta do dia</button>
         <button type="button" data-act="colarmv" data-views="chart">Colar do MV (preencher os blocos)</button>
-        <button type="button" data-act="importmv" data-views="chart">Importar do MV (visão geral ou prescrição)</button>
+        <button type="button" data-act="importmv" data-views="chart">Importar do MV (extrator, visão geral, prescrição ou laudo)</button>
         <button type="button" data-act="biomega" data-views="chart">Exames do Biomega</button>
         <button type="button" data-act="escores" data-views="chart">Calcular escores deste paciente</button>
         <button type="button" data-act="ia-contexto" hidden>IA: atualizar o contexto</button>
@@ -1528,6 +1581,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
   </div>
   <div class="vtabs" id="vtabs" data-views="chart rx ps alta interc" role="group" aria-label="Seção do paciente">
     <button type="button" data-go="chart" aria-pressed="true">Prontuário</button>
+    <button type="button" data-go="rx" aria-pressed="false">Prescrição</button>
     <button type="button" data-go="ps" aria-pressed="false" hidden>Passômetro</button>
     <button type="button" data-go="interc" aria-pressed="false" hidden>Inter&shy;consultas</button>
     <button type="button" data-go="alta" aria-pressed="false">Sumário de alta</button>
@@ -1548,6 +1602,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
     <div class="cards" id="cards"></div>
     <div class="ls-links" id="lsLinks">
       <button class="linkbtn" type="button" data-abre-fd="1">Folha diária (imprimir)</button>
+      <button class="linkbtn" type="button" data-ls-act="importmv">Importar do MV</button>
       <button class="linkbtn" type="button" data-ls-act="account">Conta e sincronização</button>
       <button class="linkbtn" type="button" data-ls-act="opencode">Abrir texto por código</button>
       <button class="linkbtn" type="button" data-ls-act="export">Exportar backup (.json)</button>
@@ -1835,16 +1890,30 @@ body[data-view="list"] .bottom .in{max-width:960px}
       <button class="btn" type="button" id="imvClose" aria-label="Fechar">✕</button>
     </header>
     <div class="acct-body acct">
-      <p class="sub">Cole o que a extração do MV copiou: o JSON da visão geral do paciente (começa com “{”) ou a resposta da Prescrição Médica (amf.mv, começa com “data:application/x-amf”). O tipo é reconhecido sozinho. Confira a prévia antes de aplicar: campos já preenchidos só são trocados se você marcar.</p>
+      <details class="imv-como">
+        <summary>Como extrair do MV (copiar o extrator)</summary>
+        <div id="imvExt"></div>
+        <ol>
+          <li>No MV, na lista de Internados, aperte F12 e abra a aba Console.</li>
+          <li>Cole (Ctrl+V) e aperte Enter.</li>
+          <li>No painel, marque os pacientes, clique em “Extrair selecionados” e em “Copiar”.</li>
+          <li>Volte aqui e cole na caixa abaixo.</li>
+        </ol>
+      </details>
+      <p class="sub">Cole o que a extração do MV copiou, ou abra o arquivo .json que ela baixou: o JSON do extrator (vários pacientes) ou da visão geral (começam com “{”), a resposta da Prescrição Médica (amf.mv, começa com “data:application/x-amf”) ou o texto do laudo de imagem (Ctrl+A e Ctrl+C dentro do laudo). O tipo é reconhecido sozinho. Nada é gravado antes de você conferir a prévia e tocar em “Importar selecionados”; campos já preenchidos só são trocados se você marcar. O conteúdo colado fica só neste aparelho.</p>
       <div class="fld"><label for="imvTxt">Conteúdo copiado do MV</label><div class="inp"><textarea id="imvTxt" rows="7" spellcheck="false" autocomplete="off"></textarea></div></div>
-      <p class="imv-aviso" id="imvAviso" role="alert" hidden></p>
+      <div class="acts imv-arq"><button class="btn primary" type="button" id="imvLer">Ler</button><button class="btn" type="button" id="imvArqBtn">Abrir arquivo (.json)</button><input type="file" id="imvArq" accept=".json,.txt,application/json,text/plain" hidden></div>
       <div id="imvPrev" hidden>
         <h4 class="mv-h" id="imvTipo"></h4>
-        <ul class="mv-rows" id="imvRows"></ul>
-        <div id="imvSobraBox" hidden><h4 class="mv-h">Dados sem campo na ficha (não entram; copie se precisar)</h4><div class="inp"><textarea id="imvSobra" rows="4" readonly></textarea></div></div>
+        <p class="imv-aviso" id="imvDia" role="alert" hidden></p>
+        <div id="imvList"></div>
+      </div>
+      <div id="imvFim" hidden>
+        <h4 class="mv-h">Resumo da importação</h4>
+        <ul class="imv-fim" id="imvFimL"></ul>
       </div>
       <p class="msg" id="imvMsg" role="status"></p>
-      <div class="acts"><button class="btn primary" type="button" id="imvApply" disabled>Aplicar na ficha</button></div>
+      <div class="acts"><button class="btn primary" type="button" id="imvApply" disabled>Importar selecionados</button></div>
     </div>
   </div>
 </dialog>
@@ -1925,9 +1994,16 @@ body[data-view="list"] .bottom .in{max-width:960px}
 <div class="toast" id="toast" role="status"></div>
 <div class="nova-versao" id="novaVersao" role="status" hidden><span>Há uma versão nova do Anamnesia.</span><button class="btn primary" type="button" id="novaVersaoGo">Recarregar</button></div>
 
+<!-- extrator do MV (arquivo mv-extrator.js do autor, colado sem mudanças): não roda aqui; o botão "Copiar extrator" de "Importar do MV" copia este texto para o autor colar no Console do MV -->
 <script>
 (() => {
 "use strict";
+
+/* Navegadores antigos (ex.: Chromium 85 ou anterior): replaceChildren não existe. */
+if (!Element.prototype.replaceChildren) {
+  const rc = function (...nos) { while (this.lastChild) this.removeChild(this.lastChild); this.append(...nos); };
+  Element.prototype.replaceChildren = rc; Document.prototype.replaceChildren = rc; DocumentFragment.prototype.replaceChildren = rc;
+}
 
 /* =====================================================================
    CONFIGURAÇÃO DA SINCRONIZAÇÃO (opcional)
@@ -1937,7 +2013,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-10b";
+const APP_VERSAO = "2026-12-10d";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -4027,6 +4103,12 @@ function acctView(kind){
       catch(err){ busy(root, false); showMsg(root, err.message, true); }
     };
     root.append(em, pw, msg, el("div", { class: "acts" }, bUp, bIn), bFg);
+    if (window.crypto && crypto.subtle){
+      const bq = el("button", { class: "btn qr", type: "button", id: "entrarQr", text: "📱 Entrar com QR code" });
+      bq.onclick = () => root.replaceWith(vincQrView(true));
+      root.append(el("p", { class: "ou", text: "ou" }), bq,
+        el("p", { class: "sub ou-sub", text: "Sem e-mail nem senha: um aparelho seu com a conta já aberta lê o QR code e este entra direto." }));
+    }
     if (c){ const bc = el("button", { class: "linkbtn", type: "button", text: "Alterar servidor" }); bc.onclick = () => openAcct("config"); root.append(bc); }
   }
 
@@ -4257,9 +4339,9 @@ const VINC_MS = 180000;
 const b64u = buf => b64(buf).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 const unb64u = s => unb64(s.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - s.length % 4) % 4));
 const ECDH = { name: "ECDH", namedCurve: "P-256" };
-async function vincChave(shared, sal, id){
+async function vincChave(shared, sal, id, entrar){
   const base = await crypto.subtle.importKey("raw", shared, "HKDF", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: sal, info: te.encode("anamnesia-vincular-v1|" + id) },
+  return crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: sal, info: te.encode((entrar ? "anamnesia-entrar-v1|" : "anamnesia-vincular-v1|") + id) },
     base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
 }
 function vincAparelho(){
@@ -4270,22 +4352,51 @@ function vincAparelho(){
 }
 function vincParse(t){
   try {
-    const u = new URL(String(t || "").trim()), id = u.searchParams.get("vincular"), s = new URLSearchParams(u.hash.slice(1)).get("s");
-    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id || "") && s){ const sal = unb64u(s); if (sal.length === 16) return { id: id.toLowerCase(), sal }; }
+    const u = new URL(String(t || "").trim()), entrar = u.searchParams.has("entrar"), id = u.searchParams.get(entrar ? "entrar" : "vincular"), s = new URLSearchParams(u.hash.slice(1)).get("s");
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id || "") && s){ const sal = unb64u(s); if (sal.length === 16) return { id: id.toLowerCase(), sal, entrar }; }
   } catch(e){}
   return null;
 }
 const vincApaga = id => api("/rest/v1/key_links?id=eq." + id, { method: "DELETE", headers: { Prefer: "return=minimal" } }).catch(() => {});
 
 /* aparelho novo: cria o pedido e espera a resposta */
-async function vincPedido(){
+async function vincPedido(entrar){
   const kp = await crypto.subtle.generateKey(ECDH, false, ["deriveBits"]);
   const pub = b64(await crypto.subtle.exportKey("raw", kp.publicKey));
   const sal = crypto.getRandomValues(new Uint8Array(16));
-  const rows = await api("/rest/v1/key_links?select=id", { method: "POST", headers: { Prefer: "return=representation" }, body: { pc_pub: pub, device: vincAparelho() } });
-  const id = rows && rows[0] && rows[0].id; if (!id) throw new Error("O servidor não criou o pedido.");
+  let id;
+  if (entrar) id = await api("/rest/v1/rpc/login_link_new", { method: "POST", auth: false, body: { p_pub: pub, p_device: vincAparelho() } });
+  else { const rows = await api("/rest/v1/key_links?select=id", { method: "POST", headers: { Prefer: "return=representation" }, body: { pc_pub: pub, device: vincAparelho() } }); id = rows && rows[0] && rows[0].id; }
+  if (!id || typeof id !== "string") throw new Error("O servidor não criou o pedido.");
   const base = location.protocol === "https:" ? location.origin + location.pathname : "https://anamnesia.net.br/";
-  return { id, kp, sal, fim: Date.now() + VINC_MS, texto: base + "?vincular=" + id + "#s=" + b64u(sal) };
+  return { id, kp, sal, entrar: !!entrar, fim: Date.now() + VINC_MS, texto: base + (entrar ? "?entrar=" : "?vincular=") + id + "#s=" + b64u(sal) };
+}
+/* ENTRAR SÓ COM O QR CODE (pedido do autor, 10/12/2026): sem e-mail nem senha no aparelho novo.
+   O aparelho novo, ainda sem conta, cria o pedido em login_links (função login_link_new, aberta a quem
+   não entrou) e mostra o QR com "?entrar=ID#s=SEGREDO". O aparelho já desbloqueado lê, confirma e pede à
+   função "entrar-qr" um código de entrada de uso único para a própria conta; cifra o código junto com a
+   chave dos dados (mesmo ECDH + HKDF do pedido de liberação) e grava a resposta. O aparelho novo abre a
+   resposta, troca o código por uma sessão (/auth/v1/verify) e confere a chave com user_keys. O servidor
+   guarda só chaves públicas e texto cifrado; o pedido vale 3 min e a resposta é lida uma vez só. */
+async function entrarRecebe(ped, r){
+  const outro = await crypto.subtle.importKey("raw", unb64(r.phone_pub), ECDH, false, []);
+  const shared = await crypto.subtle.deriveBits({ name: "ECDH", public: outro }, ped.kp.privateKey, 256);
+  const k = await vincChave(shared, ped.sal, ped.id, true);
+  let o;
+  try { o = JSON.parse(td.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(r.iv), additionalData: te.encode(ped.id) }, k, unb64(r.data)))); }
+  catch(e){ throw new Error("A resposta não confere com este QR code."); }
+  if (!o || !o.k || !o.t) throw new Error("A resposta não confere com este QR code.");
+  const key = await crypto.subtle.importKey("raw", unb64(o.k), { name: "AES-GCM" }, true, ["encrypt", "decrypt"]);
+  let j;
+  try { j = await api("/auth/v1/verify", { method: "POST", auth: false, body: { type: "email", token_hash: o.t } }); }
+  catch(e){ throw new Error("O servidor não aceitou a entrada pelo QR code (" + e.message + "). Gere outro QR code."); }
+  if (!j || !j.access_token || !j.user) throw new Error("O servidor não devolveu a sessão. Gere outro QR code.");
+  setSession(j);
+  try {
+    const row = await fetchKeyRow();
+    const c = row && await dec(row.check_iv, row.check_data, key); if (!c || c.ok !== "isbar") throw 0;
+  } catch(e){ ls.del(SESS_KEY); session = null; throw new Error("A chave recebida não abre os dados desta conta."); }
+  return key;
 }
 async function vincRecebe(ped, r){
   const outro = await crypto.subtle.importKey("raw", unb64(r.phone_pub), ECDH, false, []);
@@ -4300,25 +4411,25 @@ async function vincRecebe(ped, r){
   catch(e){ throw new Error("A chave recebida não abre os dados desta conta."); }
   return key;
 }
-function vincQrView(){
+function vincQrView(entrar){
   const root = el("div", { class: "acct" });
-  root.append(el("h4", { text: "Validar com o celular" }),
-    el("p", { class: "sub", text: "No celular em que a conta já está desbloqueada, abra o Anamnesia → Conta e sincronização → “Liberar outro aparelho” e leia este QR code." }));
+  root.append(el("h4", { text: entrar ? "Entrar com QR code" : "Validar com o celular" }),
+    el("p", { class: "sub", text: (entrar ? "Sem e-mail nem senha neste aparelho. " : "") + "No celular em que a conta já está desbloqueada, abra o Anamnesia → Conta e sincronização → “Liberar outro aparelho” e leia este QR code." }));
   const qr = el("div", { class: "vinc-qr", "aria-live": "polite" }), tempo = el("p", { class: "vinc-t" });
   const rem = checkbox("Manter desbloqueado neste aparelho (só em aparelho pessoal)", false);
   const msg = el("p", { class: "msg", role: "status" });
   const novo = el("button", { class: "btn", type: "button", text: "Gerar outro QR code" });
-  const senha = el("button", { class: "linkbtn", type: "button", text: "Usar a senha de criptografia" });
+  const senha = el("button", { class: "linkbtn", type: "button", text: entrar ? "Entrar com e-mail e senha" : "Usar a senha de criptografia" });
   const out = el("button", { class: "linkbtn", type: "button", text: "Sair da conta neste aparelho" });
-  root.append(qr, tempo, rem.box, msg, el("div", { class: "acts" }, novo), senha, out);
+  root.append(qr, tempo, rem.box, msg, el("div", { class: "acts" }, novo), senha); if (!entrar) root.append(out);
   let ped = null, timer = null, vez = 0;
-  const para = () => { clearTimeout(timer); timer = null; if (ped){ vincApaga(ped.id); ped = null; } };
+  const para = () => { clearTimeout(timer); timer = null; if (ped){ if (!entrar) vincApaga(ped.id); ped = null; } };
   const gera = async () => {
     para(); const eu = ++vez;
     qr.replaceChildren(); qr.classList.remove("venc"); tempo.textContent = ""; showMsg(root, "Gerando o QR code…");
-    try { ped = await vincPedido(); }
+    try { ped = await vincPedido(entrar); }
     catch(e){ showMsg(root, e.message, true); return; }
-    if (eu !== vez || !root.isConnected){ vincApaga(ped.id); ped = null; return; }
+    if (eu !== vez || !root.isConnected){ if (!entrar) vincApaga(ped.id); ped = null; return; }
     qr.innerHTML = qrSvg(ped.texto); showMsg(root, "Aguardando o celular…");
     const olha = async () => {
       if (!ped || eu !== vez) return;
@@ -4327,6 +4438,17 @@ function vincQrView(){
       if (falta <= 0){ qr.classList.add("venc"); tempo.textContent = ""; showMsg(root, "O QR code venceu. Gere outro.", true); return para(); }
       tempo.textContent = "Vale por " + Math.floor(falta/60000) + ":" + pad2(Math.floor(falta % 60000 / 1000));
       try {
+        if (entrar){
+          const r = (await api("/rest/v1/rpc/login_link_poll", { method: "POST", auth: false, body: { p_id: ped.id } }) || [])[0];
+          if (r && r.status === "ok"){
+            const p = ped; ped = null; showMsg(root, "Liberado pelo celular. Entrando…");
+            const key = await entrarRecebe(p, r);
+            closeAcct(); hideHome(); await completeUnlock(key, rem.input.checked); toast("Entrou pela leitura do QR code");
+            return;
+          }
+          if (!r || r.status !== "wait"){ ped = null; showMsg(root, "O pedido não existe mais. Gere outro QR code.", true); qr.classList.add("venc"); return; }
+          timer = setTimeout(olha, 2000); return;
+        }
         const r = (await api("/rest/v1/key_links?select=phone_pub,iv,data&id=eq." + ped.id))[0];
         if (r && r.phone_pub && r.data){
           const p = ped; ped = null; showMsg(root, "Liberado pelo celular. Abrindo…");
@@ -4341,7 +4463,7 @@ function vincQrView(){
     olha();
   };
   novo.onclick = gera;
-  senha.onclick = () => { para(); vez++; root.replaceWith(acctView("unlock")); const i = document.querySelector("#lock input, #acctBody input"); if (i) i.focus(); };
+  senha.onclick = () => { para(); vez++; root.replaceWith(acctView(entrar ? "login" : "unlock")); const i = document.querySelector("#lock input, #acctBody input, #homeLogin input"); if (i) i.focus(); };
   out.onclick = () => { para(); vez++; logout(); };
   setTimeout(gera, 0);
   return root;
@@ -4381,8 +4503,18 @@ async function vincResponde(alvo, row){
   const pcPub = await crypto.subtle.importKey("raw", unb64(row.pc_pub), ECDH, false, []);
   const kp = await crypto.subtle.generateKey(ECDH, false, ["deriveBits"]);
   const shared = await crypto.subtle.deriveBits({ name: "ECDH", public: pcPub }, kp.privateKey, 256);
-  const k = await vincChave(shared, alvo.sal, alvo.id);
+  const k = await vincChave(shared, alvo.sal, alvo.id, alvo.entrar);
   const iv = crypto.getRandomValues(new Uint8Array(12));
+  if (alvo.entrar){
+    // código de entrada de uso único para esta conta, pedido à função do servidor
+    const f = await api("/functions/v1/entrar-qr", { method: "POST", body: { id: alvo.id } });
+    if (!f || !f.token) throw new Error("O servidor não gerou o código de entrada.");
+    const claro = te.encode(JSON.stringify({ k: b64(await crypto.subtle.exportKey("raw", cryptoKey)), t: f.token }));
+    const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: te.encode(alvo.id) }, k, claro);
+    const ok = await api("/rest/v1/rpc/login_link_answer", { method: "POST", body: { p_id: alvo.id, p_phone_pub: b64(await crypto.subtle.exportKey("raw", kp.publicKey)), p_iv: b64(iv), p_data: b64(ct) } });
+    if (ok !== true) throw new Error("Esse pedido já foi respondido ou venceu. Gere outro QR code no outro aparelho.");
+    return;
+  }
   const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: te.encode(alvo.id) }, k, await crypto.subtle.exportKey("raw", cryptoKey));
   const r = await api("/rest/v1/key_links?id=eq." + alvo.id + "&phone_pub=is.null&select=id", { method: "PATCH", headers: { Prefer: "return=representation" },
     body: { phone_pub: b64(await crypto.subtle.exportKey("raw", kp.publicKey)), iv: b64(iv), data: b64(ct) } });
@@ -4412,7 +4544,7 @@ function vincView(texto){
   };
   const passoLer = erro => {
     const b = el("button", { class: "btn primary", type: "button", text: "📷 Ler QR code" });
-    tela(el("p", { class: "sub", text: "No outro aparelho, entre com o e-mail e a senha de login e escolha “Validar com o celular (QR code)”. Depois toque em “Ler QR code” aqui e aponte a câmera para a tela." }),
+    tela(el("p", { class: "sub", text: "No outro aparelho, escolha “Entrar com QR code” na tela de entrada (ou, depois do e-mail e da senha de login, “Validar com o celular”). Depois toque em “Ler QR code” aqui e aponte a câmera para a tela." }),
       el("p", { class: "msg" + (erro ? " err" : ""), role: "status", text: erro || "" }), el("div", { class: "acts" }, b));
     b.onclick = async () => {
       try { texto = await vincScan(); passoPedido(); }
@@ -4424,21 +4556,24 @@ function vincView(texto){
     const alvo = vincParse(texto); texto = null;
     if (!alvo) return passoLer("Este QR code não é um pedido de liberação do Anamnesia.");
     let row;
-    try { row = (await api("/rest/v1/key_links?select=pc_pub,device,created_at,phone_pub&id=eq." + alvo.id))[0]; }
+    try {
+      if (alvo.entrar){ row = (await api("/rest/v1/rpc/login_link_read", { method: "POST", body: { p_id: alvo.id } }) || [])[0]; if (row && row.answered) row.phone_pub = "x"; }
+      else row = (await api("/rest/v1/key_links?select=pc_pub,device,created_at,phone_pub&id=eq." + alvo.id))[0];
+    }
     catch(e){ return passoLer(e.message); }
-    if (!row) return passoLer("Pedido não encontrado: o QR code é de outra conta, venceu ou já foi cancelado.");
+    if (!row) return passoLer(alvo.entrar ? "Pedido não encontrado: o QR code venceu ou já foi usado. Gere outro no outro aparelho." : "Pedido não encontrado: o QR code é de outra conta, venceu ou já foi cancelado.");
     if (row.phone_pub) return passoLer("Esse pedido já foi respondido.");
     const t = new Date(row.created_at);
     if (Date.now() - t.getTime() > VINC_MS + 30000) return passoLer("Esse QR code venceu. Gere outro no outro aparelho.");
-    const ok = el("button", { class: "btn primary", type: "button", text: "Liberar este aparelho" });
+    const ok = el("button", { class: "btn primary", type: "button", text: alvo.entrar ? "Entrar neste aparelho" : "Liberar este aparelho" });
     const no = el("button", { class: "btn", type: "button", text: "Cancelar" });
-    tela(el("p", { class: "sub", text: "Liberar o acesso à conta " + session.email + " no aparelho abaixo?" }),
+    tela(el("p", { class: "sub", text: (alvo.entrar ? "Entrar na conta " : "Liberar o acesso à conta ") + session.email + " no aparelho abaixo?" }),
       el("div", { class: "vinc-pc" }, el("b", { text: row.device || "Aparelho sem descrição" }), el("br"), "Pedido às " + hhmm(t)),
-      el("p", { class: "warn", text: "Só libere se o QR code estiver na tela de um aparelho seu, na sua frente. O aparelho liberado passa a abrir todos os prontuários da conta." }),
+      el("p", { class: "warn", text: alvo.entrar ? "Só confirme se o QR code estiver na tela de um aparelho seu, na sua frente. Esse aparelho entra na sua conta sem e-mail nem senha e passa a abrir todos os prontuários. Nunca leia um QR code enviado por outra pessoa." : "Só libere se o QR code estiver na tela de um aparelho seu, na sua frente. O aparelho liberado passa a abrir todos os prontuários da conta." }),
       el("p", { class: "msg", role: "status" }), el("div", { class: "acts" }, no, ok));
     no.onclick = closeAcct;
     ok.onclick = async () => {
-      busy(root, true, "Enviando a chave cifrada…");
+      busy(root, true, alvo.entrar ? "Gerando a entrada e enviando a chave cifrada…" : "Enviando a chave cifrada…");
       try {
         await vincResponde(alvo, row);
         const f = el("button", { class: "btn primary", type: "button", text: "Fechar" }); f.onclick = closeAcct;
@@ -4475,7 +4610,7 @@ function cleanupBlankPatients(){
 function setView(v){
   if (v !== "list" && v !== "ck" && v !== "sc" && v !== "ex" && v !== "fd" && !cur()) v = "list";
   if (v === "fd" && view !== "fd") fdEd.clear();   // o que foi digitado na folha diária não fica guardado (decisão do autor)
-  if (v === "rx") v = "chart";   // aba de prescrição retirada a pedido do autor (03/12/2026); os dados antigos ficam guardados
+  if (v === "rx" && cur().tpl === "nota") v = "chart";   // prescrição: CTI e enfermaria (aba de volta a pedido do autor, 10/12/2026)
   if (v === "ps" && cur().tpl !== "cti") v = "chart";   // passômetro só no CTI
   if (v === "alta" && cur().tpl === "nota") v = "chart";   // sumário de alta: CTI e enfermaria
   if (v === "interc" && cur().tpl !== "enf") v = "chart";   // interconsultas: só na enfermaria
@@ -4486,6 +4621,7 @@ function setView(v){
   $("#menu").open = false;
   document.querySelectorAll("[data-views]").forEach(x => x.hidden = !x.dataset.views.split(" ").includes(v));
   document.querySelectorAll("#vtabs button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.go === v)));
+  $('#vtabs [data-go="rx"]').hidden = !(cur() && cur().tpl !== "nota");
   $('#vtabs [data-go="ps"]').hidden = !(cur() && cur().tpl === "cti");
   $('#vtabs [data-go="alta"]').hidden = !(cur() && cur().tpl !== "nota");
   $('#vtabs [data-go="interc"]').hidden = !(cur() && cur().tpl === "enf");
@@ -4548,15 +4684,15 @@ function rxSuggestions(p){
 // módulos da tela "Meus pacientes" (modelo do autor, 05/12/2026)
 const LS_MODS = [["cti", "Pacientes de UTI", "Acesso aos prontuários do CTI / Terapia Intensiva", `<rect x="46" y="8" width="64" height="44" rx="5" fill="#C9D3DF"/><rect x="52" y="13" width="44" height="32" rx="3" fill="#1F3A5F"/><path d="M54 31h8l3-5 4 9 3-6 2 2h20" fill="none" stroke="#9DB2CB" stroke-width="1.5"/><path d="M74 36c-8-5-12-9-12-13a5 5 0 0 1 12-2 5 5 0 0 1 12 2c0 4-4 8-12 13z" fill="#E4705C"/><rect x="99" y="16" width="7" height="4" rx="1" fill="#8C9BB0"/><rect x="99" y="24" width="7" height="4" rx="1" fill="#8C9BB0"/><rect x="99" y="32" width="7" height="4" rx="1" fill="#E4705C"/><path d="M78 52v20" stroke="#8C9BB0" stroke-width="4"/><rect x="18" y="66" width="7" height="52" rx="3" fill="#8C9BB0"/><rect x="28" y="72" width="28" height="11" rx="5" fill="#E3ECF5"/><rect x="26" y="80" width="124" height="13" rx="5" fill="#1F3A5F"/><path d="M62 80h88v13H62z" fill="#2F6E73"/><rect x="72" y="70" width="52" height="5" rx="2" fill="#B9C4D1"/><rect x="20" y="93" width="134" height="8" rx="3" fill="#8C9BB0"/><path d="M32 101v14M142 101v14" stroke="#8C9BB0" stroke-width="4"/><circle cx="32" cy="120" r="5" fill="#1F3A5F"/><circle cx="142" cy="120" r="5" fill="#1F3A5F"/><path d="M172 18v104M162 18h20M163 128h18" stroke="#8C9BB0" stroke-width="3" stroke-linecap="round"/><rect x="174" y="24" width="14" height="22" rx="4" fill="#E4705C"/><path d="M181 46v28c0 8-10 10-30 10" fill="none" stroke="#E4705C" stroke-width="1.5"/>`],
   ["enf", "Pacientes de enfermaria", "Acesso aos prontuários da enfermaria e clínica médica", `<path d="M10 9h76" stroke="#8C9BB0" stroke-width="3" stroke-linecap="round"/><path d="M16 9v4M28 9v4M40 9v4M52 9v4M64 9v4M76 9v4" stroke="#8C9BB0" stroke-width="2"/><path d="M14 13h66v104c-6 4-11-3-16 0s-11-3-16 0-11-3-16 0-11-3-18 0z" fill="#2F6E73"/><path d="M26 15v100M38 15v102M50 15v100M62 15v102" stroke="#245A5E" stroke-width="2"/><rect x="104" y="20" width="28" height="36" rx="3" fill="#1F3A5F"/><rect x="108" y="26" width="20" height="27" fill="#fff"/><rect x="113" y="17" width="10" height="6" rx="2" fill="#8C9BB0"/><path d="M111 32h14M111 37h14M111 42h10M111 47h12" stroke="#9DB2CB" stroke-width="1.6"/><path d="M160 14v104M151 14h18M152 124h17" stroke="#8C9BB0" stroke-width="3" stroke-linecap="round"/><rect x="162" y="20" width="12" height="20" rx="4" fill="#E4705C"/><path d="M168 40v30c0 6-8 8-24 9" fill="none" stroke="#E4705C" stroke-width="1.5"/><rect x="86" y="74" width="7" height="44" rx="3" fill="#8C9BB0"/><rect x="95" y="80" width="26" height="10" rx="5" fill="#E3ECF5"/><rect x="93" y="86" width="96" height="11" rx="5" fill="#1F3A5F"/><path d="M122 86h67v11h-67z" fill="#fff" opacity=".9"/><rect x="88" y="97" width="104" height="7" rx="3" fill="#8C9BB0"/><path d="M98 104v12M182 104v12" stroke="#8C9BB0" stroke-width="4"/><circle cx="98" cy="121" r="4.5" fill="#1F3A5F"/><circle cx="182" cy="121" r="4.5" fill="#1F3A5F"/>`]];
-const LS_TIT = { cti: "Pacientes de UTI", enf: "Pacientes de enfermaria", nota: "Notas", all: "Todos os pacientes" };
+const LS_TIT = { cti: "Pacientes de UTI", enf: "Pacientes de enfermaria", nota: "Notas", all: "Todos os pacientes", rx: "Prescrições" };
 function renderList(){
   const all = Object.entries(store.patients);
   const counts = { all: all.length, cti: 0, enf: 0, nota: 0 };
   all.forEach(([, p]) => counts[p.tpl]++);
-  const q = listQuery.trim().toLowerCase(), grade = listFilter === "all" && !q;
+  const q = listQuery.trim().toLowerCase(), grade = listFilter === "all" && !q, soRx = listFilter === "rx";
   // grade: os módulos UTI e enfermaria; módulo ou busca: a lista de pacientes
   $("#lsTit").textContent = grade || (listFilter === "all" && q) ? "Meus pacientes" : LS_TIT[listFilter] || "Meus pacientes";
-  $("#lsTrilha").hidden = listFilter === "all";
+  $("#lsTrilha").hidden = listFilter === "all" || soRx;
   $("#lsMods").hidden = !grade; $("#cards").hidden = grade;
   const nPac = n => n + (n === 1 ? " paciente" : " pacientes");
   if (grade){ $("#lsMods").replaceChildren(...LS_MODS.map(([k, t, d, svg]) => { const tp = document.createElement("template"); tp.innerHTML = `<svg viewBox="0 0 200 140" aria-hidden="true">${svg}</svg>`;
@@ -4565,13 +4701,14 @@ function renderList(){
         el("span", { class: "pe" }, el("span", { class: "sc-n", text: nPac(counts[k]) }), el("span", { class: "ar", "aria-hidden": "true", text: "→" })))); }));
     return; }
   const rows = all
-    .filter(([, p]) => listFilter === "all" || p.tpl === listFilter)
+    .filter(([, p]) => listFilter === "all" || (soRx ? p.tpl !== "nota" : p.tpl === listFilter))
     .filter(([, p]) => !q || `${p.data.nome || ""} ${p.data.leito || ""}`.toLowerCase().includes(q))
-    .sort((a, b) => String(a[1].data.leito || "~").localeCompare(String(b[1].data.leito || "~"), "pt-BR", { numeric: true }));
+    .sort((a, b) => (soRx ? a[1].tpl.localeCompare(b[1].tpl) : 0) || String(a[1].data.leito || "~").localeCompare(String(b[1].data.leito || "~"), "pt-BR", { numeric: true }));
   const box = $("#cards");
   if (!rows.length){
     box.replaceChildren(el("div", { class: "empty" },
-      el("p", { text: all.length ? "Nenhum paciente encontrado com esse filtro." : "Nenhum paciente ainda." }),
+      el("p", { text: soRx && !q ? "Nenhum paciente do CTI ou da enfermaria ainda." : all.length ? "Nenhum paciente encontrado com esse filtro." : "Nenhum paciente ainda." }),
+      soRx && !q ? el("p", { class: "sub", text: "Adicione um paciente ou use “Importar do MV” abaixo: o extrator cria as fichas e traz a prescrição vigente." }) : null,
       all.length ? null : el("p", { class: "sub", text: "Toque em “+ Adicionar paciente” para começar a sua lista." })));
     return;
   }
@@ -4579,6 +4716,21 @@ function renderList(){
     const d = p.data || {};
     const meta = [d.idade ? d.idade + " anos" : "", d.sexo || "", TPL_LABEL[p.tpl]].filter(Boolean).join(" · ");
     const snip = ptSnippet(p);
+    if (soRx){   // tela Prescrições: situação da prescrição do MV e da proposta, e o botão que abre a aba
+      const em = d.mv_presc_em ? new Date(d.mv_presc_em) : null, nit = p.presc && Array.isArray(p.presc.items) ? p.presc.items.filter(x => (x.desc || "").trim()).length : 0;
+      const sit = [String(d.mv_presc || "").trim() ? "Prescrição do MV" + (em && !isNaN(em) ? " importada em " + em.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : " importada") : "Sem prescrição do MV",
+        nit ? nit + (nit === 1 ? " item" : " itens") + " na proposta" : ""].filter(Boolean).join(" · ");
+      return el("article", { class: "pcard", "data-id": id },
+        el("div", { class: "pc-h" },
+          el("span", { class: "pc-bed", text: d.leito ? "Leito " + d.leito : "Sem leito" }),
+          el("span", { class: "pc-tag t-" + p.tpl, text: TPL_LABEL[p.tpl] })),
+        el("h3", { class: "pc-name", text: d.nome || "Paciente sem nome" }),
+        el("p", { class: "pc-meta", text: meta }),
+        el("p", { class: "pc-upd", text: sit }),
+        el("div", { class: "pc-acts" },
+          el("button", { class: "btn primary", type: "button", "data-open": "rx", text: "Prescrição" }),
+          el("button", { class: "btn", type: "button", "data-open": "chart", text: "Prontuário" })));
+    }
     return el("article", { class: "pcard", "data-id": id },
       el("div", { class: "pc-h" },
         el("span", { class: "pc-bed", text: d.leito ? "Leito " + d.leito : "Sem leito" }),
@@ -4740,7 +4892,7 @@ let pendingOpen = null, pendingVinc = null;
   if (q.get("abrir") === "ck") pendingOpen = { pt: q.get("pt") || "" };
   if (q.has("abrir")) history.replaceState(null, "", location.pathname + location.hash);
   // QR code de liberação lido pela câmera comum: abre "Liberar outro aparelho" depois de desbloquear
-  if (q.has("vincular")){ pendingVinc = location.href; history.replaceState(null, "", location.pathname); }
+  if (q.has("vincular") || q.has("entrar")){ pendingVinc = location.href; history.replaceState(null, "", location.pathname); }
 })();
 function runPendingOpen(){
   if (pendingVinc && session && cryptoKey && booted){ const t = pendingVinc; pendingVinc = null; setTimeout(() => openVinc(t), 300); }
@@ -6225,10 +6377,28 @@ function renderRx(){
   });
   const notes = el("section", { class: "sec" }, el("div", { class: "sec-h" }, el("h2", { class: "rx-h2", text: "Observações gerais" })),
     el("div", { class: "sec-body" }, el("div", { class: "inp" }, el("textarea", { "data-head": "obs", rows: "3", "aria-label": "Observações gerais" }))));
-  box.replaceChildren(hd, ...secs, notes,
+  box.replaceChildren(rxMvSec(p), hd, ...secs, notes,
     el("p", { class: "hint", text: "Situação de cada item: Manter (já prescrito), Nova (sua sugestão), Alterar (mudança de dose/via/horário) ou Suspender. Os horários são sugeridos a partir da frequência e do 1º horário, e podem ser editados." }));
   box.querySelector('[data-head="obs"]').value = r.obs || "";
   numberRx();
+}
+/* prescrição vigente no MV (importada em "Importar do MV", chave mv_presc): só leitura, no alto da aba */
+let rxMvAberto = true;
+function rxMvSec(p){
+  const d = p.data || {}, txt = imvS(d.mv_presc), em = d.mv_presc_em ? new Date(d.mv_presc_em) : null;
+  const quando = em && !isNaN(em) ? "importada em " + em.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+  const corpo = txt
+    ? [el("pre", { class: "mv-box-pre", text: d.mv_presc }),
+       el("div", { class: "acts" },
+         el("button", { class: "btn", type: "button", "data-mvbox": "copiar:mv_presc", text: "Copiar a prescrição" }),
+         el("button", { class: "btn", type: "button", "data-mvbox": "apagar:mv_presc", text: "Apagar a prescrição" }),
+         el("button", { class: "btn", type: "button", "data-mvbox": "importar", text: "Importar de novo" }))]
+    : [el("p", { class: "imv-nada", text: "Nenhuma prescrição do MV importada para este paciente." }),
+       el("div", { class: "acts" }, el("button", { class: "btn", type: "button", "data-mvbox": "importar", text: "Importar do MV" }))];
+  const det = el("details", { class: "mv-box rx-mv" },
+    el("summary", {}, el("span", { class: "t", text: "Prescrição vigente no MV" }), el("span", { class: "s", text: txt ? quando : "" })), ...corpo);
+  det.open = rxMvAberto; det.addEventListener("toggle", () => { rxMvAberto = det.open; });
+  return det;
 }
 function rxHeadField(k, label, attrs, w = "w-s"){
   const id = "rx_" + k;
@@ -6789,8 +6959,8 @@ $("#mvApply").addEventListener("click", () => {
   toast(`Colado do MV: ${marcados.length} bloco(s) preenchido(s).`, 3000);
 });
 
-/* leitor da resposta AMF da Prescrição Médica do MV: arquivo mv-amf-prescricao.js do autor (10/12/2026), sem mudanças;
-   define window.decodificarPrescricaoMV e window.lerPacoteAMF */
+/* leitor da resposta AMF da Prescrição Médica do MV: arquivo mv-amf-prescricao.js do autor (versão de 10/12/2026 que aceita
+   várias respostas coladas juntas), sem mudanças; define window.decodificarPrescricaoMV e window.lerPacoteAMF */
 /*
  * mv-amf-prescricao.js
  * Decodifica a resposta AMF (Flash) da tela "Prescrição Médica" do MV PEP
@@ -6998,30 +7168,51 @@ $("#mvApply").addEventListener("click", () => {
     return o;
   }
 
+  // Aceita uma ou várias respostas coladas juntas (cada uma começa com "data:application/x-amf;base64,").
+  // Junta as receitas de todas, sem repetir a mesma receita.
   function decodificarPrescricaoMV(texto) {
-    const pacote = lerPacote(base64ParaBytes(texto));
-    let raiz = null;
-    for (const c of pacote.corpos) { raiz = acharReceitas(c.valor); if (raiz) break; }
-    if (!raiz) {
-      throw new Error('Esta resposta não contém a prescrição completa. No Network, copie a resposta do outro "amf.mv" (o que é carregado ao abrir a data da prescrição).');
+    const t = String(texto || '');
+    let partes = t.split(/(?=data:application\/x-amf;base64,)/).map(x => x.trim()).filter(Boolean);
+    if (!partes.length) partes = [t];
+    const porNumero = new Map();
+    let dataRef = null, lidas = 0, erros = 0;
+    for (const parte of partes) {
+      let pacote;
+      try { pacote = lerPacote(base64ParaBytes(parte)); } catch (e) { erros++; continue; }
+      for (const c of pacote.corpos) {
+        const raiz = acharReceitas(c.valor);
+        if (!raiz) continue;
+        lidas++;
+        dataRef = dataRef || fmt(raiz.dataReferencia);
+        for (const rc of lista(raiz.listaReceitaEdicaoDTO)) {
+          const r = {
+            numero: rc.codigoReceita != null ? String(Math.round(rc.codigoReceita)) : null,
+            prescritor: limpa(rc.nmPrestador),
+            setor: limpa(rc.nmSetor),
+            unidade: limpa(rc.dsUnidInt),
+            fechada: rc.fechada === true,
+            inicio: fmt(rc.dtInicial),
+            validade: fmt(rc.dtValidade),
+            grupos: lista(rc.listaGrupoReceitaBean).map(gr => ({
+              grupo: limpa(gr.descricaoExibicao),
+              itens: lista(gr.listaItemPrescricao).map(item)
+            }))
+          };
+          porNumero.set(r.numero || ('sem-numero-' + porNumero.size), r);
+        }
+      }
     }
-    const receitas = lista(raiz.listaReceitaEdicaoDTO).map(rc => ({
-      numero: rc.codigoReceita != null ? String(Math.round(rc.codigoReceita)) : null,
-      prescritor: limpa(rc.nmPrestador),
-      setor: limpa(rc.nmSetor),
-      unidade: limpa(rc.dsUnidInt),
-      fechada: rc.fechada === true,
-      inicio: fmt(rc.dtInicial),
-      validade: fmt(rc.dtValidade),
-      grupos: lista(rc.listaGrupoReceitaBean).map(gr => ({
-        grupo: limpa(gr.descricaoExibicao),
-        itens: lista(gr.listaItemPrescricao).map(item)
-      }))
-    }));
+    if (!porNumero.size) {
+      throw new Error(erros && !lidas
+        ? 'Não consegui ler o texto colado. Confira se copiou a resposta inteira do "amf.mv" (Copy response).'
+        : 'Nenhuma prescrição encontrada. No Network, copie a resposta do "amf.mv" carregado ao abrir a data ou a prescrição.');
+    }
+    const receitas = [...porNumero.values()].sort((a, b) => String(a.inicio).localeCompare(String(b.inicio)));
     return {
       fonte: 'MV PEP - Prescrição Médica (AMF)',
       decodificado_em: new Date().toISOString(),
-      data_referencia: fmt(raiz.dataReferencia),
+      data_referencia: dataRef,
+      respostas_lidas: lidas,
       receitas
     };
   }
@@ -7031,23 +7222,266 @@ $("#mvApply").addEventListener("click", () => {
   else Object.assign(global, api);
 })(typeof window !== 'undefined' ? window : globalThis);
 
+/* leitor do laudo de exame de imagem do MV (Ctrl+A/Ctrl+C no laudo): arquivo mv-laudo-imagem.js do autor (10/12/2026),
+   sem mudanças; define window.lerLaudoImagemMV e window.ehLaudoImagemMV */
+/*
+ * mv-laudo-imagem.js
+ * Lê o texto de um laudo de exame de imagem do MV (copiado com Ctrl+A / Ctrl+C
+ * na janela "Laudo médico") e devolve um JSON.
+ * Não guarda nome da mãe, data de nascimento nem endereço.
+ * Uso: const r = lerLaudoImagemMV(textoColado);
+ */
+(function (global) {
+  'use strict';
+  const limpa = s => (s == null ? null : String(s).replace(/\s+/g, ' ').trim() || null);
+  const pega = (t, re) => { const m = t.match(re); return m ? limpa(m[1]) : null; };
+
+  function ehLaudoImagemMV(texto) {
+    const t = String(texto || '');
+    return /Procedimento:/i.test(t) && /Pedido:/i.test(t) && /Dt\.?\s*Proced/i.test(t);
+  }
+
+  function lerLaudoImagemMV(texto) {
+    const t = String(texto || '').replace(/\r/g, '');
+    if (!ehLaudoImagemMV(t)) throw new Error('Não parece um laudo de imagem do MV. Abra o laudo, clique dentro dele, aperte Ctrl+A e Ctrl+C e cole de novo.');
+
+    const linhas = t.split('\n').map(l => l.replace(/\s+$/, ''));
+    const sep = linhas.findIndex(l => /^_{10,}\s*$/.test(l.trim()));
+    const cab = (sep >= 0 ? linhas.slice(0, sep) : linhas).join('\n');
+    const resto = sep >= 0 ? linhas.slice(sep + 1) : [];
+
+    const r = {
+      fonte: 'MV PEP - Laudo de exame de imagem',
+      lido_em: new Date().toISOString(),
+      prontuario: pega(cab, /Prontu[aá]rio:\s*(\S+)/i),
+      procedimento: pega(cab, /Procedimento:\s*([\s\S]*?)\s*Dt\.?\s*Proced\.?:/i),
+      data_procedimento: pega(cab, /Dt\.?\s*Proced\.?:\s*(\d{2}\/\d{2}\/\d{4})/i),
+      pedido: pega(cab, /Pedido:\s*(\S+)/i),
+      solicitante: pega(cab, /Solicitante:\s*(.*?)\s*Pedido:/i),
+      leito: pega(cab, /Leito:\s*(.*)/i),
+      laudador: null,
+      crm: null,
+      laudo: null
+    };
+
+    // Laudador: linha "CRM..." e o nome na linha anterior
+    const corpo = [];
+    for (let i = 0; i < resto.length; i++) {
+      const l = resto[i].trim();
+      if (!l) { corpo.push(''); continue; }
+      if (/^CRM\s*[-:/]?\s*\d+/i.test(l)) {
+        r.crm = limpa(l.replace(/^CRM\s*[-:/]?\s*/i, ''));
+        // o nome já pode ter entrado no corpo: retira
+        while (corpo.length && corpo[corpo.length - 1] === '') corpo.pop();
+        if (corpo.length) r.laudador = corpo.pop();
+        continue;
+      }
+      if (/www\.|CEP:\s*\d|Tel:\s*\(?\d/i.test(l)) continue; // endereço / site do hospital
+      corpo.push(l);
+    }
+    r.laudo = corpo.join('\n').replace(/\n{3,}/g, '\n\n').trim() || null;
+    return r;
+  }
+
+  const api = { lerLaudoImagemMV, ehLaudoImagemMV };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else Object.assign(global, api);
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* funções de leitura do JSON do extrator: arquivo mv-importar.js do autor (10/12/2026), colado sem mudanças;
+   define window.mvLerEntrada, mvResumo, mvTextoPrescricao, mvTextoBalanco, mvTextoSinaisVitais, mvInterconsultas,
+   mvEvolucoes, mvExamesImagem… Só leem e formatam; gravar na ficha é o bloco "IMPORTAR DO MV" abaixo. */
+/*
+ * mv-importar.js — funções prontas para o site (anamnesia.net.br) ler o JSON do mv-extrator.js.
+ * JavaScript puro, sem dependências. Colar num <script> do index.html.
+ * Tudo roda no navegador; nenhuma função aqui envia dados para servidor.
+ * Estas funções só LEEM e FORMATAM. Gravar nos campos da ficha é papel do site
+ * (ver instrucoes-site-importar-mv.md).
+ */
+(function (global) {
+  'use strict';
+  var FONTE = 'MV PEP - extrator';
+  function txt(v) { return v == null ? '' : String(v).replace(/\s+$/, ''); }
+  function temErro(b) { return !!(b && !Array.isArray(b) && typeof b === 'object' && b.erro); }
+  function lista(b) { return Array.isArray(b) ? b : []; }
+  function num(n) { return typeof n === 'number' ? String(n).replace('.', ',') : txt(n); }
+
+  // 1) Reconhece e valida o texto colado. Devolve { ok, dados, erro }.
+  function mvLerEntrada(texto) {
+    var t = String(texto || '').trim();
+    if (!t) return { ok: false, erro: 'Nada foi colado.' };
+    if (t.charAt(0) !== '{') return { ok: false, erro: 'Formato não reconhecido. Cole o resultado copiado do Extrator MV.' };
+    var j;
+    try { j = JSON.parse(t); } catch (e) { return { ok: false, erro: 'O texto colado está incompleto ou cortado. Copie de novo no Extrator MV.' }; }
+    if (j.fonte !== FONTE || !Array.isArray(j.pacientes)) return { ok: false, erro: 'Este JSON não é do Extrator MV.' };
+    if (!j.pacientes.length) return { ok: false, erro: 'O arquivo não tem pacientes.' };
+    return { ok: true, dados: j };
+  }
+
+  // 2) Resumo para a tela de prévia (um por paciente).
+  function mvResumo(p) {
+    var id = p.identificacao || {};
+    var itens = 0; lista(p.prescricao).forEach(function (r) { itens += lista(r.itens).length; });
+    var img = lista(p.exames_imagem);
+    var avisos = [];
+    if (p.erro) avisos.push('extração falhou: ' + p.erro);
+    ['prescricao', 'balanco_hidrico', 'sinais_vitais', 'intercorrencias_interconsultas', 'exames_imagem'].forEach(function (k) {
+      if (temErro(p[k])) avisos.push(k + ': ' + p[k].erro);
+    });
+    return {
+      prontuario: txt(id.prontuario), atendimento: txt(id.atendimento), nome: txt(id.nome), leito: txt(id.leito),
+      prescricoes: lista(p.prescricao).length, itens_prescricao: itens,
+      interconsultas: lista(p.intercorrencias_interconsultas).length,
+      evolucoes: lista(p.evolucoes_medicas).length,
+      evolucoes_com_texto: lista(p.evolucoes_medicas).filter(function (e) { return !!e.texto; }).length,
+      exames_imagem: img.length, laudos: img.filter(function (e) { return e.laudo && e.laudo.laudo; }).length,
+      tem_balanco: !!(p.balanco_hidrico && !temErro(p.balanco_hidrico)),
+      sinais_vitais: lista(p.sinais_vitais).length, avisos: avisos
+    };
+  }
+
+  // 3) Identificação em uma linha.
+  function mvTextoIdentificacao(p) {
+    var i = p.identificacao || {}, a = [];
+    if (i.leito) a.push(i.leito);
+    if (i.nome) a.push(i.nome + (i.idade != null ? ', ' + i.idade + ' anos' : ''));
+    if (i.prontuario) a.push('Prontuário ' + i.prontuario);
+    if (i.atendimento) a.push('Atendimento ' + i.atendimento);
+    if (i.internacao) a.push('Internação ' + i.internacao);
+    if (i.diagnostico) a.push('CID ' + i.diagnostico);
+    return a.join(' | ');
+  }
+
+  // 4) Prescrição em texto. opcoes: { materiais:false, cancelados:true, cabecalho:true }
+  function mvTextoPrescricao(p, opcoes) {
+    var o = opcoes || {}; var comMat = o.materiais === true, comCanc = o.cancelados !== false, comCab = o.cabecalho !== false;
+    if (temErro(p.prescricao)) return '';
+    var ordemGrupo = ['Dietas', 'Medicamentos', 'Procedimentos'];
+    var blocos = [];
+    lista(p.prescricao).forEach(function (r) {
+      var grupos = {}, nomes = [];
+      lista(r.itens).forEach(function (it) {
+        var g = txt(it.grupo) || 'Outros';
+        if (!comMat && /^mat/i.test(g)) return;
+        if (!comCanc && it.cancelado) return;
+        if (!grupos[g]) { grupos[g] = []; nomes.push(g); }
+        var det = [it.dose, it.via, txt(it.frequencia).trim()].filter(function (x) { return x != null && x !== ''; }).join(', ');
+        grupos[g].push(txt(it.item) + (det ? ' — ' + det : '') + (it.cancelado ? ' (CANCELADO)' : ''));
+      });
+      if (!nomes.length) return;
+      nomes.sort(function (a, b) { var ia = ordemGrupo.indexOf(a), ib = ordemGrupo.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
+      var linhas = [];
+      if (comCab) linhas.push('Prescrição ' + txt(r.numero) + (r.inicio ? ' — início ' + r.inicio : ''));
+      nomes.forEach(function (g) { linhas.push(g + ':'); grupos[g].forEach(function (l, k) { linhas.push((k + 1) + '. ' + l); }); });
+      blocos.push(linhas.join('\n'));
+    });
+    return blocos.join('\n\n');
+  }
+
+  // 5) Balanço hídrico em texto.
+  function mvTextoBalanco(p) {
+    var b = p.balanco_hidrico; if (!b || temErro(b)) return '';
+    var l = ['Balanço hídrico ' + txt(b.data) + ': ganhos ' + num(b.ganhos_ml) + ' mL | perdas ' + num(b.perdas_ml) + ' mL | saldo do dia ' + num(b.saldo_dia_ml) + ' mL | saldo da internação ' + num(b.saldo_internacao_ml) + ' mL'];
+    function det(rot, arr) { if (lista(arr).length) l.push(rot + ': ' + arr.map(function (x) { return txt(x.item) + ' ' + num(x.total_ml) + ' mL'; }).join('; ')); }
+    det('Ganhos', b.ganhos); det('Perdas', b.perdas);
+    return l.join('\n');
+  }
+
+  // 6) Sinais vitais do dia em texto (mínimo, máximo, último).
+  function mvTextoSinaisVitais(p) {
+    if (temErro(p.sinais_vitais)) return '';
+    return lista(p.sinais_vitais).map(function (s) {
+      var m = lista(s.medidas), ult = m.length ? m[m.length - 1] : null, u = s.unidade ? ' ' + s.unidade : '';
+      return (s.sigla || s.sinal) + ': ' + (m.length > 1 ? 'mín ' + num(s.minimo) + ' | máx ' + num(s.maximo) + ' | ' : '') +
+        'último ' + num(s.ultimo) + u + (ult ? ' (' + ult.hora + ')' : '') + (m.length > 1 ? ' — ' + m.length + ' medidas' : '');
+    }).join('\n');
+  }
+
+  // 7) Interconsultas/intercorrências: uma entrada por registro, com chave para não duplicar.
+  function mvInterconsultas(p) {
+    if (temErro(p.intercorrencias_interconsultas)) return [];
+    return lista(p.intercorrencias_interconsultas).map(function (x) {
+      return {
+        chave: 'itc|' + txt(x.hora) + '|' + txt(x.autor),
+        especialidade: txt(x.especialidade), data_hora: txt(x.hora), autor: txt(x.autor), conselho: txt(x.conselho),
+        aberta: x.situacao === 'OPENED',
+        texto: txt(x.texto),
+        texto_com_cabecalho: '[' + txt(x.hora) + ' — ' + txt(x.autor) + (x.conselho ? ' (' + x.conselho + ')' : '') + (x.situacao === 'OPENED' ? ' — registro ainda aberto no MV' : '') + ']\n' + txt(x.texto)
+      };
+    });
+  }
+
+  // 8) Evoluções médicas: só as que têm texto (hoje o extrator ainda não traz o texto).
+  function mvEvolucoes(p) {
+    return lista(p.evolucoes_medicas).filter(function (e) { return !!e.texto; }).map(function (e) {
+      return { chave: 'ev|' + txt(e.id_registro), data_hora: txt(e.registrado), data: txt(e.registrado).slice(0, 10), autor: txt(e.autor), texto: txt(e.texto) };
+    });
+  }
+
+  // 9) Exames de imagem: lista estruturada + texto.
+  function mvExamesImagem(p) {
+    if (temErro(p.exames_imagem)) return [];
+    var sit = { REQUESTED: 'solicitado', REALIZED: 'realizado, sem laudo', RELEASED: 'laudado' };
+    return lista(p.exames_imagem).map(function (e) {
+      var laudo = e.laudo && e.laudo.laudo ? txt(e.laudo.laudo) : '';
+      return {
+        chave: 'img|' + txt(e.item_pedido || (e.pedido + '|' + e.exame)),
+        exame: txt(e.exame), situacao: sit[e.situacao] || txt(e.situacao),
+        data: txt(e.realizado || e.solicitado), laudo: laudo,
+        laudador: e.laudo && e.laudo.laudador ? txt(e.laudo.laudador) : '',
+        observacao: txt(e.laudo_obs)
+      };
+    });
+  }
+  function mvTextoExamesImagem(p, opcoes) {
+    var soLaudados = opcoes && opcoes.soComLaudo;
+    return mvExamesImagem(p).filter(function (e) { return !soLaudados || e.laudo; }).map(function (e) {
+      return e.data.slice(0, 10) + ' — ' + e.exame + ' (' + e.situacao + ')' + (e.laudo ? ':\n' + e.laudo : '');
+    }).join('\n');
+  }
+
+  var api = { mvLerEntrada: mvLerEntrada, mvResumo: mvResumo, mvTextoIdentificacao: mvTextoIdentificacao, mvTextoPrescricao: mvTextoPrescricao,
+    mvTextoBalanco: mvTextoBalanco, mvTextoSinaisVitais: mvTextoSinaisVitais, mvInterconsultas: mvInterconsultas, mvEvolucoes: mvEvolucoes,
+    mvExamesImagem: mvExamesImagem, mvTextoExamesImagem: mvTextoExamesImagem };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else for (var k in api) global[k] = api[k];
+})(typeof window !== 'undefined' ? window : this);
+
 /* =====================================================================
    IMPORTAR DO MV (pedido do autor, 10/12/2026)
-   O autor extrai do MV, no próprio navegador, duas coisas e cola aqui (⋯ → "Importar do MV"):
+   O autor extrai do MV, no próprio navegador, e cola aqui (⋯ → "Importar do MV", ou "Meus pacientes" → "Importar do MV"):
    - A. visão geral do paciente (snippet.js): JSON com "paciente", "sinais_vitais", "imagem", "balanco_hidrico"…
-   - B. Prescrição Médica (resposta do amf.mv, "data:application/x-amf;base64,…"), lida por
+   - B. Prescrição Médica (resposta do amf.mv, "data:application/x-amf;base64,…"; uma ou várias coladas juntas), lida por
         decodificarPrescricaoMV (arquivo mv-amf-prescricao.js do autor); aceita também o JSON já decodificado ("receitas").
-   Escolhas do autor: a prescrição fica num quadro só de leitura ("Do MV", chaves mv_*; fora do texto da evolução e da
-   proposta de prescrição); da visão geral entram identificação, sinais vitais, balanço hídrico e exames de imagem.
-   Valores ficam como o MV escreve (só a unidade "ml" sai do balanço); nada é interpretado. Prévia antes de gravar,
-   campo preenchido só é trocado se marcado, e o paciente do MV é conferido com a ficha (atendimento ou nome e leito).
+   - C. laudo de exame de imagem (Ctrl+A/Ctrl+C no laudo), lido por lerLaudoImagemMV (arquivo mv-laudo-imagem.js do autor).
+   - D. extrator (mv-extrator.js, "fonte": "MV PEP - extrator"): vários pacientes num JSON só, com identificação,
+        prescrição vigente, balanço hídrico e sinais vitais do dia, intercorrências/interconsultas do dia, evoluções
+        (por enquanto só o cabeçalho) e exames de imagem, com o laudo quando o leitor-laudos.js do autor o preencheu.
+   Cada paciente do conteúdo vai para uma ficha escolhida na prévia: achada pelo prontuário do MV (mv_pront) ou pelo
+   atendimento (mv_atend); achada só pelo nome é "provável" e espera a confirmação do autor; sem ficha, o extrator
+   propõe uma ficha nova (CTI ou enfermaria, pelo setor). Regras do pacote do autor (instrucoes-site-importar-mv.md):
+   nada é gravado sem a prévia; o que o médico escreveu não é apagado; importar duas vezes não duplica (mv_chaves
+   guarda as chaves de interconsultas e evoluções já importadas); os textos do MV ficam como vieram. Escolhas do autor: a prescrição fica num quadro só de leitura ("Do MV",
+   chaves mv_*; fora do texto da evolução e da proposta de prescrição); entram identificação, sinais vitais, balanço
+   hídrico e exames de imagem. Intercorrências/interconsultas: enfermaria → aba Interconsultas; CTI (sem essa aba) →
+   quadro "Do MV". Valores ficam como o MV escreve (só a unidade "ml" sai do balanço da visão geral); nada é
+   interpretado. Prévia antes de gravar, campo preenchido só é trocado se marcado, e o paciente do MV é conferido com a ficha.
    ===================================================================== */
 const imvS = v => v == null ? "" : String(v).trim();
+/* número que o extrator manda como número (JS) sai com vírgula decimal, como na tela do MV; texto fica como veio */
+const imvN = v => typeof v === "number" ? String(v).replace(".", ",") : imvS(v);
+const imvNum = v => (/^-?\d+(?:[.,]\d+)?/.exec(imvN(v)) || [""])[0];
 function imvDetecta(txt){
   const t = imvS(txt);
   if (/^data:application\/x-amf/i.test(t)) return "amf";
   if (t.length > 100 && /^AA[A-P][A-Za-z0-9+/=\s]+$/.test(t)) return "amf";   // só o base64 (o pacote AMF começa com 0x00 e a versão, 0 a 3: "AAA"–"AAP")
-  if (t[0] === "{"){ try { const j = JSON.parse(t); if (j && j.paciente) return "visao_geral"; if (j && Array.isArray(j.receitas)) return "prescricao"; } catch (e) {} }
+  if (t[0] === "{"){ try { const j = JSON.parse(t);
+    if (j && j.fonte === "MV PEP - extrator" && Array.isArray(j.pacientes)) return "extrator";
+    if (j && j.paciente) return "visao_geral";
+    if (j && Array.isArray(j.receitas)) return "prescricao";
+    if (j && /laudo de exame de imagem/i.test(imvS(j.fonte)) && imvS(j.laudo)) return "laudo_json";
+  } catch (e) {} }
+  if (typeof window.ehLaudoImagemMV === "function" && window.ehLaudoImagemMV(t)) return "laudo_imagem";
   return null;
 }
 async function imvLe(txt){
@@ -7056,14 +7490,17 @@ async function imvLe(txt){
     if (typeof window.decodificarPrescricaoMV !== "function") throw new Error("Falta instalar no site o leitor da prescrição do MV (arquivo mv-amf-prescricao.js). Por enquanto, cole a prescrição já decodificada (JSON com “receitas”).");
     let j;
     try { j = await window.decodificarPrescricaoMV(t); }
-    catch (e){   // "não contém a prescrição" passa como veio; o resto (pacote cortado, base64 inválido, tipo desconhecido) vira um aviso só, com o detalhe técnico
+    catch (e){   // as mensagens do leitor do autor passam como vieram; o resto vira um aviso só, com o detalhe técnico
       const m = (e && e.message) || "";
-      throw new Error(/não contém a prescrição/i.test(m) ? m : "Não foi possível ler a resposta do MV: parece incompleta, alterada ou num formato que o leitor ainda não conhece. No Network, use “Copy response” de novo no amf.mv. (Detalhe técnico: " + m + ")");
+      throw new Error(/não contém a prescrição|nenhuma prescrição encontrada|não consegui ler o texto colado/i.test(m) ? m : "Não foi possível ler a resposta do MV: parece incompleta, alterada ou num formato que o leitor ainda não conhece. No Network, use “Copy response” de novo no amf.mv. (Detalhe técnico: " + m + ")");
     }
     if (!j || !Array.isArray(j.receitas)) throw new Error("A prescrição decodificada veio sem receitas.");
     return { tipo: "prescricao", j };
   }
-  if (!tipo) throw new Error("Formato não reconhecido. Cole o JSON da visão geral (começa com “{” e tem “paciente”) ou a resposta do amf.mv (começa com “data:application/x-amf”).");
+  if (tipo === "laudo_imagem") return { tipo: "laudo", j: window.lerLaudoImagemMV(t) };
+  if (tipo === "laudo_json") return { tipo: "laudo", j: JSON.parse(t) };
+  if (t[0] === "{" && (!tipo || tipo === "extrator") && imvFn("mvLerEntrada")){ const r = window.mvLerEntrada(t); if (!r.ok) throw new Error(r.erro); }
+  if (!tipo) throw new Error("Formato não reconhecido. Cole o JSON do extrator ou da visão geral (começa com “{”), a resposta do amf.mv (começa com “data:application/x-amf”) ou o texto do laudo de imagem (Ctrl+A e Ctrl+C dentro do laudo).");
   return { tipo, j: JSON.parse(t) };
 }
 /* texto da prescrição (formato combinado com o autor): cabeçalho por receita, um bloco por grupo, "N. item — posologia" */
@@ -7076,44 +7513,62 @@ function imvPrescTxt(j){
     return [cab, ...gs].join("\n\n");
   }).join("\n\n\n").trim();
 }
+/* a mesma forma para a prescrição do extrator (itens soltos com grupo, dose, via e frequência; sem prescritor) */
+/* chaves do que já foi importado (interconsultas e evoluções), uma por linha em mv_chaves: importar de novo não duplica */
+const imvCh = k => imvS(k).replace(/\s+/g, " ");
+const imvChaves = d => new Set(imvS(d.mv_chaves).split("\n").filter(Boolean));
+const imvChavesPoe = (d, ks) => { const st = imvChaves(d); ks.forEach(k => { if (imvCh(k)) st.add(imvCh(k)); }); d.mv_chaves = [...st].join("\n"); };
+const imvChavesTira = (d, pre) => { const r = [...imvChaves(d)].filter(k => !k.startsWith(pre)); if (r.length) d.mv_chaves = r.join("\n"); else delete d.mv_chaves; };
+const imvFn = n => typeof window[n] === "function" ? window[n] : null;
 /* "27/11/2026 às 20:45" → "2026-11-27" */
 const imvData = s => { const m = /(\d{2})\/(\d{2})\/(\d{4})/.exec(imvS(s)); return m ? `${m[3]}-${m[2]}-${m[1]}` : ""; };
-/* paciente do MV × ficha aberta: atendimento, se a ficha já tiver; senão nome (todas as palavras do mais curto) e leito (enfermaria) */
-function imvConfere(P, d, cti){
-  const av = [], at = imvS(P.atendimento);
+const imvDia = s => (/\d{2}\/\d{2}\/\d{4}/.exec(imvS(s)) || [""])[0];
+const imvPal = s => normTxt(s).replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(w => w.length > 1);
+/* nome do MV × nome da ficha: todas as palavras do mais curto (com 2 ou mais palavras) estão no mais longo */
+function imvNomeBate(x, y){
+  const a = imvPal(x), b = imvPal(y); if (!a.length || !b.length) return null;
+  const [c, l] = a.length <= b.length ? [a, b] : [b, a];
+  return c.length >= 2 && c.every(w => l.includes(w));
+}
+/* paciente do MV × ficha: prontuário do MV, se os dois tiverem; senão atendimento; senão nome e leito (enfermaria) */
+function imvConfere(M, d, cti){
+  const av = [], at = imvS(M.atend), pr = imvS(M.pront);
+  if (pr && imvS(d.mv_pront)){ if (pr !== imvS(d.mv_pront)) av.push(`prontuário ${pr} no MV, ${imvS(d.mv_pront)} na ficha`); return av; }
   if (at && imvS(d.mv_atend)){ if (at !== imvS(d.mv_atend)) av.push(`atendimento ${at} no MV, ${imvS(d.mv_atend)} na ficha`); return av; }
-  const pal = s => normTxt(s).replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(w => w.length > 1);
-  const a = pal(P.nome), b = pal(d.nome);
-  if (a.length && b.length){ const [c, l] = a.length <= b.length ? [a, b] : [b, a]; if (!c.every(w => l.includes(w))) av.push(`nome “${imvS(P.nome)}” no MV, “${imvS(d.nome)}” na ficha`); }
-  if (!cti && imvS(P.leito) && imvS(d.leito) && normTxt(P.leito).replace(/\s/g, "") !== normTxt(d.leito).replace(/\s/g, "")) av.push(`leito ${imvS(P.leito)} no MV, ${imvS(d.leito)} na ficha`);
+  const a = imvPal(M.nome), b = imvPal(d.nome);
+  if (a.length && b.length){ const [c, l] = a.length <= b.length ? [a, b] : [b, a]; if (!c.every(w => l.includes(w))) av.push(`nome “${imvS(M.nome)}” no MV, “${imvS(d.nome)}” na ficha`); }
+  if (!cti && imvS(M.leito) && imvS(d.leito) && normTxt(M.leito).replace(/\s/g, "") !== normTxt(d.leito).replace(/\s/g, "")) av.push(`leito ${imvS(M.leito)} no MV, ${imvS(d.leito)} na ficha`);
   return av;
 }
-function imvVisao(j, p){
+/* contexto de montagem da prévia de um paciente numa ficha (existente ou nova) */
+function imvCtx(p){
   const d = p.data, cti = p.tpl === "cti", mk = new Set();
   eachField(modelOf(TPL[p.tpl], d), f => keysOf(f).forEach(k => mk.add(k)));
-  const ach = (...ks) => ks.find(k => mk.has(k));
-  const P = j.paciente || {}, rows = [], sobras = [];
-  const linha = (rotulo, itens) => itens.length && rows.push({ rotulo,
+  const c = { p, d, cti, mk, ach: (...ks) => ks.find(k => mk.has(k)), rows: [], sobras: [], erros: [], nota: "" };
+  c.linha = (rotulo, itens) => itens.length && c.rows.push({ rotulo,
     resumo: itens.map(x => `${x[2]}: ${x[3] || x[1]}`).join("\n"),
     vazio: () => itens.every(([k]) => d[k] == null || imvS(d[k]) === ""),
     aplicar(){ itens.forEach(([k, v]) => { d[k] = v; }); } });
-  // identificação (o leito do CTI é 1 a 10: o leito do MV não entra)
-  const id = [];
-  if (imvS(P.nome) && mk.has("nome")) id.push(["nome", imvS(P.nome), "Nome"]);
-  if (imvS(P.idade) && mk.has("idade")){ const q = /^(\d+)\s*(anos?)?$/i.exec(imvS(P.idade)); id.push(["idade", q ? q[1] : imvS(P.idade), "Idade"]); }
-  if (!cti && imvS(P.leito) && mk.has("leito")) id.push(["leito", imvS(P.leito), "Leito"]);
-  if (imvData(P.inicio_atendimento) && mk.has("adm_hosp")) id.push(["adm_hosp", imvData(P.inicio_atendimento), cti ? "Admissão SCBH" : "Data de admissão", imvS(P.inicio_atendimento)]);
-  // um dado por linha (só os vazios vêm marcados); igual ao que já está na ficha não aparece
-  id.filter(([k, v]) => normTxt(d[k]).trim() !== normTxt(v)).forEach(x => linha("Identificação › " + x[2], [x]));
-  const mv = [["mv_atend", imvS(P.atendimento), "Atendimento"], ["mv_diag", imvS(P.diagnostico), "Diagnóstico no MV"]].filter(([k, v]) => v && imvS(d[k]) !== v);
-  linha("Atendimento e diagnóstico do MV → quadro “Do MV”", mv);
-  // sinais vitais (último valor de cada um, como o MV escreve)
-  const sv = [], usado = new Set();
-  (j.sinais_vitais || []).forEach(x => {
-    const n = normTxt(x.nome), s = normTxt(x.sigla).replace(/[\s.]/g, ""), v = imvS(x.valor), quando = imvS(x.data_hora), un = imvS(x.unidade);
-    const mostra = `${v}${un ? " " + un : ""}${quando ? " (" + quando + ")" : ""}`, comVal = val => `${val}${un ? " " + un : ""}${quando ? " (" + quando + ")" : ""}`;
-    const num = (/^-?\d+(?:[.,]\d+)?/.exec(v) || [""])[0];
-    const poe = (k, val, rot) => { if (!k || !val || usado.has(k)) return false; usado.add(k); sv.push([k, val, rot, comVal(val)]); return true; };
+  return c;
+}
+/* identificação (o leito do CTI é 1 a 10: o leito do MV não entra); um dado por linha, igual ao da ficha não aparece */
+function imvIdent(c, I){
+  const { d, cti, mk } = c, id = [];
+  if (imvS(I.nome) && mk.has("nome")) id.push(["nome", imvS(I.nome), "Nome"]);
+  if (imvS(I.idade) && mk.has("idade")){ const q = /^(\d+)\s*(anos?)?$/i.exec(imvS(I.idade)); id.push(["idade", q ? q[1] : imvS(I.idade), "Idade"]); }
+  if (!cti && imvS(I.leito) && mk.has("leito")) id.push(["leito", imvS(I.leito), "Leito"]);
+  if (imvData(I.adm) && mk.has("adm_hosp")) id.push(["adm_hosp", imvData(I.adm), cti ? "Admissão SCBH" : "Data de admissão", imvS(I.adm)]);
+  id.filter(([k, v]) => normTxt(d[k]).trim() !== normTxt(v)).forEach(x => c.linha("Identificação › " + x[2], [x]));
+  c.linha("Atendimento, prontuário e diagnóstico do MV → quadro “Do MV”", [["mv_atend", imvS(I.atend), "Atendimento"], ["mv_pront", imvS(I.pront), "Prontuário no MV"], ["mv_diag", imvS(I.diag), "Diagnóstico no MV"]].filter(([k, v]) => v && imvS(d[k]) !== v));
+}
+/* sinais vitais: o valor como o MV escreve; o que não tem campo fica à parte */
+function imvSinais(c, lista){
+  const { cti, ach } = c, sv = [], usado = new Set();
+  (lista || []).forEach(x => {
+    const n = normTxt(x.nome), s = normTxt(x.sigla).replace(/[\s.]/g, ""), v = imvN(x.valor), quando = imvS(x.quando), un = imvS(x.unidade);
+    const comVal = (val, q = quando) => `${val}${un ? " " + un : ""}${q ? " (" + q + ")" : ""}`;
+    const num = imvNum(v);
+    const poe = (k, val, rot, q) => { if (!k || !val || usado.has(k)) return false; usado.add(k); sv.push([k, val, rot, comVal(val, q)]); return true; };
     let ok = false;
     if (/media|^pam$/.test(n + " " + s) && /press/.test(n + s)) ok = false;
     else if (/sistolica|^pas$/.test(s) || /sistolica/.test(n)) ok = poe(ach("pas"), num, "PA sistólica");
@@ -7122,113 +7577,483 @@ function imvVisao(j, p){
     else if (/frequencia cardiaca|^pulso/.test(n) || s === "fc") ok = poe(ach("fc"), num, "FC");
     else if (/frequencia respiratoria/.test(n) || s === "fr") ok = poe(ach("fr_pac", "fr"), num, "FR");
     else if (/satura|spo2/.test(n) || /^(spo2|sato2|sat)$/.test(s)) ok = poe(ach("spo2"), num, "SpO2");
-    else if (/temperatura/.test(n) || /^(t|tax|temp)$/.test(s)) ok = poe(ach("tmax", "tax"), num, cti ? "Tmáx (último valor do MV)" : "Tax");
-    if (!ok) sobras.push(`Sinal vital – ${imvS(x.nome)}${imvS(x.sigla) ? " (" + imvS(x.sigla) + ")" : ""}: ${mostra}`);
+    else if (/temperatura/.test(n) || /^(t|tax|temp)$/.test(s)){
+      if (cti && imvNum(x.max)) ok = poe(ach("tmax"), imvNum(x.max), "Tmáx (maior valor do dia no MV)", "maior valor do dia");
+      else ok = poe(ach("tmax", "tax"), num, cti ? "Tmáx (último valor do MV)" : "Tax");
+    }
+    if (!ok) c.sobras.push(`Sinal vital – ${imvS(x.nome)}${imvS(x.sigla) ? " (" + imvS(x.sigla) + ")" : ""}: ${comVal(v)}${x.faixa ? " · " + x.faixa : ""}`);
   });
-  linha("Sinais vitais", sv);
-  // balanço hídrico (só o CTI tem esses campos); tira só a unidade "ml"
+  c.linha("Sinais vitais", sv);
+}
+/* balanço hídrico (só o CTI tem esses campos) */
+function imvBH(c, B){
+  const campos = [["bh_ganhos", "ganhos", "Ganhos"], ["bh_perdas", "perdas", "Perdas"], ["bh24", "saldo", "Balanço hídrico (saldo do dia)"], ["bh_acum", "acum", "BH acumulado (saldo da internação)"], ["diurese", "diurese", "Diurese"]];
+  if (!campos.some(([, k]) => imvS(B[k]))) return;
+  const mostra = k => imvS(B[k + "Txt"]) || imvS(B[k]) + " mL";
+  if (c.mk.has("bh24")){
+    const it = [];
+    if (B.perH) it.push(["bh_per", B.perH + "h", "Período", imvS(B.perTxt)]);
+    campos.forEach(([k, m, r]) => { if (imvS(B[m]) && c.mk.has(k)) it.push([k, imvS(B[m]), r, mostra(m)]); });
+    if (!B.perH) c.sobras.push("Balanço hídrico – período: " + (imvS(B.perTxt) || "não informado pelo MV") + " (confira 12 h ou 24 h na ficha)");
+    c.linha("Balanço hídrico", it);
+  } else c.sobras.push("Balanço hídrico (" + (imvS(B.perTxt) || "período não informado") + "): " + campos.filter(([, k]) => imvS(B[k])).map(([, k, r]) => r + " " + mostra(k)).join(" | "));
+  (B.extra || []).forEach(l => c.sobras.push(l));
+}
+/* exames de imagem no campo Imagem: uma linha de situação por exame, ou o laudo inteiro (linhas com recuo de 2 espaços);
+   o mesmo pedido é atualizado no lugar, e um laudo já trazido não volta a ser só a situação */
+function imvImgAplica(d, ki, imgs){
+  const ls = imvS(d[ki]) ? String(d[ki]).replace(/\s+$/, "").split("\n") : [];
+  imgs.forEach(x => {
+    const re = x.ped ? new RegExp("· pedido " + x.ped.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?!\\d)") : null;
+    const multi = x.ped && imgs.filter(y => y.ped === x.ped).length > 1;
+    const i = re ? ls.findIndex(l => /^- /.test(l) && re.test(l) && (!multi || normTxt(l).includes(normTxt(x.exame)))) : ls.indexOf(x.linhas[0]);
+    if (i < 0){ ls.push(...x.linhas); return; }
+    if (/· laudo:$/.test(ls[i]) && !x.laudo) return;
+    let f = i + 1; while (f < ls.length && /^ {2}\S/.test(ls[f])) f++;
+    ls.splice(i, f - i, ...x.linhas);
+  });
+  d[ki] = ls.join("\n");
+}
+function imvImagens(c, lista){
+  const { d, cti, ach } = c, ki = ach("imagem", "ec_img", "ext_img");
+  const imgs = (lista || []).filter(x => imvS(x.exame) || (x.laudo && imvS(x.laudo.texto))).map(x => {
+    const ped = imvS(x.ped), mark = ped ? " · pedido " + ped : "";
+    if (x.laudo && imvS(x.laudo.texto)){
+      const corpo = String(x.laudo.texto).replace(/\r/g, "").split("\n").map(l => l.trim()).filter(Boolean).map(l => "  " + l);
+      if (imvS(x.laudo.por)) corpo.push("  Laudo: " + imvS(x.laudo.por));
+      return { ped, exame: imvS(x.exame), laudo: true, linhas: [`- ${imvS(x.exame) || "Exame de imagem"}${imvS(x.laudo.data) ? " (" + imvS(x.laudo.data) + ")" : ""}${mark} · laudo:`, ...corpo] };
+    }
+    const ds = [imvS(x.sol) && "solicitado " + imvS(x.sol), imvS(x.rea) && "realizado " + imvS(x.rea)].filter(Boolean).join("; ");
+    return { ped, exame: imvS(x.exame), laudo: false, linhas: ["- " + imvS(x.exame) + (imvS(x.status) ? " — " + imvS(x.status) : "") + (ds ? " (" + ds + ")" : "") + mark] };
+  });
+  if (!imgs.length) return;
+  if (!ki){ c.sobras.push(...imgs.map(x => "Imagem " + x.linhas.join("\n"))); return; }
+  c.rows.push({ rotulo: "Exames de imagem → " + (cti ? "Imagem" : "Exames complementares › Imagem"),
+    acrescenta: "Acrescenta à lista (a linha do mesmo pedido é atualizada; um laudo já trazido não volta a ser só a situação); o resto do campo fica como está",
+    resumo: imgs.map(x => x.linhas[0] + (x.laudo ? ` (+ ${x.linhas.length - 1} linha(s) do laudo)` : "")).join("\n"),
+    vazio: () => true, aplicar(){ imvImgAplica(d, ki, imgs); } });
+}
+/* intercorrências/interconsultas do dia: enfermaria → aba Interconsultas (sem repetir); CTI → quadro "Do MV" */
+function imvInterc(c, P){
+  const { d, cti } = c;
+  const its = (imvFn("mvInterconsultas") ? window.mvInterconsultas(P) : []).filter(x => imvS(x.texto));
+  if (!its.length) return;
+  const ja = imvChaves(d), novos = its.filter(x => !ja.has(imvCh(x.chave)));
+  const resumo = l => l.map(x => `${x.especialidade || "Sem especialidade"} – ${x.data_hora || "sem hora"}${x.autor ? " – " + x.autor : ""}${x.aberta ? " (registro ainda aberto no MV)" : ""}`).join("\n");
+  if (!novos.length){ c.sobras.push(`Intercorrências/interconsultas do dia (${its.length}): já importadas nesta ficha.`); return; }
+  if (!cti) c.rows.push({ rotulo: "Intercorrências e interconsultas do dia → aba Interconsultas", acrescenta: "Acrescenta uma interconsulta por registro; as já importadas ficam de fora", resumo: resumo(novos), vazio: () => true,
+    aplicar(){ const ok = []; novos.forEach(x => { let n = icN(d); if (n >= IC_MAX) return; n++; d.itc_n = String(n);
+      d[`itc_${n}_esp`] = x.especialidade || "Intercorrência/interconsulta"; d[`itc_${n}_dt`] = imvData(x.data_hora); d[`itc_${n}_txt`] = x.texto_com_cabecalho; ok.push(x.chave); });
+      imvChavesPoe(d, ok); } });
+  else c.rows.push({ rotulo: "Intercorrências e interconsultas do dia → quadro “Do MV”", acrescenta: "Acrescenta ao quadro; as já importadas ficam de fora", resumo: resumo(novos), vazio: () => true,
+    aplicar(){ const t = novos.map(x => (x.especialidade ? x.especialidade + "\n" : "") + x.texto_com_cabecalho).join("\n\n\n");
+      d.mv_interc = [String(d.mv_interc || "").trim(), t].filter(Boolean).join("\n\n\n"); imvChavesPoe(d, novos.map(x => x.chave)); } });
+}
+/* evoluções médicas com texto (hoje o extrator ainda manda o texto vazio): CTI → um registro por evolução em
+   "Evolução da internação" (evint); enfermaria, que não tem esse campo → quadro "Do MV" */
+function imvEvol(c, P){
+  const { d, cti } = c, todas = Array.isArray(P.evolucoes_medicas) ? P.evolucoes_medicas : [];
+  const evs = imvFn("mvEvolucoes") ? window.mvEvolucoes(P) : [];
+  if (!evs.length){ if (todas.length) c.sobras.push(`Evoluções médicas do dia no MV: ${todas.length} (o texto ainda não vem pelo extrator).`); return; }
+  const ja = imvChaves(d), novas = evs.filter(x => !ja.has(imvCh(x.chave)));
+  if (!novas.length){ c.sobras.push(`Evoluções médicas do dia (${evs.length}): já importadas nesta ficha.`); return; }
+  const resumo = novas.map(x => `${x.data_hora || "sem data"}${x.autor ? " – " + x.autor : ""}`).join("\n");
+  if (cti) c.rows.push({ rotulo: "Evoluções médicas do dia → Evolução da internação", acrescenta: "Acrescenta um registro por evolução; as já importadas ficam de fora", resumo, vazio: () => true,
+    aplicar(){ let n = 0; for (let x = 1; x <= 40; x++) if (imvS(d[`evint_${x}`]) || d[`evint_${x}_d`]) n = x;
+      const ok = []; novas.forEach(x => { if (n >= 40) return; n++; d[`evint_${n}`] = x.texto; d[`evint_${n}_d`] = imvData(x.data); ok.push(x.chave); });
+      d.evint_n = String(Math.max(Number(d.evint_n) || 0, n)); imvChavesPoe(d, ok); } });
+  else c.rows.push({ rotulo: "Evoluções médicas do dia → quadro “Do MV”", acrescenta: "Acrescenta ao quadro; as já importadas ficam de fora", resumo, vazio: () => true,
+    aplicar(){ const t = novas.map(x => "[" + [x.data_hora, x.autor].filter(Boolean).join(" — ") + "]\n" + x.texto).join("\n\n\n");
+      d.mv_evol = [String(d.mv_evol || "").trim(), t].filter(Boolean).join("\n\n\n"); imvChavesPoe(d, novas.map(x => x.chave)); } });
+}
+function imvVisao(j, p){
+  const c = imvCtx(p), P = j.paciente || {};
+  imvIdent(c, { nome: P.nome, idade: P.idade, leito: P.leito, adm: P.inicio_atendimento, atend: P.atendimento, pront: P.codigo_paciente, diag: P.diagnostico });
+  imvSinais(c, (j.sinais_vitais || []).map(x => ({ nome: x.nome, sigla: x.sigla, unidade: x.unidade, valor: x.valor, quando: x.data_hora })));
   const B = j.balanco_hidrico;
-  if (B && typeof B === "object" && ["total_ganho", "total_perda", "saldo_do_dia", "saldo_do_atendimento"].some(k => imvS(B[k]))){
+  if (B && typeof B === "object"){
     const ml = s => { const m = /-?\s*\d[\d.]*(?:,\d+)?/.exec(imvS(s)); return m ? m[0].replace(/\s/g, "") : ""; };
-    if (mk.has("bh24")){
-      const it = [], per = /(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})\s+a\s+(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})/.exec(imvS(B.periodo));
-      if (per){ const h = (new Date(+per[8], per[7] - 1, +per[6], +per[9], +per[10]) - new Date(+per[3], per[2] - 1, +per[1], +per[4], +per[5])) / 36e5;
-        if (h === 24 || h === 12) it.push(["bh_per", h + "h", "Período", imvS(B.periodo)]); }
-      [["bh_ganhos", "total_ganho", "Ganhos"], ["bh_perdas", "total_perda", "Perdas"], ["bh24", "saldo_do_dia", "Balanço hídrico (saldo do dia)"], ["bh_acum", "saldo_do_atendimento", "BH acumulado (saldo do atendimento)"]]
-        .forEach(([k, m, r]) => { const v = ml(B[m]); if (v) it.push([k, v, r, imvS(B[m])]); });
-      if (!it.some(x => x[0] === "bh_per") && imvS(B.periodo)) sobras.push("Balanço hídrico – período no MV: " + imvS(B.periodo));
-      linha("Balanço hídrico", it);
-    } else sobras.push("Balanço hídrico (" + (imvS(B.periodo) || "período não informado") + "): " + [["Ganhos", "total_ganho"], ["Perdas", "total_perda"], ["Saldo do dia", "saldo_do_dia"], ["Saldo do atendimento", "saldo_do_atendimento"]].filter(([, k]) => imvS(B[k])).map(([r, k]) => r + " " + imvS(B[k])).join(" | "));
+    const per = /(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})\s+a\s+(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2})/.exec(imvS(B.periodo));
+    const h = per ? (new Date(+per[8], per[7] - 1, +per[6], +per[9], +per[10]) - new Date(+per[3], per[2] - 1, +per[1], +per[4], +per[5])) / 36e5 : 0;
+    imvBH(c, { perH: h === 12 || h === 24 ? h : null, perTxt: imvS(B.periodo),
+      ganhos: ml(B.total_ganho), ganhosTxt: B.total_ganho, perdas: ml(B.total_perda), perdasTxt: B.total_perda,
+      saldo: ml(B.saldo_do_dia), saldoTxt: B.saldo_do_dia, acum: ml(B.saldo_do_atendimento), acumTxt: B.saldo_do_atendimento });
   }
-  // exames de imagem: acrescenta à lista do campo Imagem; a linha do mesmo pedido é trocada (o status muda)
-  const ki = ach("imagem", "ec_img", "ext_img");
-  const imgs = (j.imagem || []).map(x => {
+  imvImagens(c, (j.imagem || []).map(x => {
     const dt = re => { const l = (x.detalhes || []).map(imvS).find(s => re.test(s)); if (!l) return ""; const m = /\[(\d{2}\/\d{2}\/\d{4})\]/.exec(l) || /(\d{2}\/\d{2}\/\d{4})/.exec(l); return m ? m[1] : ""; };
-    const sol = dt(/^solicitad/i), rea = dt(/^realizad/i), ds = [sol && "solicitado " + sol, rea && "realizado " + rea].filter(Boolean).join("; ");
-    return imvS(x.exame) ? { ped: imvS(x.pedido), t: "- " + imvS(x.exame) + (imvS(x.status) ? " — " + imvS(x.status) : "") + (ds ? " (" + ds + ")" : "") + (imvS(x.pedido) ? " · pedido " + imvS(x.pedido) : "") } : null;
-  }).filter(Boolean);
-  if (imgs.length && ki) rows.push({ rotulo: "Exames de imagem → " + (cti ? "Imagem" : "Exames complementares › Imagem"), acrescenta: true, resumo: imgs.map(x => x.t).join("\n"),
-    vazio: () => true,
-    aplicar(){
-      let ls = imvS(d[ki]) ? String(d[ki]).split("\n") : [];
-      imgs.forEach(x => { const i = x.ped ? ls.findIndex(l => l.includes("· pedido " + x.ped)) : ls.indexOf(x.t); if (i >= 0) ls[i] = x.t; else ls.push(x.t); });
-      d[ki] = ls.join("\n");
-    } });
-  else if (imgs.length) sobras.push(...imgs.map(x => "Imagem " + x.t));
-  return { rows, sobras, avisos: imvConfere(P, d, cti), tipo: "Visão geral do paciente" + (imvS(j.extraido_em) ? " · extraída em " + new Date(j.extraido_em).toLocaleString("pt-BR") : "") };
+    return { ped: x.pedido, exame: x.exame, status: x.status, sol: dt(/^solicitad/i), rea: dt(/^realizad/i) };
+  }));
+  return c;
 }
 function imvPresc(j, p){
-  const d = p.data, txt = imvPrescTxt(j), r0 = (j.receitas || [])[0] || {};
-  const rows = txt ? [{ rotulo: "Prescrição atual (MV) → quadro “Do MV”", resumo: txt, vazio: () => !imvS(d.mv_presc),
-    aplicar(){ d.mv_presc = txt; d.mv_presc_em = new Date().toISOString(); d.mv_presc_ref = imvS(j.data_referencia); } }] : [];
+  const c = imvCtx(p), d = c.d, txt = imvPrescTxt(j), r0 = (j.receitas || [])[0] || {};
+  if (txt) c.rows.push({ rotulo: "Prescrição atual (MV) → aba Prescrição", troca: !!imvS(d.mv_presc), resumo: txt, vazio: () => true,
+    aplicar(){ d.mv_presc = txt; d.mv_presc_em = new Date().toISOString(); d.mv_presc_ref = imvS(j.data_referencia); } });
   const onde = [imvS(r0.unidade), imvS(r0.setor)].filter(Boolean).join(" · ");
-  return { rows, sobras: [], avisos: [], nota: "A prescrição do MV não traz o nome do paciente: confira se é a deste paciente" + (onde ? " (" + onde + ")" : "") + ".",
-    tipo: `Prescrição Médica · ${(j.receitas || []).length} receita(s)` + (imvS(j.data_referencia) ? " · referência " + imvS(j.data_referencia) : "") };
+  c.nota = "A prescrição do MV não traz o nome do paciente: confira se é a deste paciente" + (onde ? " (" + onde + ")" : "") + ".";
+  return c;
 }
-let imvRes = null, imvSeq = 0;
+function imvLaudo(j, p){
+  const c = imvCtx(p);
+  imvImagens(c, [{ ped: j.pedido, exame: j.procedimento, laudo: { data: j.data_procedimento, texto: j.laudo, por: [imvS(j.laudador), imvS(j.crm) && "CRM " + imvS(j.crm)].filter(Boolean).join(", ") } }]);
+  if (imvS(j.prontuario) && !imvS(c.d.mv_pront)) c.nota = `O laudo traz só o prontuário do paciente no MV (${imvS(j.prontuario)}): confira se é o desta ficha.`;
+  return c;
+}
+function imvExtrator(P, j, p){
+  const c = imvCtx(p), I = P.identificacao || {}, d = c.d;
+  const falhou = (b, nome) => { if (b && !Array.isArray(b) && typeof b === "object" && b.erro){ c.erros.push(nome + ": " + imvS(b.erro)); return true; } return false; };
+  imvIdent(c, { nome: I.nome, idade: I.idade, leito: I.leito, adm: I.internacao, atend: I.atendimento, pront: I.prontuario, diag: I.diagnostico });
+  if (!falhou(P.sinais_vitais, "Sinais vitais") && Array.isArray(P.sinais_vitais)){
+    imvSinais(c, P.sinais_vitais.map(s => { const m = Array.isArray(s.medidas) ? s.medidas : [], u = m[m.length - 1] || {};
+      return { nome: s.sinal, sigla: s.sigla, unidade: s.unidade, valor: s.ultimo, quando: imvS(u.hora) ? "último às " + imvS(u.hora) : "", max: s.maximo,
+        faixa: s.minimo != null && s.maximo != null && m.length > 1 ? `mín ${imvN(s.minimo)}, máx ${imvN(s.maximo)}, ${m.length} medidas` : "" }; }));
+    const tsv = imvFn("mvTextoSinaisVitais") ? window.mvTextoSinaisVitais(P) : "";
+    if (tsv) c.rows.push({ rotulo: "Sinais vitais do dia (mínimo, máximo e último) → quadro “Do MV”", troca: !!imvS(d.mv_sv), resumo: tsv, vazio: () => true,
+      aplicar(){ d.mv_sv = tsv; d.mv_sv_ref = imvS(j.data_referencia); } });
+  }
+  const B = P.balanco_hidrico;
+  const bhZero = B && typeof B === "object" && !B.erro && ![B.ganhos_ml, B.perdas_ml, B.saldo_dia_ml, B.saldo_internacao_ml].some(v => Number(v)) && !(B.ganhos || []).length && !(B.perdas || []).length;
+  if (bhZero) c.sobras.push("Balanço hídrico do dia no MV: sem lançamentos (tudo zerado); não entra.");
+  else if (!falhou(B, "Balanço hídrico") && B && typeof B === "object" && !c.mk.has("bh24")){   // enfermaria: a ficha não tem campos de balanço
+    const tbh = imvFn("mvTextoBalanco") ? window.mvTextoBalanco(P) : "";
+    if (tbh) c.rows.push({ rotulo: "Balanço hídrico do dia → quadro “Do MV”", troca: !!imvS(d.mv_bh), resumo: tbh, vazio: () => true, aplicar(){ d.mv_bh = tbh; } });
+  } else if (B && typeof B === "object" && !B.erro){
+    const dur = (B.perdas || []).filter(x => /diures/.test(normTxt(x.item)));
+    const lst = (l, r) => Array.isArray(l) && l.length ? `${r} (${imvS(B.data)}): ` + l.map(x => `${imvS(x.item)} ${imvN(x.total_ml)} mL`).join("; ") : "";
+    imvBH(c, { perH: null, perTxt: imvS(B.data) ? "balanço do dia " + imvS(B.data) + " no MV" : "",
+      ganhos: imvN(B.ganhos_ml), perdas: imvN(B.perdas_ml), saldo: imvN(B.saldo_dia_ml), acum: imvN(B.saldo_internacao_ml),
+      diurese: dur.length ? imvN(dur.reduce((a, x) => a + (Number(x.total_ml) || 0), 0)) : "", extra: [lst(B.ganhos, "Ganhos"), lst(B.perdas, "Perdas")].filter(Boolean) });
+  }
+  if (!falhou(P.prescricao, "Prescrição") && Array.isArray(P.prescricao) && P.prescricao.length){
+    const txt = imvFn("mvTextoPrescricao") ? window.mvTextoPrescricao(P) : "";
+    if (txt) c.rows.push({ rotulo: "Prescrição vigente (MV) → aba Prescrição", troca: !!imvS(d.mv_presc), resumo: txt, vazio: () => true,
+      aplicar(){ d.mv_presc = txt; d.mv_presc_em = new Date().toISOString(); d.mv_presc_ref = imvS(j.data_referencia); } });
+  }
+  if (!falhou(P.intercorrencias_interconsultas, "Intercorrências/interconsultas")) imvInterc(c, P);
+  if (!falhou(P.evolucoes_medicas, "Evoluções médicas")) imvEvol(c, P);
+  if (!falhou(P.exames_imagem, "Exames de imagem") && Array.isArray(P.exames_imagem))
+    imvImagens(c, P.exames_imagem.map(x => {
+      const L = x.laudo && typeof x.laudo === "object" && imvS(x.laudo.laudo) ? x.laudo : null;
+      if (!L && imvS(x.laudo_obs)) c.sobras.push(`Laudo de ${imvS(x.exame) || "exame de imagem"}${imvS(x.pedido) ? " (pedido " + imvS(x.pedido) + ")" : ""} não veio: ${imvS(x.laudo_obs)}. Para trazer o texto, passe o JSON pelo leitor-laudos.js.`);
+      return { ped: x.pedido, exame: x.exame, status: x.situacao, sol: imvDia(x.solicitado), rea: imvDia(x.realizado),
+        laudo: L ? { data: imvS(L.data_procedimento) || imvDia(x.realizado), texto: L.laudo, por: [imvS(L.laudador), imvS(L.crm) && "CRM " + imvS(L.crm)].filter(Boolean).join(", ") } : null };
+    }));
+  return c;
+}
+/* contagens do paciente na prévia (mvResumo do autor) */
+function imvContTxt(P){
+  if (!imvFn("mvResumo")) return "";
+  const r = window.mvResumo(P), pl = (n, um, mais) => n + " " + (n === 1 ? um : mais);
+  return [pl(r.prescricoes, "prescrição", "prescrições") + " (" + pl(r.itens_prescricao, "item", "itens") + ")", pl(r.interconsultas, "interconsulta", "interconsultas"),
+    pl(r.exames_imagem, "exame de imagem", "exames de imagem"), pl(r.laudos, "laudo", "laudos"), r.evolucoes_com_texto ? pl(r.evolucoes_com_texto, "evolução com texto", "evoluções com texto") : ""].filter(Boolean).join(" · ");
+}
+/* pacientes do conteúdo colado: identificação (para achar a ficha) e a montagem da prévia */
+function imvItens(tipo, j){
+  if (tipo === "extrator") return (j.pacientes || []).map(P => { const I = P.identificacao || {};
+    return { mv: { nome: imvS(I.nome), atend: imvS(I.atendimento), pront: imvS(I.prontuario), leito: imvS(I.leito) },
+      desc: [imvS(I.leito) && "leito " + imvS(I.leito), I.idade != null && imvS(I.idade) && imvS(I.idade) + " anos", imvS(I.prontuario) && "prontuário " + imvS(I.prontuario), imvS(I.atendimento) && "atendimento " + imvS(I.atendimento), imvS(I.setor) || imvS(I.unidade)].filter(Boolean).join(" · "),
+      cont: imvContTxt(P), mod: /\b(uti|cti)\b|intensiv/.test(normTxt(imvS(I.setor) + " " + imvS(I.unidade))) ? "cti" : "enf",
+      erro: imvS(P.erro), build: p => imvExtrator(P, j, p) }; });
+  if (tipo === "visao_geral"){ const P = j.paciente || {};
+    return [{ mv: { nome: imvS(P.nome), atend: imvS(P.atendimento), pront: imvS(P.codigo_paciente), leito: imvS(P.leito) },
+      desc: [imvS(P.leito) && "leito " + imvS(P.leito), imvS(P.idade) && imvS(P.idade) + " anos", imvS(P.atendimento) && "atendimento " + imvS(P.atendimento), imvS(P.setor)].filter(Boolean).join(" · "),
+      build: p => imvVisao(j, p) }]; }
+  if (tipo === "laudo") return [{ mv: { pront: imvS(j.prontuario) }, desc: [imvS(j.prontuario) && "prontuário " + imvS(j.prontuario), imvS(j.leito) && "leito " + imvS(j.leito)].filter(Boolean).join(" · "), build: p => imvLaudo(j, p) }];
+  const r0 = (j.receitas || [])[0] || {};
+  return [{ mv: {}, desc: [imvS(r0.unidade), imvS(r0.setor)].filter(Boolean).join(" · "), build: p => imvPresc(j, p) }];
+}
+function imvTipoTxt(tipo, j){
+  const em = s => { const x = s ? new Date(s) : null; return x && !isNaN(x) ? " · extraído em " + x.toLocaleString("pt-BR") : ""; };
+  if (tipo === "extrator") return `Extrator do MV · ${(j.pacientes || []).length} paciente(s)` + (imvS(j.data_referencia) ? " · dia " + imvS(j.data_referencia) : "") + em(j.extraido_em);
+  if (tipo === "visao_geral") return "Visão geral do paciente" + em(j.extraido_em);
+  if (tipo === "laudo") return "Laudo de exame de imagem" + (imvS(j.procedimento) ? " · " + imvS(j.procedimento) : "") + (imvS(j.data_procedimento) ? " · " + imvS(j.data_procedimento) : "");
+  return `Prescrição Médica · ${(j.receitas || []).length} receita(s)` + (imvS(j.data_referencia) ? " · referência " + imvS(j.data_referencia) : "");
+}
+/* fichas que podem receber (CTI e enfermaria), em ordem de módulo e leito */
+function imvFichas(){
+  const lt = id => { const n = parseInt(store.patients[id].data.leito, 10); return isNaN(n) ? 999 : n; };
+  return Object.keys(store.patients).filter(id => ["cti", "enf"].includes(store.patients[id].tpl))
+    .sort((a, b) => store.patients[a].tpl.localeCompare(store.patients[b].tpl) || lt(a) - lt(b) || ptLabel(store.patients[a]).localeCompare(ptLabel(store.patients[b])));
+}
+function imvAcha(mv){
+  const ids = imvFichas(), D = id => store.patients[id].data;
+  if (mv.pront){ const id = ids.find(id => imvS(D(id).mv_pront) === mv.pront); if (id) return { id, como: "pront" }; }
+  if (mv.atend){ const id = ids.find(id => imvS(D(id).mv_atend) === mv.atend); if (id) return { id, como: "atend" }; }
+  if (mv.nome){ const hits = ids.filter(id => imvNomeBate(mv.nome, D(id).nome) === true); if (hits.length === 1) return { id: hits[0], como: "nome" }; }
+  return { id: "", como: "" };
+}
+/* monta a prévia de um paciente na ficha escolhida (ficha nova = dados de uma ficha em branco, criada só ao aplicar) */
+function imvMonta(it){
+  it.r = null; it.p = null;
+  if (!it.alvo) return;
+  if (it.alvo.startsWith("novo:")){ const tpl = it.alvo.slice(5), data = newData(tpl); fillStd(TPL[tpl], data); it.p = { tpl, updated: Date.now(), data }; }
+  else it.p = store.patients[it.alvo];
+  if (!it.p){ it.alvo = ""; return; }
+  it.r = it.build(it.p);
+  /* bloco que não muda nada na ficha (ex.: importar o mesmo conteúdo de novo) sai da lista: aplica numa cópia e compara */
+  const d = it.p.data, foto = () => JSON.stringify(Object.keys(d).filter(k => k !== "mv_presc_em").sort().map(k => [k, d[k]]));
+  const orig = Object.assign({}, d), igual = [];
+  it.r.rows = it.r.rows.filter(r => {
+    const a = foto(); r.aplicar(); const mudou = foto() !== a;
+    Object.keys(d).forEach(k => delete d[k]); Object.assign(d, orig);
+    if (!mudou) igual.push(r.rotulo);
+    return mudou;
+  });
+  it.r.iguais = igual;
+}
+let imvRes = null, imvSeq = 0, imvCtxId = "";
+function imvSecao(it, i){
+  const sel = el("select", { "data-imvalvo": String(i), "aria-label": "Ficha que recebe os dados" });
+  sel.append(el("option", { value: "", text: "— Não importar —" }));
+  [["cti", "CTI", "no CTI"], ["enf", "Enfermaria", "na enfermaria"]].forEach(([tpl, rot, em]) => {
+    const g = el("optgroup", { label: rot });
+    imvFichas().filter(id => store.patients[id].tpl === tpl).forEach(id => g.append(el("option", { value: id, text: ptLabel(store.patients[id]) })));
+    g.append(el("option", { value: "novo:" + tpl, text: "+ Nova ficha " + em }));
+    sel.append(g);
+  });
+  sel.value = it.alvo;
+  const r = it.r, novo = it.alvo.startsWith("novo:");
+  const av = r && !novo ? imvConfere(it.mv, it.p.data, it.p.tpl === "cti") : [];
+  const multi = imvRes && imvRes.itens.length > 1;
+  const st = novo ? "Paciente novo: a ficha " + (it.alvo === "novo:cti" ? "no CTI" : "na enfermaria") + " é criada ao importar."
+    : !it.alvo ? "" : it.alvo === it.prov ? "Ficha achada pelo nome e confirmada por você."
+    : it.alvo === it.achou && it.como === "pront" ? "Já existe: ficha achada pelo prontuário do MV."
+    : it.alvo === it.achou && it.como === "atend" ? "Já existe: ficha achada pelo atendimento do MV." : "";
+  const prov = it.prov && it.alvo !== it.prov && store.patients[it.prov];
+  return el("section", { class: "imv-pac", "data-i": String(i) },
+    (imvS(it.mv.nome) || it.desc) ? el("div", { class: "imv-cab" }, el("b", { text: imvS(it.mv.nome) ? "MV: " + imvS(it.mv.nome) : "Do MV" }), it.desc ? el("span", { text: it.desc }) : null, it.cont ? el("span", { class: "c", text: it.cont }) : null) : null,
+    it.erro ? el("p", { class: "imv-aviso", text: "O extrator não conseguiu ler este paciente no MV: " + it.erro }) : el("div", { class: "fld imv-alvo" }, el("label", { text: "Importar para" }), el("div", { class: "inp" }, sel)),
+    prov ? el("p", { class: "imv-aviso imv-prov" }, el("span", { text: "Provável correspondência, achada só pelo nome: " + ptLabel(prov) + " (" + (prov.tpl === "cti" ? "CTI" : "enfermaria") + "). Confirme antes de importar para ela." }),
+      el("button", { class: "btn", type: "button", "data-imvprov": String(i), text: "É este paciente" })) : null,
+    st ? el("p", { class: "imv-st", text: st }) : null,
+    av.length ? el("p", { class: "imv-aviso", role: "alert", text: "Atenção: o paciente do MV não parece ser o desta ficha (" + av.join("; ") + "). Confira antes de aplicar." }) : null,
+    r && r.nota ? el("p", { class: "imv-aviso", text: r.nota }) : null,
+    r && r.erros.length ? el("p", { class: "imv-aviso", text: "Partes que o MV não devolveu: " + r.erros.join(" | ") }) : null,
+    !it.erro && !r ? el("p", { class: "imv-nada", text: multi ? "Não será importado. Escolha a ficha para ver o que entra." : "Escolha a ficha que recebe os dados." }) : null,
+    r && r.iguais.length ? el("p", { class: "imv-nada", text: "Já está na ficha, sem mudança: " + r.iguais.join("; ") + "." }) : null,
+    r ? (r.rows.length ? el("ul", { class: "mv-rows" }, ...r.rows.map((x, j) => { const vazio = x.vazio();
+      const cb = el("input", { type: "checkbox", "data-imv": i + ":" + j }); cb.checked = vazio;
+      return el("li", {}, el("label", {}, cb, el("span", {}, el("b", { text: x.rotulo }),
+        x.acrescenta ? el("span", { class: "acr", text: x.acrescenta }) : x.troca ? el("span", { class: "acr", text: "Substitui o que foi importado do MV antes" }) : !vazio ? el("span", { class: "ja", text: "Já preenchido na ficha: marque para substituir" }) : null,
+        el("small", { text: x.resumo }))));
+    })) : r.iguais.length ? null : el("p", { class: "imv-nada", text: "Nada deste paciente tem campo nesta ficha." })) : null,
+    r && r.sobras.length ? el("details", { class: "imv-sobra" }, el("summary", { text: `Dados sem campo na ficha (${r.sobras.length}; não entram, copie se precisar)` }),
+      el("div", { class: "inp" }, el("textarea", { rows: "4", readonly: "", text: r.sobras.join("\n") }))) : null);
+}
+function imvContagem(){
+  if (!imvRes) return;
+  const cbs = [...document.querySelectorAll("#imvList input[data-imv]:checked")], fichas = new Set(cbs.map(c => c.dataset.imv.split(":")[0]));
+  $("#imvApply").disabled = !cbs.length;
+  $("#imvMsg").textContent = cbs.length ? `${cbs.length} bloco(s) marcado(s) para ${fichas.size} ficha(s).` : "Nada marcado para importar.";
+}
 function imvAbre(){
-  const p = cur(); if (!p || !(p.tpl === "cti" || p.tpl === "enf")) return;
-  $("#imvTxt").value = ""; $("#imvPrev").hidden = true; $("#imvAviso").hidden = true; $("#imvApply").disabled = true; $("#imvMsg").textContent = ""; imvRes = null;
+  imvCtxId = (view === "chart" || view === "rx") && cur() && ["cti", "enf"].includes(cur().tpl) ? store.currentBy[store.mode] : "";
+  $("#imvTxt").value = ""; $("#imvPrev").hidden = true; $("#imvFim").hidden = true; $("#imvApply").disabled = true; $("#imvMsg").textContent = ""; imvRes = null;
+  extRender();
   $("#imvDlg").showModal(); $("#imvTxt").focus();
 }
 async function imvPrevia(){
-  const p = cur(), txt = $("#imvTxt").value, n = ++imvSeq;
-  imvRes = null; $("#imvApply").disabled = true; $("#imvAviso").hidden = true;
-  if (!p || !txt.trim()){ $("#imvPrev").hidden = true; $("#imvMsg").textContent = ""; return; }
-  let r;
-  try { const { tipo, j } = await imvLe(txt); if (n !== imvSeq) return; r = tipo === "visao_geral" ? imvVisao(j, p) : imvPresc(j, p); }
+  const txt = $("#imvTxt").value, n = ++imvSeq;
+  imvRes = null; $("#imvApply").disabled = true; $("#imvFim").hidden = true;
+  if (!txt.trim()){ $("#imvPrev").hidden = true; $("#imvMsg").textContent = ""; return; }
+  let L;
+  try { L = await imvLe(txt); if (n !== imvSeq) return; }
   catch (e){ if (n !== imvSeq) return; $("#imvPrev").hidden = true; $("#imvMsg").textContent = (e && e.message) || "Não foi possível ler o conteúdo."; return; }
-  imvRes = r;
-  const av = [r.avisos.length ? "Atenção: o paciente do MV não parece ser o desta ficha (" + r.avisos.join("; ") + "). Confira antes de aplicar." : "", r.nota || ""].filter(Boolean);
-  $("#imvAviso").hidden = !av.length; $("#imvAviso").textContent = av.join(" ");
-  $("#imvTipo").textContent = r.tipo;
-  $("#imvRows").replaceChildren(...r.rows.map((x, i) => { const vazio = x.vazio();
-    const cb = el("input", { type: "checkbox", "data-imv": String(i) }); cb.checked = vazio;
-    return el("li", {}, el("label", {}, cb, el("span", {}, el("b", { text: x.rotulo }),
-      x.acrescenta ? el("span", { class: "acr", text: "Acrescenta à lista (a linha do mesmo pedido é atualizada); o resto do campo fica como está" }) : !vazio ? el("span", { class: "ja", text: "Já preenchido na ficha: marque para substituir" }) : null,
-      el("small", { text: x.resumo }))));
-  }));
-  $("#imvSobraBox").hidden = !r.sobras.length; $("#imvSobra").value = r.sobras.join("\n");
+  const itens = imvItens(L.tipo, L.j);
+  if (!itens.length){ $("#imvPrev").hidden = true; $("#imvMsg").textContent = "O conteúdo não traz nenhum paciente."; return; }
+  itens.forEach(it => {
+    const a = it.erro ? { id: "", como: "" } : imvAcha(it.mv);
+    it.como = a.como; it.achou = a.id; it.prov = "";
+    if (a.como === "pront" || a.como === "atend") it.alvo = a.id;                                   // já existe
+    else if (!it.erro && itens.length === 1 && store.patients[imvCtxId]) it.alvo = imvCtxId;         // aberto de dentro de uma ficha
+    else if (a.como === "nome"){ it.prov = a.id; it.alvo = ""; }                                     // provável: espera a confirmação
+    else it.alvo = !it.erro && L.tipo === "extrator" ? "novo:" + it.mod : "";                        // novo
+    imvMonta(it);
+  });
+  imvRes = { tipo: L.tipo, j: L.j, itens };
+  $("#imvTipo").textContent = imvTipoTxt(L.tipo, L.j);
+  const ref = L.tipo === "extrator" ? imvDia(L.j.data_referencia) : "", hoje = brDate(todayISO());
+  $("#imvDia").hidden = !(ref && ref !== hoje);
+  $("#imvDia").textContent = ref && ref !== hoje ? `Atenção: os dados são do dia ${ref}, e hoje é ${hoje}.` : "";
+  $("#imvList").replaceChildren(...itens.map(imvSecao));
   $("#imvPrev").hidden = false;
-  $("#imvApply").disabled = !r.rows.length;
-  $("#imvMsg").textContent = r.rows.length ? `${r.rows.length} bloco(s) para a ficha.` : "Nada do que foi colado tem campo nesta ficha.";
+  imvContagem();
 }
 $("#imvTxt").addEventListener("input", () => { clearTimeout(imvPrevia.t); imvPrevia.t = setTimeout(imvPrevia, 300); });
-$("#imvClose").addEventListener("click", () => $("#imvDlg").close());
-$("#imvDlg").addEventListener("close", () => { $("#imvTxt").value = ""; imvRes = null; });
-$("#imvApply").addEventListener("click", () => {
-  const p = cur(); if (!p || !imvRes) return;
-  const marcados = [...document.querySelectorAll("#imvRows input[data-imv]")].filter(c => c.checked).map(c => imvRes.rows[Number(c.dataset.imv)]);
-  if (!marcados.length){ $("#imvMsg").textContent = "Marque ao menos um bloco."; return; }
-  marcados.forEach(r => r.aplicar());
-  changed(); fillForm();
-  $("#imvDlg").close();
-  toast(`Importado do MV: ${marcados.length} bloco(s).`, 3000);
+$("#imvLer").addEventListener("click", () => { clearTimeout(imvPrevia.t); if (!$("#imvTxt").value.trim()){ $("#imvMsg").textContent = "Nada foi colado."; return; } imvPrevia(); });
+/* ---------- extrator do MV guardado na conta (pedido do autor, 10/12/2026) ----------
+   O código do extrator (mv-extrator.js) não fica mais no site, que é público: o autor guarda o arquivo
+   uma vez na conta, cifrado no aparelho com a chave dos prontuários (tabela user_files, nome
+   "mv-extrator"), e "Copiar extrator" só funciona com a conta aberta. Fica só na memória da página. */
+const EXT_NOME = "mv-extrator";
+let extMem = null;   // null = ainda não buscado; false = não há; { t, em } = texto e quando foi guardado
+const extVer = t => { const m = /VERSAO\s*=\s*['"]([^'"]+)['"]/.exec(t || ""); return m ? m[1] : ""; };
+async function extBusca(){
+  if (!session || !cryptoKey) return null;
+  if (extMem !== null) return extMem || null;
+  const r = await api("/rest/v1/user_files?select=iv,data,updated_at&name=eq." + EXT_NOME);
+  if (!r || !r[0]){ extMem = false; return null; }
+  const o = await dec(r[0].iv, r[0].data);
+  extMem = { t: String(o && o.t || ""), em: r[0].updated_at };
+  return extMem;
+}
+async function extGuarda(t){
+  t = String(t || "").replace(/^\uFEFF/, "").trim();
+  if (!t) throw new Error("Abra o arquivo mv-extrator.js ou cole o conteúdo dele.");
+  if (t.length > 200000 || !/MV PEP - extrator/.test(t)) throw new Error("Este conteúdo não parece ser o mv-extrator.js.");
+  const blob = await enc({ t }), em = new Date().toISOString();
+  await api("/rest/v1/user_files?on_conflict=user_id,name", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+    body: { user_id: session.user_id, name: EXT_NOME, iv: blob.iv, data: blob.data, updated_at: em } });
+  extMem = { t, em };
+}
+async function extApaga(){
+  await api("/rest/v1/user_files?name=eq." + EXT_NOME, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+  extMem = false;
+}
+let extVez = 0;
+function extRender(trocar){
+  const box = $("#imvExt"), eu = ++extVez;
+  const aviso = (t, erro) => el("p", { class: "msg" + (erro ? " err" : ""), role: "status", text: t || "" });
+  if (!session || !cryptoKey){
+    const b = el("button", { class: "btn", type: "button", text: "Entrar na conta" });
+    b.onclick = () => { $("#imvDlg").close(); openAccountEntry(); };
+    box.replaceChildren(el("p", { class: "sub", text: "O extrator fica guardado na sua conta, cifrado com a sua senha de criptografia. Entre na conta para copiá-lo." }), el("div", { class: "acts" }, b));
+    return;
+  }
+  const form = msg0 => {
+    const arq = el("input", { type: "file", accept: ".js,.txt,text/javascript,text/plain", hidden: true });
+    const abre = el("button", { class: "btn", type: "button", text: "Abrir o arquivo mv-extrator.js" });
+    const ta = el("textarea", { rows: "3", spellcheck: "false", autocomplete: "off", "aria-label": "Conteúdo do mv-extrator.js", placeholder: "ou cole aqui o conteúdo do arquivo" });
+    const ok = el("button", { class: "btn primary", type: "button", text: "Guardar na conta" });
+    const msg = aviso(msg0 || "");
+    const guarda = async t => {
+      ok.disabled = abre.disabled = true; msg.className = "msg"; msg.textContent = "Cifrando e guardando…";
+      try { await extGuarda(t); toast("Extrator guardado na conta"); extRender(); }
+      catch(e){ ok.disabled = abre.disabled = false; msg.className = "msg err"; msg.textContent = e.message; }
+    };
+    abre.onclick = () => arq.click();
+    arq.onchange = async () => { const f = arq.files && arq.files[0]; arq.value = ""; if (f) guarda(await f.text()); };
+    ok.onclick = () => guarda(ta.value);
+    const kids = [el("p", { class: "sub", text: extMem ? "Escolha o arquivo novo: ele substitui o que está guardado." : "O extrator ainda não está guardado na sua conta. Guarde uma vez o arquivo mv-extrator.js: ele é cifrado neste aparelho com a sua senha de criptografia e aparece em todos os seus aparelhos." }),
+      el("div", { class: "acts" }, abre, arq), el("div", { class: "inp" }, ta), msg, el("div", { class: "acts" }, ok)];
+    if (extMem){ const v = el("button", { class: "linkbtn", type: "button", text: "Cancelar" }); v.onclick = () => extRender(); kids.push(v); }
+    box.replaceChildren(...kids);
+  };
+  if (trocar) return form();
+  const mostra = () => {
+    if (!extMem) return form();
+    const copia = el("button", { class: "btn", type: "button", id: "imvExtCopia", text: "Copiar extrator" });
+    const v = extVer(extMem.t), d = new Date(extMem.em);
+    const ver = el("span", { class: "imv-ver", id: "imvExtVer", text: " (" + (v ? "versão " + v + " · " : "") + "guardado na conta em " + (isNaN(d) ? "?" : d.toLocaleDateString("pt-BR")) + ")" });
+    const troca = el("button", { class: "linkbtn", type: "button", text: "Trocar o arquivo do extrator" });
+    const apaga = el("button", { class: "linkbtn", type: "button", text: "Apagar o extrator da conta" });
+    const msg = aviso("");
+    copia.onclick = async () => { await copyText(extMem.t); toast("Extrator copiado: cole no Console do MV (F12)", 3000); };
+    troca.onclick = () => extRender(true);
+    apaga.onclick = async () => {
+      if (!confirm("Apagar o extrator guardado na conta?\n\nPara usar de novo, será preciso guardar o arquivo mv-extrator.js outra vez.")) return;
+      try { await extApaga(); extRender(); } catch(e){ msg.className = "msg err"; msg.textContent = e.message; }
+    };
+    box.replaceChildren(el("div", { class: "acts" }, copia, ver), msg, el("div", { class: "imv-ext-l" }, troca, apaga));
+  };
+  if (extMem !== null) return mostra();
+  box.replaceChildren(aviso("Buscando o extrator na conta…"));
+  extBusca().then(() => { if (eu === extVez) mostra(); }, e => {
+    if (eu !== extVez) return;
+    const b = el("button", { class: "btn", type: "button", text: "Tentar de novo" }); b.onclick = () => extRender();
+    box.replaceChildren(aviso("Não foi possível buscar o extrator: " + e.message, true), el("div", { class: "acts" }, b));
+  });
+}
+$("#imvList").addEventListener("click", e => {
+  const b = e.target.closest("[data-imvprov]"); if (!b || !imvRes) return;
+  const i = Number(b.dataset.imvprov), it = imvRes.itens[i]; it.alvo = it.prov; imvMonta(it);
+  b.closest("section").replaceWith(imvSecao(it, i)); imvContagem();
 });
-/* quadro "Do MV" no alto da ficha (CTI e enfermaria): prescrição atual e diagnóstico do MV, só leitura */
+$("#imvArqBtn").addEventListener("click", () => $("#imvArq").click());
+$("#imvArq").addEventListener("change", async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+  try { $("#imvTxt").value = await f.text(); imvPrevia(); } catch (err){ $("#imvMsg").textContent = "Não foi possível abrir o arquivo."; }
+});
+$("#imvList").addEventListener("change", e => {
+  const s = e.target.closest("[data-imvalvo]");
+  if (s && imvRes){ const i = Number(s.dataset.imvalvo), it = imvRes.itens[i]; it.alvo = s.value; imvMonta(it);
+    const sec = s.closest("section"), nova = imvSecao(it, i); sec.replaceWith(nova); const ns = nova.querySelector("[data-imvalvo]"); if (ns) ns.focus(); }
+  imvContagem();
+});
+$("#imvClose").addEventListener("click", () => $("#imvDlg").close());
+$("#imvDlg").addEventListener("close", () => { $("#imvTxt").value = ""; $("#imvList").replaceChildren(); $("#imvFimL").replaceChildren(); imvRes = null; });
+$("#imvApply").addEventListener("click", () => {
+  if (!imvRes) return;
+  let nb = 0; const fichas = new Set(), fim = [];
+  imvRes.itens.forEach((it, i) => {
+    const quem = imvS(it.mv.nome) || (imvRes.itens.length > 1 ? "Paciente " + (i + 1) : "Conteúdo do MV");
+    if (it.erro){ fim.push([quem, "não importado: o extrator não leu este paciente (" + it.erro + ")", false]); return; }
+    if (!it.r || !it.p){ fim.push([quem, "não importado: nenhuma ficha escolhida", false]); return; }
+    const cbs = [...document.querySelectorAll(`#imvList input[data-imv^="${i}:"]`)];
+    const marc = cbs.filter(c => c.checked).map(c => it.r.rows[Number(c.dataset.imv.split(":")[1])]).filter(Boolean);
+    const fora = cbs.filter(c => !c.checked).map(c => it.r.rows[Number(c.dataset.imv.split(":")[1])]).filter(Boolean);
+    if (!marc.length){ fim.push([quem, it.r.rows.length ? "não importado: nada marcado" : "nada novo: já estava na ficha", false]); return; }
+    let id = it.alvo; const novo = id.startsWith("novo:");
+    if (novo){ id = uid(); store.patients[id] = it.p; }
+    marc.forEach(r => r.aplicar());
+    changed(id); fichas.add(id); nb += marc.length;
+    fim.push([quem, "→ " + ptLabel(it.p) + (novo ? " (ficha nova " + (it.p.tpl === "cti" ? "no CTI" : "na enfermaria") + ")" : "") + ": " + marc.map(r => r.rotulo).join("; ") +
+      (fora.length ? ". Ficou de fora (não marcado): " + fora.map(r => r.rotulo).join("; ") : "") + (it.r.erros.length ? ". O MV não devolveu: " + it.r.erros.join(" | ") : ""), true]);
+  });
+  if (!nb){ $("#imvMsg").textContent = "Marque ao menos um bloco."; return; }
+  saveNow();
+  if (view === "chart") fillForm(); else if (view === "rx") renderRx(); else if (view === "list") renderList();
+  $("#imvTxt").value = ""; $("#imvList").replaceChildren(); $("#imvPrev").hidden = true; imvRes = null; $("#imvApply").disabled = true;
+  $("#imvFimL").replaceChildren(...fim.map(([q, t, ok]) => el("li", { class: ok ? "" : "nao" }, el("b", { text: q + " " }), el("span", { text: t }))));
+  $("#imvFim").hidden = false;
+  $("#imvMsg").textContent = `Importado do MV: ${nb} bloco(s) em ${fichas.size} ficha(s).`;
+  toast(`Importado do MV: ${nb} bloco(s) em ${fichas.size} ficha(s).`, 3000);
+});
+/* quadro "Do MV" no alto da ficha (CTI e enfermaria): identificação do MV, prescrição atual e, no CTI, as
+   intercorrências/interconsultas do dia; só leitura */
 let mvBoxAberto = false;
+/* chave do texto, título, chaves que saem junto ao apagar, prefixo das chaves de mv_chaves que saem junto */
+const MV_PRESC = ["mv_presc", "Prescrição vigente no MV", ["mv_presc_em", "mv_presc_ref"], ""];
+const MV_BOX = [
+  ["mv_interc", "Intercorrências e interconsultas", ["mv_interc_ref"], "itc|"],
+  ["mv_evol", "Evoluções médicas", [], "ev|"],
+  ["mv_bh", "Balanço hídrico", [], ""],
+  ["mv_sv", "Sinais vitais do dia", ["mv_sv_ref"], ""]
+];
 function mvBoxRender(){
   const f = $("#form"), p = cur(), d = p ? p.data : {};
   let box = $("#mvBox");
-  if (!f || !p || !(p.tpl === "cti" || p.tpl === "enf") || !(imvS(d.mv_presc) || imvS(d.mv_diag))){ if (box) box.remove(); return; }
+  const tem = MV_BOX.filter(([k]) => imvS(d[k])), temP = imvS(d.mv_presc);
+  if (!f || !p || !(p.tpl === "cti" || p.tpl === "enf") || !(tem.length || temP || imvS(d.mv_diag))){ if (box) box.remove(); return; }
   if (!box){ box = el("details", { id: "mvBox", class: "mv-box" }); box.open = mvBoxAberto; box.addEventListener("toggle", () => { mvBoxAberto = box.open; }); }
   if (f.firstChild !== box) f.prepend(box);
-  const em = d.mv_presc_em ? new Date(d.mv_presc_em) : null, idl = [imvS(d.mv_atend) && "Atendimento " + imvS(d.mv_atend), imvS(d.mv_diag) && "Diagnóstico no MV: " + imvS(d.mv_diag)].filter(Boolean).join(" · ");
-  box.replaceChildren(
-    el("summary", {}, el("span", { class: "t", text: imvS(d.mv_presc) ? "Do MV · Prescrição atual" : "Do MV" }),
-      el("span", { class: "s", text: em && !isNaN(em) ? "importada em " + em.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "" })),
+  const em = d.mv_presc_em ? new Date(d.mv_presc_em) : null;
+  const idl = [imvS(d.mv_atend) && "Atendimento " + imvS(d.mv_atend), imvS(d.mv_pront) && "Prontuário no MV " + imvS(d.mv_pront), imvS(d.mv_diag) && "Diagnóstico no MV: " + imvS(d.mv_diag)].filter(Boolean).join(" · ");
+  const kids = [
+    el("summary", {}, el("span", { class: "t", text: tem.length ? "Do MV · " + tem[0][1] : "Do MV" })),
     idl ? el("p", { class: "mv-box-id", text: idl }) : null,
-    imvS(d.mv_presc) ? el("pre", { class: "mv-box-pre", text: d.mv_presc }) : null,
-    el("div", { class: "acts" },
-      imvS(d.mv_presc) ? el("button", { class: "btn", type: "button", "data-mvbox": "copiar", text: "Copiar a prescrição" }) : null,
-      imvS(d.mv_presc) ? el("button", { class: "btn", type: "button", "data-mvbox": "apagar", text: "Apagar a prescrição" }) : null,
-      el("button", { class: "btn", type: "button", "data-mvbox": "importar", text: "Importar de novo" })));
+    temP ? el("div", { class: "acts" }, el("button", { class: "btn", type: "button", "data-mvbox": "verpresc",
+      text: "Ver a prescrição do MV (aba Prescrição)" + (em && !isNaN(em) ? " · importada em " + em.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "") })) : null];
+  tem.forEach(([k, tit], i) => {
+    const ref = k === "mv_sv" && imvS(d.mv_sv_ref) ? " (" + imvS(d.mv_sv_ref) + ")" : "";
+    if (i > 0 || temP) kids.push(el("h4", { class: "mv-h", text: tit + ref }));
+    kids.push(el("pre", { class: "mv-box-pre", text: d[k] }), el("div", { class: "acts" },
+      el("button", { class: "btn", type: "button", "data-mvbox": "copiar:" + k, text: "Copiar" }),
+      el("button", { class: "btn", type: "button", "data-mvbox": "apagar:" + k, text: "Apagar" })));
+  });
+  kids.push(el("div", { class: "acts" }, el("button", { class: "btn", type: "button", "data-mvbox": "importar", text: "Importar de novo" })));
+  box.replaceChildren(...kids.filter(Boolean));
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest && e.target.closest("[data-mvbox]"); if (!b) return;
   const p = cur(); if (!p) return;
-  if (b.dataset.mvbox === "copiar"){ await copyText(p.data.mv_presc || ""); toast("Prescrição copiada"); }
-  else if (b.dataset.mvbox === "apagar"){ if (!confirm("Apagar a prescrição do MV guardada nesta ficha?")) return; ["mv_presc", "mv_presc_em", "mv_presc_ref"].forEach(k => delete p.data[k]); changed(); fillForm(); }
+  const [a, k] = b.dataset.mvbox.split(":"), S = [MV_PRESC, ...MV_BOX].find(x => x[0] === k);
+  if (a === "verpresc"){ setView("rx"); return; }
+  if (a === "copiar" && S){ await copyText(p.data[k] || ""); toast(k === "mv_presc" ? "Prescrição copiada" : "Copiado"); }
+  else if (a === "apagar" && S){
+    if (!confirm(k === "mv_presc" ? "Apagar a prescrição do MV guardada nesta ficha?" : `Apagar “${S[1]}” do MV guardado nesta ficha?`)) return;
+    [k, ...S[2]].forEach(x => delete p.data[x]); if (S[3]) imvChavesTira(p.data, S[3]);
+    changed(); if (view === "rx") renderRx(); else fillForm(); }
   else imvAbre();
 });
 
@@ -10121,6 +10946,7 @@ $("#list").addEventListener("click", e => {
 // volta um nível em "Meus pacientes": busca → módulo → grade dos módulos → menu
 function lsVolta(){
   if (listQuery){ listQuery = ""; $("#search").value = ""; renderList(); return true; }
+  if (listFilter === "rx") return false;   // Prescrições abre direto do menu: voltar = menu
   if (listFilter !== "all"){ listFilter = "all"; renderList(); window.scrollTo(0, 0); return true; }
   return false;
 }
@@ -10158,6 +10984,7 @@ function homeStep(step){
     $("#homeWho").textContent = session && cryptoKey ? session.email : "Sem login: os prontuários ficam salvos só neste navegador.";
     const all = Object.values(store.patients || {}), n = { all: all.length, cti: 0, enf: 0, nota: 0 };
     all.forEach(p => { if (n[p.tpl] != null) n[p.tpl]++; });
+    n.rx = n.cti + n.enf;
     document.querySelectorAll("[data-hm-n]").forEach(x => { x.textContent = " • " + (n[x.dataset.hmN] || 0); });
     $("#homePop").hidden = true; $("#homeMenuBtn").setAttribute("aria-expanded", "false");
     if (matchMedia("(pointer: fine)").matches) setTimeout(() => $(".hm-card").focus({ preventScroll: true }), 50);
