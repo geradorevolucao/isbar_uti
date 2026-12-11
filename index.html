@@ -642,6 +642,83 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 .imv-arq{margin:0 0 4px}.imv-arq .btn{flex:0 0 auto;min-height:40px;font-size:.85rem}
 .imv-cab .c{flex-basis:100%;color:var(--ink)}
 .rx-mv{margin:0 0 14px}
+/* ---------- aba Prescrição: só a prescrição importada do MV (11/12/2026) ---------- */
+.rxm-res{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+.rxm-chip{display:inline-flex;align-items:center;padding:4px 11px;border-radius:999px;background:var(--band);color:var(--accent);font-size:.78rem;font-weight:700}
+.rxm-chip.al{background:rgba(228,112,92,.16);color:var(--coral)}
+.rxm-sub{margin:0 0 10px;color:var(--muted);font-size:.82rem}
+.rxm-acts{display:flex;flex-wrap:wrap;gap:8px}
+.rxm-acts .btn{min-height:42px;padding:6px 14px;font-size:.85rem;flex:0 0 auto}
+.rxm-rec{border:1px solid var(--line);border-radius:var(--radius);background:var(--card,#fff);margin:0 0 14px;overflow:hidden}
+.rxm-rh{display:flex;flex-wrap:wrap;gap:2px 12px;align-items:baseline;padding:10px 14px;background:var(--band);border-bottom:1px solid var(--line)}
+.rxm-rh b{color:var(--accent)}.rxm-rh span{font-size:.8rem;color:var(--muted)}
+.rxm-g{padding:10px 14px 4px}
+.rxm-g + .rxm-g{border-top:1px solid var(--line)}
+.rxm-gh{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--teal)}
+.rxm-gh .n{padding:1px 8px;border-radius:999px;background:var(--coral);color:#fff;font-size:.72rem;letter-spacing:0}
+.rxm-its{list-style:none;margin:0;padding:0}
+.rxm-it{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+.rxm-it:first-child{border-top:0}
+.rxm-n{flex:0 0 26px;width:26px;height:26px;border-radius:50%;background:var(--band);color:var(--accent);font-size:.76rem;font-weight:700;display:flex;align-items:center;justify-content:center}
+.rxm-c{flex:1 1 auto;min-width:0}
+.rxm-t{font-weight:700;overflow-wrap:anywhere}
+.rxm-st{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:999px;background:#B3261E;color:#fff;font-size:.7rem;font-weight:700;vertical-align:middle;text-decoration:none}
+.rxm-it.st-C .rxm-t>span:first-child,.rxm-it.st-S .rxm-t>span:first-child{text-decoration:line-through;color:var(--muted)}
+.rxm-d{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:5px}
+.rxm-d span{padding:2px 9px;border-radius:6px;background:var(--bg);border:1px solid var(--line);font-size:.8rem;overflow-wrap:anywhere}
+.rxm-d small{color:var(--muted);font-size:.7rem;text-transform:uppercase;letter-spacing:.03em}
+.rxm-tp{margin-top:4px;font-size:.72rem;color:var(--muted)}
+.rxm-ph{font-size:12px;margin:10px 0 4px;color:#1F3A5F}
+/* ---------- folha geral do MV (dados importados): na tela da Folha diária, no quadro "Do MV" e na impressão ---------- */
+#mgPrint{display:none;font-family:Verdana,Geneva,sans-serif;color:#000;background:#fff}
+.mg-pac,.mg-papel{box-sizing:border-box;background:#fff;color:#111;border:1px solid var(--line);border-radius:var(--radius);overflow-wrap:anywhere}
+.mg-pac{padding:14px 16px;margin:0 auto 16px;max-width:794px;font-size:12px;line-height:1.4}
+.mg-papel{padding:8px;margin:0 0 8px;font-size:12px;line-height:1.35}
+.mg-pac *,.mg-papel *{box-sizing:border-box}
+.mg-cab{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:2px solid #1F3A5F;padding-bottom:5px;color:#1F3A5F}
+.mg-cab>span:first-child{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:1.2em}
+.mg-cab>span:last-child{font-size:.9em;text-align:right}
+.mg-marca{display:inline-flex;align-items:center;gap:4px;font-size:.85em}
+.mg-marca svg{width:1.4em;height:1.4em}
+.mg-id{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 12px;margin:8px 0 2px;padding:7px 10px;background:#F4F7FA;border:1px solid #D9E0E8;border-radius:6px}
+.mg-id .w2{grid-column:span 2}.mg-id .w4{grid-column:1 / -1}
+.mg-id small,.mg-bh small{display:block;font-size:.72em;color:#5B6B7F;text-transform:uppercase;letter-spacing:.04em}
+.mg-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:12px 0 5px;padding-bottom:2px;border-bottom:1px solid #1F3A5F;color:#1F3A5F;font-size:.95em;font-weight:700;text-transform:uppercase;letter-spacing:.05em;break-after:avoid;page-break-after:avoid}
+.mg-h small{font-weight:400;text-transform:none;letter-spacing:0;color:#5B6B7F;font-size:.85em}
+.mg-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px}
+.mg-k{font-weight:700;color:#2F6E73;font-size:.82em;text-transform:uppercase;letter-spacing:.04em;margin:4px 0 2px}
+.mg-t,.mg-pre{margin:0;white-space:pre-wrap;font:inherit}
+.mg-lin{height:1.9em;border-bottom:1px solid #B8C4D2}
+.mg-nada{margin:0;color:#5B6B7F;font-style:italic}
+.mg-svw{overflow-x:auto}
+.mg-sv{border-collapse:collapse;width:100%;font-size:.92em}
+.mg-sv + .mg-sv{margin-top:6px}
+.mg-sv th,.mg-sv td{border:1px solid #C9D3DF;padding:2px 5px;text-align:center;white-space:nowrap}
+.mg-sv thead th{background:#E3ECF5;color:#1F3A5F;font-weight:700}
+.mg-sv th.s{text-align:left;background:#F4F7FA;color:#1B2A41}
+.mg-sv th.s small{font-weight:400;color:#5B6B7F;margin-left:5px;font-size:.82em}
+.mg-sv td.mm{background:#F4F7FA;font-weight:700}
+.mg-sv td.sp{padding:1px 4px}
+.mg-sv td.sp svg{display:block;width:76px;height:18px;margin:0 auto}
+.mg-sv tr{break-inside:avoid;page-break-inside:avoid}
+.mg-bh{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.mg-bh div{border:1px solid #D9E0E8;border-radius:6px;padding:4px 8px;background:#F4F7FA}
+.mg-bh b{font-size:1.08em}
+.mg-bhl{margin:5px 0 0}.mg-bhl b{color:#2F6E73}
+.mg-rxr{margin:0 0 5px;color:#5B6B7F;font-size:.9em}
+.mg-rx{column-count:2;column-gap:18px}
+.mg-rx h5{margin:0 0 2px;font-size:.82em;color:#2F6E73;text-transform:uppercase;letter-spacing:.04em;break-after:avoid;page-break-after:avoid}
+.mg-rx ol{margin:0 0 6px;padding-left:1.9em}
+.mg-rx li{margin:0 0 1.5px;break-inside:avoid;page-break-inside:avoid}
+.mg-rx li.c{text-decoration:line-through;color:#777}
+.mg-itc{margin:0 0 6px;padding:5px 8px;border-left:3px solid #9DB2CB;background:#F8FAFC}
+.mg-itc>b{display:block;color:#1F3A5F}
+.mg-obs{margin:10px 0 0;color:#5B6B7F;font-size:.8em}
+@media (max-width:600px){
+  .mg-id,.mg-bh{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .mg-2{grid-template-columns:minmax(0,1fr)}
+  .mg-rx{column-count:1}
+}
 .imv-st{margin:0 0 8px;color:var(--teal);font-size:.82rem}
 .imv-prov{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.imv-prov span{flex:1 1 220px}.imv-prov .btn{flex:0 0 auto;min-height:40px;font-size:.85rem}
 #imvDia{margin:0 0 10px}
@@ -663,7 +740,7 @@ details.mv-box>summary .s{color:var(--muted);font-size:.8rem}
 .mv-box-id{margin:2px 0 8px;font-size:.85rem;overflow-wrap:anywhere}
 .mv-box-pre{margin:0 0 8px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);border-radius:var(--radius);font:inherit;font-size:.82rem;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto}
 .mv-box .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:0}
-.mv-box .acts .btn{min-height:40px;padding:6px 12px;font-size:.85rem;flex:0 0 auto}
+.mv-box .acts .btn{min-height:40px;height:auto;padding:6px 12px;font-size:.85rem;flex:0 1 auto;max-width:100%;white-space:normal;text-align:left}
 @media print{details.mv-box{display:none!important}}
 .ia-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:700px){.ia-cols{grid-template-columns:1fr}}
@@ -1199,6 +1276,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 @page exp{size:A4 portrait;margin:10mm 9mm 13mm;
   @bottom-left{content:"Página " counter(page) " de " counter(pages);font-family:Verdana,sans-serif;font-size:7pt;color:#555}
   @bottom-right{content:"\2665  Anamnesia";font-family:Verdana,sans-serif;font-size:7.5pt;font-weight:700;color:#1F3A5F}}
+@page folhamv{size:A4 portrait;margin:10mm 9mm 13mm;
+  @bottom-left{content:"Página " counter(page) " de " counter(pages);font-family:Verdana,sans-serif;font-size:7pt;color:#555}
+  @bottom-right{content:"\2665  Anamnesia";font-family:Verdana,sans-serif;font-size:7.5pt;font-weight:700;color:#1F3A5F}}
 @page passometro{size:A4 portrait;margin:13mm 13mm}
 @media print{
   :root{--bg:#fff;--card:#fff;--field:#fff;--ink:#000;--line:#999;--band:#EDEDED;--accent:#1F3A5F;--calc-bg:#fff}
@@ -1233,6 +1313,13 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   body[data-view="ps"]{padding:0;margin:0;width:auto;min-width:0}
   #psPrint *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   #rxPrint *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body[data-imp="mg"]>*{display:none!important}
+  body[data-imp="mg"]>#mgPrint{display:block!important}
+  body[data-imp="mg"]{padding:0;margin:0;width:auto;min-width:0}
+  #mgPrint .mg-pac,#fdPrint .mg-pac{page:folhamv;border:0;border-radius:0;padding:0;margin:0;max-width:none;font-size:8.6pt;break-before:page;page-break-before:always}
+  #mgPrint .mg-pac:first-child,#fdPrint .mg-pac:first-child{break-before:auto;page-break-before:auto}
+  #mgPrint,#mgPrint *,#fdPrint .mg-pac,#fdPrint .mg-pac *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .mg-pac .mg-svw{overflow:visible}
   .add-prob,.prob[hidden],.prob-delsub,.prob-addsub-w,.prob-sub[hidden]{display:none!important}
   .prob-xl{margin:0;flex:none;display:flex;align-items:flex-end;padding-bottom:3px;font-size:11px;font-weight:600;color:#000}
   .prob-subs .inp.prob-xl{flex:none;min-width:0}
@@ -1526,7 +1613,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
       <button class="hm-card" type="button" data-hm="all"><span class="hm-img"><svg viewBox="0 0 200 140" aria-hidden="true"><rect x="66" y="8" width="96" height="62" rx="8" fill="#C9D3DF"/><circle cx="90" cy="26" r="7" fill="#5B6B7F"/><path d="M78 46c2-10 22-10 24 0z" fill="#5B6B7F"/><rect x="50" y="22" width="104" height="72" rx="8" fill="#3B4F70"/><rect x="62" y="34" width="22" height="24" rx="3" fill="#9DB2CB"/><rect x="32" y="42" width="122" height="86" rx="10" fill="#EEF2F6" stroke="#C9D3DF" stroke-width="2"/><rect x="44" y="56" width="36" height="42" rx="4" fill="#fff" stroke="#C9D3DF"/><circle cx="62" cy="71" r="8" fill="#1F3A5F"/><path d="M47 97c2-13 28-13 30 0z" fill="#1F3A5F"/><rect x="88" y="62" width="48" height="6" rx="3" fill="#B9C4D1"/><rect x="88" y="76" width="36" height="6" rx="3" fill="#B9C4D1"/><rect x="44" y="108" width="74" height="6" rx="3" fill="#B9C4D1"/><circle cx="142" cy="52" r="13" fill="#E4705C"/><path d="M142 45v14M135 52h14" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span><span class="hm-t">Pacientes</span><span class="hm-s">Todos os prontuários<span data-hm-n="all"></span></span></button>
       <button class="hm-card" type="button" data-hm="ex"><span class="hm-img"><svg viewBox="0 0 200 140" aria-hidden="true"><rect x="108" y="8" width="72" height="96" rx="7" fill="#2F6E73"/><path d="M170 8v16h-16" fill="#9DB2CB"/><circle cx="160" cy="38" r="12" fill="#9DB2CB"/><path d="M160 38V26a12 12 0 0 1 12 12z" fill="#E4705C"/><rect x="72" y="18" width="80" height="106" rx="7" fill="#3B5E7A"/><path d="M82 74l14-14 12 10 16-20 14 9" fill="none" stroke="#9DB2CB" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="84" y="88" width="56" height="26" rx="3" fill="none" stroke="#9DB2CB" stroke-width="2"/><path d="M84 101h56M103 88v26M122 88v26" stroke="#9DB2CB" stroke-width="2"/><rect x="34" y="30" width="34" height="11" rx="3" fill="#1F3A5F"/><path d="M40 41h22v24l20 38a9 9 0 0 1-8 13H28a9 9 0 0 1-8-13l20-38z" fill="#1F3A5F"/><path d="M30 86h42l10 18a6 6 0 0 1-5 9H25a6 6 0 0 1-5-9z" fill="#E4705C"/><circle cx="46" cy="98" r="3" fill="#fff" opacity=".7"/><circle cx="58" cy="104" r="2" fill="#fff" opacity=".7"/></svg></span><span class="hm-t">Extração de exames</span><span class="hm-s">Tabelas e pendentes</span></button>
       <button class="hm-card" type="button" data-hm="sc"><span class="hm-img"><svg viewBox="0 0 200 140" aria-hidden="true"><rect x="64" y="8" width="76" height="124" rx="10" fill="#1F3A5F"/><rect x="72" y="18" width="60" height="28" rx="4" fill="#C9D3DF"/><path d="M76 36l8-5 6 4 8-12 8 13 6-5 8 4" fill="none" stroke="#1F3A5F" stroke-width="2.5" stroke-linejoin="round"/><rect x="74" y="56" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="88" y="56" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="102" y="56" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="116" y="56" width="10" height="11" rx="2" fill="#E4705C"/><rect x="74" y="71" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="88" y="71" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="102" y="71" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="116" y="71" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="74" y="86" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="88" y="86" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="102" y="86" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="116" y="86" width="10" height="11" rx="2" fill="#E4705C"/><rect x="74" y="101" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="88" y="101" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="102" y="101" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="116" y="101" width="10" height="11" rx="2" fill="#E4705C"/><path d="M38 64c-6-8-20-4-18 6 1 6 9 12 18 18 9-6 17-12 18-18 2-10-12-14-18-6z" fill="none" stroke="#E4705C" stroke-width="3"/><path d="M8 78h18l5-10 6 18 5-12 4 4h18" fill="none" stroke="#E4705C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M148 60h14M148 68h14" stroke="#E4705C" stroke-width="3" stroke-linecap="round"/><path d="M188 54h-16l10 12-10 12h16" fill="none" stroke="#E4705C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="hm-t">Escores e calculadoras</span><span class="hm-s" id="hmScN">38 calculadoras</span></button>
-      <button class="hm-card" type="button" data-hm="rx"><span class="hm-img"><svg viewBox="0 0 200 140" aria-hidden="true"><rect x="44" y="10" width="92" height="122" rx="8" fill="#F4F6F9" stroke="#C9D3DF" stroke-width="2"/><rect x="44" y="10" width="92" height="26" rx="8" fill="#1F3A5F"/><rect x="44" y="26" width="92" height="10" fill="#1F3A5F"/><path d="M56 18v10M56 18h5a3 3 0 0 1 0 6h-5M60 24l5 6M70 20l6 9M76 20l-6 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="56" y="48" width="8" height="8" rx="2" fill="#2F6E73"/><rect x="70" y="49" width="54" height="6" rx="3" fill="#B9C4D1"/><rect x="56" y="64" width="8" height="8" rx="2" fill="#2F6E73"/><rect x="70" y="65" width="42" height="6" rx="3" fill="#B9C4D1"/><rect x="56" y="80" width="8" height="8" rx="2" fill="#E4705C"/><rect x="70" y="81" width="50" height="6" rx="3" fill="#B9C4D1"/><rect x="56" y="96" width="8" height="8" rx="2" fill="#9DB2CB"/><rect x="70" y="97" width="36" height="6" rx="3" fill="#B9C4D1"/><rect x="56" y="114" width="40" height="5" rx="2.5" fill="#C9D3DF"/><g transform="rotate(-38 158 92)"><rect x="140" y="78" width="38" height="28" rx="14" fill="#E4705C"/><path d="M159 78h5a14 14 0 0 1 0 28h-5z" fill="#F4F6F9" stroke="#E4705C" stroke-width="2"/></g><circle cx="160" cy="36" r="13" fill="#9DB2CB"/><path d="M152 36h16" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></span><span class="hm-t">Prescrições</span><span class="hm-s">Do MV e proposta<span data-hm-n="rx"></span></span></button>
+      <button class="hm-card" type="button" data-hm="rx"><span class="hm-img"><svg viewBox="0 0 200 140" aria-hidden="true"><rect x="44" y="10" width="92" height="122" rx="8" fill="#F4F6F9" stroke="#C9D3DF" stroke-width="2"/><rect x="44" y="10" width="92" height="26" rx="8" fill="#1F3A5F"/><rect x="44" y="26" width="92" height="10" fill="#1F3A5F"/><path d="M56 18v10M56 18h5a3 3 0 0 1 0 6h-5M60 24l5 6M70 20l6 9M76 20l-6 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="56" y="48" width="8" height="8" rx="2" fill="#2F6E73"/><rect x="70" y="49" width="54" height="6" rx="3" fill="#B9C4D1"/><rect x="56" y="64" width="8" height="8" rx="2" fill="#2F6E73"/><rect x="70" y="65" width="42" height="6" rx="3" fill="#B9C4D1"/><rect x="56" y="80" width="8" height="8" rx="2" fill="#E4705C"/><rect x="70" y="81" width="50" height="6" rx="3" fill="#B9C4D1"/><rect x="56" y="96" width="8" height="8" rx="2" fill="#9DB2CB"/><rect x="70" y="97" width="36" height="6" rx="3" fill="#B9C4D1"/><rect x="56" y="114" width="40" height="5" rx="2.5" fill="#C9D3DF"/><g transform="rotate(-38 158 92)"><rect x="140" y="78" width="38" height="28" rx="14" fill="#E4705C"/><path d="M159 78h5a14 14 0 0 1 0 28h-5z" fill="#F4F6F9" stroke="#E4705C" stroke-width="2"/></g><circle cx="160" cy="36" r="13" fill="#9DB2CB"/><path d="M152 36h16" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></span><span class="hm-t">Prescrições</span><span class="hm-s">Importadas do MV<span data-hm-n="rx"></span></span></button>
     </div>
     <div class="hm-links">
       <button class="hm-pill" type="button" id="homeAcct"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Conta e sincronização</span></button>
@@ -1559,7 +1646,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
         <button type="button" data-act="edit" data-views="chart rx ps alta interc">Editar dados do paciente</button>
         <button type="button" data-act="newday" hidden></button>
         <button type="button" data-act="std" hidden>Preencher com o texto padrão</button>
-        <button type="button" data-act="rx-newday" data-views="rx">Nova proposta do dia</button>
+        <button type="button" data-act="rx-newday" data-views="proposta" hidden>Nova proposta do dia</button>
         <button type="button" data-act="colarmv" data-views="chart">Colar do MV (preencher os blocos)</button>
         <button type="button" data-act="importmv" data-views="chart">Importar do MV (extrator, visão geral, prescrição ou laudo)</button>
         <button type="button" data-act="biomega" data-views="chart">Exames do Biomega</button>
@@ -1573,7 +1660,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
         <button type="button" data-act="export" data-views="list">Exportar backup (.json)</button>
         <button type="button" data-act="import" data-views="list">Importar backup (.json)</button>
         <button type="button" data-act="clear" class="danger" data-views="chart">Limpar campos do prontuário (mantém nome e leito)</button>
-        <button type="button" data-act="rx-clear" class="danger" data-views="rx">Apagar proposta de prescrição</button>
+        <button type="button" data-act="rx-clear" class="danger" data-views="proposta" hidden>Apagar proposta de prescrição</button>
         <button type="button" data-act="delete" class="danger" data-views="chart rx ps alta interc">Excluir este paciente</button>
       </div>
     </details>
@@ -1725,6 +1812,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
 <div id="rxPrint"></div>
 <div id="psPrint"></div>
 <div id="fdPrint"></div>
+<div id="mgPrint"></div>
 <datalist id="rxFreqList"></datalist>
 
 <footer class="refs" data-views="chart">
@@ -1740,7 +1828,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
     <button class="btn" type="button" id="btnPrint" data-views="chart">Imprimir</button>
     <button class="btn" type="button" id="btnAdm" data-views="chart" hidden>Gerar texto de admissão</button>
     <button class="btn primary" type="button" id="btnText" data-views="chart">Gerar texto ISBAR</button>
-    <button class="btn" type="button" id="btnRxPrint" data-views="rx">Imprimir proposta</button>
+    <button class="btn" type="button" id="btnRxPrint" data-views="rx">Imprimir prescrição</button>
     <button class="btn primary" type="button" id="btnRxText" data-views="rx">Copiar como texto</button>
     <button class="btn" type="button" id="btnPsUm" data-views="ps">Imprimir este leito</button>
     <button class="btn primary" type="button" id="btnPsTodos" data-views="ps">Imprimir passômetro (todos os leitos)</button>
@@ -1911,6 +1999,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
       <div id="imvFim" hidden>
         <h4 class="mv-h">Resumo da importação</h4>
         <ul class="imv-fim" id="imvFimL"></ul>
+        <div class="acts"><button class="btn" type="button" id="imvFimMg" hidden>Imprimir a folha geral do MV</button></div>
       </div>
       <p class="msg" id="imvMsg" role="status"></p>
       <div class="acts"><button class="btn primary" type="button" id="imvApply" disabled>Importar selecionados</button></div>
@@ -2013,7 +2102,7 @@ if (!Element.prototype.replaceChildren) {
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-10d";
+const APP_VERSAO = "2026-12-11a";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -3641,7 +3730,7 @@ function importBackup(file){
         if (!p || typeof p.data !== "object") continue;
         const clean = {};
         for (const [k, v] of Object.entries(p.data)){
-          if (typeof v === "string") clean[k] = v.slice(0, 10000);
+          if (typeof v === "string") clean[k] = /^mv_\w+_j$/.test(k) ? v.slice(0, 200000) : v.slice(0, 10000);
           else if (Array.isArray(v)) clean[k] = v.filter(x => typeof x === "string").slice(0, 30);
         }
         const nid = store.patients[id] ? uid() : id;
@@ -4716,10 +4805,10 @@ function renderList(){
     const d = p.data || {};
     const meta = [d.idade ? d.idade + " anos" : "", d.sexo || "", TPL_LABEL[p.tpl]].filter(Boolean).join(" · ");
     const snip = ptSnippet(p);
-    if (soRx){   // tela Prescrições: situação da prescrição do MV e da proposta, e o botão que abre a aba
-      const em = d.mv_presc_em ? new Date(d.mv_presc_em) : null, nit = p.presc && Array.isArray(p.presc.items) ? p.presc.items.filter(x => (x.desc || "").trim()).length : 0;
-      const sit = [String(d.mv_presc || "").trim() ? "Prescrição do MV" + (em && !isNaN(em) ? " importada em " + em.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : " importada") : "Sem prescrição do MV",
-        nit ? nit + (nit === 1 ? " item" : " itens") + " na proposta" : ""].filter(Boolean).join(" · ");
+    if (soRx){   // tela Prescrições: situação da prescrição importada do MV e o botão que abre a aba
+      const R = rxMvDados(d);
+      const sit = R ? ["Prescrição do MV" + (R.ref ? " de " + R.ref : ""), R.it + (R.it === 1 ? " item" : " itens"),
+        R.em ? "importada em " + R.em.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : ""].filter(Boolean).join(" · ") : "Sem prescrição do MV";
       return el("article", { class: "pcard", "data-id": id },
         el("div", { class: "pc-h" },
           el("span", { class: "pc-bed", text: d.leito ? "Leito " + d.leito : "Sem leito" }),
@@ -6351,7 +6440,8 @@ function rxItemEl(it){
     rxDoseBox(RX_DOSES.get(it.cat) || RX_DOSES.get(String(it.desc || "").trim())));
   return row;
 }
-function renderRx(){
+/* proposta de prescrição (fora da tela desde 11/12/2026, a pedido do autor; código e dados guardados) */
+function renderRxProposta(){
   const p = cur(); if (!p) return;
   const r = presc(p), d = p.data || {};
   const box = $("#rx");
@@ -6381,6 +6471,116 @@ function renderRx(){
     el("p", { class: "hint", text: "Situação de cada item: Manter (já prescrito), Nova (sua sugestão), Alterar (mudança de dose/via/horário) ou Suspender. Os horários são sugeridos a partir da frequência e do 1º horário, e podem ser editados." }));
   box.querySelector('[data-head="obs"]').value = r.obs || "";
   numberRx();
+}
+/* =====================================================================
+   ABA PRESCRIÇÃO: só o que está prescrito no MV no dia da importação (pedido do autor, 11/12/2026)
+   - mv_presc (texto) e mv_presc_j (JSON: { ref, rs: [{ n, i, por, st, gs: [{ g, its: [{ t, tp, d, v, f, pos, i, st }] }] }] })
+     são gravados juntos pela importação; fichas importadas antes têm só o texto, que é lido por rxMvDoTexto.
+   - Só leitura; a proposta de prescrição (presc) saiu da tela e continua guardada.
+   ===================================================================== */
+const mvJ = (d, k) => { try { const o = JSON.parse((d && d[k]) || "null"); return o && typeof o === "object" ? o : null; } catch (e){ return null; } };
+const RXM_ST = { C: "Cancelado", S: "Suspenso" };
+const rxmQuando = em => em ? em.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+const rxmPos = x => x.pos || [x.d, x.v, x.f].filter(Boolean).join(", ");
+const rxmTipo = t => { const x = imvS(t).toLowerCase(); return x.charAt(0).toUpperCase() + x.slice(1); };
+/* texto guardado (mv_presc) → a mesma estrutura do JSON, para as fichas importadas antes de 11/12/2026 */
+function rxMvDoTexto(txt){
+  const rs = []; let R = null, G = null;
+  const nova = () => { R = { n: "", i: "", gs: [] }; rs.push(R); G = null; };
+  String(txt || "").split("\n").forEach(raw => {
+    const l = raw.trim(); if (!l) return;
+    let m = /^Prescrição\s+(.+)$/i.exec(l);
+    if (m){ nova(); const st = /\[CANCELADA\]/i.test(l) ? "C" : /\[SUSPENSA\]/i.test(l) ? "S" : "";
+      const ps = m[1].replace(/\s*\[(?:SUSPENSA|CANCELADA)\]/gi, "").split(/\s+—\s+/), ini = ps.find(x => /^início\s/i.test(x));
+      R.n = ps[0] === "sem número" ? "" : ps[0]; R.i = ini ? ini.replace(/^início\s+/i, "") : ""; const por = ps.slice(1).filter(x => x !== ini).join(" — "); if (por) R.por = por; if (st) R.st = st; return; }
+    m = /^(\d+)\.\s+(.*)$/.exec(l);
+    if (m){ if (!R) nova(); if (!G){ G = { g: "Itens", its: [] }; R.gs.push(G); }
+      let t = m[2]; const st = /\(CANCELADO\)|\[CANCELADO\]/i.test(t) ? "C" : /\[SUSPENSO\]/i.test(t) ? "S" : "";
+      t = t.replace(/\s*(?:\(CANCELADO\)|\[CANCELADO\]|\[SUSPENSO\])/gi, "");
+      const k = t.indexOf(" — "), o = { t: k < 0 ? t : t.slice(0, k) }; if (k >= 0) o.pos = t.slice(k + 3); if (st) o.st = st; G.its.push(o); return; }
+    if (!R) nova();
+    G = { g: l.replace(/:$/, ""), its: [] }; R.gs.push(G);
+  });
+  const ok = rs.map(r => Object.assign(r, { gs: r.gs.filter(g => g.its.length) })).filter(r => r.gs.length);
+  return ok.length ? { ref: "", rs: ok } : null;
+}
+/* prescrição do MV guardada na ficha, já conferida: { ref, em, rs, it, canc } ou null */
+function rxMvDados(d){
+  d = d || {};
+  const J = mvJ(d, "mv_presc_j");
+  let rs = J && Array.isArray(J.rs) ? J.rs.filter(r => r && Array.isArray(r.gs)).map(r => ({ n: imvS(r.n), i: imvS(r.i), por: imvS(r.por), st: imvS(r.st),
+    gs: r.gs.filter(g => g && Array.isArray(g.its)).map(g => ({ g: imvS(g.g) || "Itens", its: g.its.filter(x => x && imvS(x.t)).map(x => ({ t: imvS(x.t), tp: imvS(x.tp), d: imvS(x.d), v: imvS(x.v), f: imvS(x.f), pos: imvS(x.pos), i: imvS(x.i), st: RXM_ST[x.st] ? x.st : "" })) })).filter(g => g.its.length) })).filter(r => r.gs.length) : [];
+  let ref = J ? imvS(J.ref) : "";
+  if (!rs.length){ const T = imvS(d.mv_presc) ? rxMvDoTexto(d.mv_presc) : null; if (!T) return null; rs = T.rs; }
+  let it = 0, canc = 0; rs.forEach(r => r.gs.forEach(g => g.its.forEach(x => { it++; if (x.st) canc++; })));
+  const em = d.mv_presc_em ? new Date(d.mv_presc_em) : null;
+  return { ref: ref || imvS(d.mv_presc_ref), em: em && !isNaN(em) ? em : null, rs, it, canc };
+}
+function rxmItem(x, n, r){
+  const chips = x.pos ? [el("span", { text: x.pos })] : [["Dose", x.d], ["Via", x.v], ["Frequência", x.f]].filter(q => q[1]).map(([l, v]) => el("span", {}, el("small", { text: l + " " }), v));
+  const rodape = [x.tp && rxmTipo(x.tp), x.i && x.i !== r.i && "início " + x.i].filter(Boolean).join(" · ");
+  return el("li", { class: "rxm-it" + (x.st ? " st-" + x.st : "") },
+    el("span", { class: "rxm-n", text: String(n) }),
+    el("div", { class: "rxm-c" },
+      el("div", { class: "rxm-t" }, el("span", { text: x.t }), x.st ? el("span", { class: "rxm-st", text: RXM_ST[x.st] }) : null),
+      chips.length ? el("div", { class: "rxm-d" }, ...chips) : null,
+      rodape ? el("div", { class: "rxm-tp", text: rodape }) : null));
+}
+function renderRx(){
+  const p = cur(); if (!p) return;
+  const d = p.data || {}, R = rxMvDados(d), box = $("#rx");
+  const cab = el("div", { class: "sec-h" }, el("span", { class: "letter l2", text: "Rx" }), el("h2", { text: "PRESCRIÇÃO DO MV" }));
+  const chip = (t, cls) => el("span", { class: "rxm-chip" + (cls ? " " + cls : ""), text: t });
+  if (!R){
+    box.replaceChildren(el("section", { class: "sec rxm" }, cab, el("div", { class: "sec-body" },
+      el("p", { class: "rxm-sub", text: "Nenhuma prescrição do MV importada para este paciente. Esta aba mostra só o que estava prescrito no MV no dia da importação." }),
+      el("div", { class: "rxm-acts" }, el("button", { class: "btn primary", type: "button", "data-mvbox": "importar", text: "Importar do MV" })))));
+    return;
+  }
+  const nr = R.rs.length;
+  box.replaceChildren(
+    el("section", { class: "sec rxm" }, cab, el("div", { class: "sec-body" },
+      el("div", { class: "rxm-res" }, R.ref ? chip("Dia " + R.ref) : null, chip(nr + (nr === 1 ? " prescrição" : " prescrições")), chip(R.it + (R.it === 1 ? " item" : " itens")),
+        R.canc ? chip(R.canc + (R.canc === 1 ? " cancelado ou suspenso" : " cancelados ou suspensos"), "al") : null),
+      el("p", { class: "rxm-sub", text: "Cópia do que estava prescrito no MV" + (R.ref ? " em " + R.ref : "") + (R.em ? ", importada em " + rxmQuando(R.em) : "") + ". Só leitura: para atualizar, importe de novo." }),
+      el("div", { class: "rxm-acts" },
+        el("button", { class: "btn primary", type: "button", "data-mvbox": "imprx", text: "Imprimir" }),
+        el("button", { class: "btn", type: "button", "data-mvbox": "copiar:mv_presc", text: "Copiar" }),
+        el("button", { class: "btn", type: "button", "data-mvbox": "importar", text: "Importar de novo" }),
+        el("button", { class: "btn", type: "button", "data-mvbox": "apagar:mv_presc", text: "Apagar" })))),
+    ...R.rs.map(r => { let n = 0;
+      return el("section", { class: "rxm-rec" },
+        el("div", { class: "rxm-rh" }, el("b", { text: "Prescrição " + (r.n || "sem número") }), r.i ? el("span", { text: "início " + r.i }) : null, r.por ? el("span", { text: r.por }) : null,
+          r.st ? el("span", { class: "rxm-st", text: r.st === "C" ? "Cancelada" : "Suspensa" }) : null),
+        ...r.gs.map(g => el("div", { class: "rxm-g" },
+          el("h3", { class: "rxm-gh" }, el("span", { text: g.g }), el("span", { class: "n", text: String(g.its.length) })),
+          el("ol", { class: "rxm-its" }, ...g.its.map(x => rxmItem(x, ++n, r))))));
+    }));
+}
+/* impressão da aba: cópia da prescrição do MV para conferência (não pode ser confundida com uma prescrição válida) */
+function buildRxPrint(){
+  const p = cur(), d = p.data || {}, R = rxMvDados(d), box = $("#rxPrint");
+  const info = (l, v) => el("div", { class: "pi" }, el("span", { text: l }), el("strong", { text: v || "—" }));
+  const corpo = R ? R.rs.map(r => { const tb = el("tbody"); let n = 0;
+    r.gs.forEach(g => { tb.append(el("tr", { class: "sech" }, el("td", { colspan: "6", text: g.g })));
+      g.its.forEach(x => tb.append(el("tr", { class: x.st ? "st-suspender" : "" }, el("td", { text: String(++n) }), el("td", { class: "desc", text: x.t }),
+        ...(x.pos ? [el("td", { colspan: "3", text: x.pos })] : [el("td", { text: x.d }), el("td", { text: x.v }), el("td", { text: x.f })]),
+        el("td", { class: "stc", text: x.st ? RXM_ST[x.st] : "" })))); });
+    return el("div", {}, el("h2", { class: "rxm-ph", text: "Prescrição " + (r.n || "sem número") + (r.i ? " · início " + r.i : "") + (r.por ? " · " + r.por : "") + (r.st ? " · " + (r.st === "C" ? "CANCELADA" : "SUSPENSA") : "") }),
+      el("table", { class: "rxt" }, el("colgroup", {}, ...[4, 40, 14, 12, 18, 12].map(w => el("col", { style: `width:${w}%` }))),
+        el("thead", {}, el("tr", {}, ...["#", "Item", "Dose", "Via", "Frequência", "Situação"].map(h => el("th", { text: h })))), tb));
+  }) : [el("p", { text: "Nenhuma prescrição do MV importada para este paciente." })];
+  box.replaceChildren(
+    el("div", { class: "wm", "aria-hidden": "true", text: "CÓPIA – NÃO VÁLIDA" }),
+    el("div", { class: "rp-h" },
+      el("div", {}, el("h1", { text: "Prescrição do MV – cópia para conferência" }),
+        el("p", { text: "Cópia do que estava prescrito no MV" + (R && R.ref ? " em " + R.ref : "") + (R && R.em ? ", importada em " + rxmQuando(R.em) : "") + ". Não é prescrição válida e não deve ser usada para dispensação ou administração de medicamentos: confira sempre no MV." })),
+      el("div", { class: "rp-brand", text: "Anamnesia" })),
+    el("div", { class: "rp-pt" }, info("Paciente", d.nome), info("Leito", d.leito), info("Idade", d.idade ? d.idade + " anos" : ""), info("Sexo", d.sexo),
+      info("Atendimento (MV)", imvS(d.mv_atend)), info("Prontuário (MV)", imvS(d.mv_pront)), info("Dia da prescrição", R ? R.ref : ""),
+      info("Itens", R ? R.it + (R.canc ? ` (${R.canc} cancelado(s) ou suspenso(s))` : "") : "")),
+    ...corpo,
+    el("p", { class: "rp-foot", text: "Gerado em " + new Date().toLocaleString("pt-BR") + " pelo Anamnesia, a partir dos dados importados do MV. Itens riscados: cancelados ou suspensos no MV." }));
 }
 /* prescrição vigente no MV (importada em "Importar do MV", chave mv_presc): só leitura, no alto da aba */
 let rxMvAberto = true;
@@ -6494,7 +6694,7 @@ function rxText(){
   if (rxAutor(p) || r.preceptor) out.push("", [rxAutor(p) ? "Elaborada por: " + rxAutor(p) : "", r.preceptor ? "Preceptor(a): " + r.preceptor : ""].filter(Boolean).join(" | "));
   return out.join("\n");
 }
-function buildRxPrint(){
+function buildRxPropPrint(){
   const p = cur(), r = presc(p), d = p.data || {};
   const box = $("#rxPrint");
   const info = (l, v) => el("div", { class: "pi" }, el("span", { text: l }), el("strong", { text: v || "—" }));
@@ -6918,7 +7118,7 @@ function mvParse(txt, p){
   const mostra = (k, v) => k === "sexo" ? (v === "F" ? "Feminino" : "Masculino") : (k === "adm_hosp" || k === "adm_cti") ? brDate(v) : v;
   const grupos = new Map(), soltos = [];
   Object.entries(vals).forEach(([k, o]) => { const g = GRUPOS.find(([, re]) => re.test(k)); if (g){ if (!grupos.has(g[0])) grupos.set(g[0], []); grupos.get(g[0]).push([k, o]); } else soltos.push([k, o]); });
-  const linhaDe = (rotulo, itens) => ({ id: rotulo, rotulo, resumo: itens.length === 1 && itens[0][1].rotulo === rotulo ? mostra(itens[0][0], itens[0][1].v) : itens.map(([k, o]) => `${o.rotulo}: ${mostra(k, o.v)}`).join(" | "),
+  const linhaDe = (rotulo, itens) => ({ id: rotulo, rotulo, ks: itens.map(([k]) => k), resumo: itens.length === 1 && itens[0][1].rotulo === rotulo ? mostra(itens[0][0], itens[0][1].v) : itens.map(([k, o]) => `${o.rotulo}: ${mostra(k, o.v)}`).join(" | "),
     vazio: () => itens.every(([k]) => d[k] == null || String(d[k]).trim() === ""), aplicar(){ itens.forEach(([k, o]) => { d[k] = o.v; }); } });
   const gl = rot => grupos.has(rot) ? [linhaDe(rot, grupos.get(rot))] : [];
   return { rows: [...gl("Identificação"), ...rows.filter(r => r.id === "prob"), ...soltos.filter(([k]) => /^(motivo|contexto)$/.test(k)).map(([k, o]) => linhaDe(o.rotulo, [[k, o]])),
@@ -7666,6 +7866,56 @@ function imvEvol(c, P){
     aplicar(){ const t = novas.map(x => "[" + [x.data_hora, x.autor].filter(Boolean).join(" — ") + "]\n" + x.texto).join("\n\n\n");
       d.mv_evol = [String(d.mv_evol || "").trim(), t].filter(Boolean).join("\n\n\n"); imvChavesPoe(d, novas.map(x => x.chave)); } });
 }
+/* evolução médica com texto: o que a ficha ainda não tem de Situação (lista de problemas, contexto, antimicrobianos) e de
+   Background (comorbidades, medicações de uso contínuo, alergias, social, hábitos, história familiar, cirurgias) é lido da
+   evolução mais recente pelo mesmo leitor do "Colar do MV" (mvParse); campo já preenchido na ficha não entra
+   (pedido do autor, 11/12/2026). Hoje o extrator ainda manda o texto das evoluções vazio. */
+const IMV_EV_KS = /^(motivo|contexto|comorb|meds|muc|social|habitos|hse|hf|cirurgias|alergias(_sn)?)$/;
+function imvEvolFicha(c, P){
+  const evs = (imvFn("mvEvolucoes") ? window.mvEvolucoes(P) : []).filter(x => imvS(x.texto));
+  if (!evs.length) return;
+  const ord = x => { const m = /(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}:\d{2}))?/.exec(imvS(x.data_hora)); return m ? `${m[3]}${m[2]}${m[1]}${m[4] || ""}` : ""; };
+  const ev = evs.slice().sort((a, b) => ord(a) < ord(b) ? 1 : ord(a) > ord(b) ? -1 : 0)[0];
+  let r; try { r = mvParse(ev.texto, c.p); } catch (e){ return; }
+  const de = "Da evolução do MV" + (ev.data_hora ? " de " + ev.data_hora : "") + " → ";
+  r.rows.filter(x => (x.id === "prob" || /^atb[sp]$/.test(x.id) || (x.ks && x.ks.length && x.ks.every(k => IMV_EV_KS.test(k)))) && x.vazio())
+    .forEach(x => c.rows.push({ rotulo: de + x.rotulo, acrescenta: "Entra porque este campo está vazio na ficha", resumo: x.resumo, vazio: () => true, aplicar: x.aplicar }));
+}
+/* dados do dia em JSON, para a aba Prescrição, o quadro "Do MV" e a folha geral (o texto continua guardado junto) */
+function imvPrescJExt(P, ref){   // extrator: itens soltos com grupo, tipo, dose, via e frequência; "Materiais" fica de fora, como no texto
+  const ord = ["Dietas", "Medicamentos", "Procedimentos"], pos = g => ord.indexOf(g) < 0 ? 99 : ord.indexOf(g), rs = [];
+  (Array.isArray(P.prescricao) ? P.prescricao : []).forEach(r => {
+    const gs = [];
+    (r && Array.isArray(r.itens) ? r.itens : []).forEach(it => {
+      const g = imvS(it.grupo) || "Outros"; if (/^mat/i.test(g) || !imvS(it.item)) return;
+      let G = gs.find(x => x.g === g); if (!G) gs.push(G = { g, its: [] });
+      const o = { t: imvS(it.item) };
+      [["tp", it.tipo], ["d", it.dose], ["v", it.via], ["f", it.frequencia], ["i", it.inicio]].forEach(([k, v]) => { if (imvS(v)) o[k] = imvS(v); });
+      if (it.cancelado) o.st = "C"; else if (it.suspenso) o.st = "S";
+      G.its.push(o);
+    });
+    if (!gs.length) return;
+    gs.sort((a, b) => pos(a.g) - pos(b.g));
+    rs.push({ n: imvS(r.numero), i: imvS(r.inicio), gs });
+  });
+  return rs.length ? JSON.stringify({ ref: imvS(ref), rs }) : "";
+}
+function imvPrescJAmf(j){   // amf.mv: receitas → grupos → itens com a posologia em texto
+  const rs = (j.receitas || []).map(r => { const o = { n: imvS(r.numero), i: imvS(r.inicio),
+      gs: (r.grupos || []).map(g => ({ g: imvS(g.grupo) || "Itens", its: (g.itens || []).filter(it => imvS(it.item)).map(it => { const x = { t: imvS(it.item) };
+        if (imvS(it.posologia)) x.pos = imvS(it.posologia); if (it.cancelado) x.st = "C"; else if (it.suspenso) x.st = "S"; return x; }) })).filter(g => g.its.length) };
+    if (imvS(r.prescritor)) o.por = imvS(r.prescritor); if (r.cancelado) o.st = "C"; else if (r.suspenso) o.st = "S"; return o; }).filter(r => r.gs.length);
+  return rs.length ? JSON.stringify({ ref: imvS(j.data_referencia), rs }) : "";
+}
+function imvSvJ(lista, ref){   // todas as medidas de cada sinal: [hora, valor]
+  const s = (Array.isArray(lista) ? lista : []).map(x => ({ n: imvS(x.sinal), g: imvS(x.sigla), u: imvS(x.unidade),
+    m: (Array.isArray(x.medidas) ? x.medidas : []).filter(q => q && q.valor != null && q.valor !== "").map(q => [imvS(q.hora), q.valor]) })).filter(x => x.m.length && (x.n || x.g));
+  return s.length ? JSON.stringify({ ref: imvS(ref), s }) : "";
+}
+function imvBhJ(B){
+  const l = a => (Array.isArray(a) ? a : []).map(x => [imvS(x.item), x.total_ml]);
+  return JSON.stringify({ data: imvS(B.data), g: B.ganhos_ml, p: B.perdas_ml, sd: B.saldo_dia_ml, si: B.saldo_internacao_ml, gs: l(B.ganhos), ps: l(B.perdas) });
+}
 function imvVisao(j, p){
   const c = imvCtx(p), P = j.paciente || {};
   imvIdent(c, { nome: P.nome, idade: P.idade, leito: P.leito, adm: P.inicio_atendimento, atend: P.atendimento, pront: P.codigo_paciente, diag: P.diagnostico });
@@ -7687,8 +7937,9 @@ function imvVisao(j, p){
 }
 function imvPresc(j, p){
   const c = imvCtx(p), d = c.d, txt = imvPrescTxt(j), r0 = (j.receitas || [])[0] || {};
+  const pj = imvPrescJAmf(j);
   if (txt) c.rows.push({ rotulo: "Prescrição atual (MV) → aba Prescrição", troca: !!imvS(d.mv_presc), resumo: txt, vazio: () => true,
-    aplicar(){ d.mv_presc = txt; d.mv_presc_em = new Date().toISOString(); d.mv_presc_ref = imvS(j.data_referencia); } });
+    aplicar(){ d.mv_presc = txt; if (pj) d.mv_presc_j = pj; else delete d.mv_presc_j; d.mv_presc_em = new Date().toISOString(); d.mv_presc_ref = imvS(j.data_referencia); } });
   const onde = [imvS(r0.unidade), imvS(r0.setor)].filter(Boolean).join(" · ");
   c.nota = "A prescrição do MV não traz o nome do paciente: confira se é a deste paciente" + (onde ? " (" + onde + ")" : "") + ".";
   return c;
@@ -7708,29 +7959,32 @@ function imvExtrator(P, j, p){
       return { nome: s.sinal, sigla: s.sigla, unidade: s.unidade, valor: s.ultimo, quando: imvS(u.hora) ? "último às " + imvS(u.hora) : "", max: s.maximo,
         faixa: s.minimo != null && s.maximo != null && m.length > 1 ? `mín ${imvN(s.minimo)}, máx ${imvN(s.maximo)}, ${m.length} medidas` : "" }; }));
     const tsv = imvFn("mvTextoSinaisVitais") ? window.mvTextoSinaisVitais(P) : "";
-    if (tsv) c.rows.push({ rotulo: "Sinais vitais do dia (mínimo, máximo e último) → quadro “Do MV”", troca: !!imvS(d.mv_sv), resumo: tsv, vazio: () => true,
-      aplicar(){ d.mv_sv = tsv; d.mv_sv_ref = imvS(j.data_referencia); } });
+    const jsv = imvSvJ(P.sinais_vitais, j.data_referencia);
+    if (tsv) c.rows.push({ rotulo: "Sinais vitais do dia (todas as medidas) → quadro “Do MV” e folha geral", troca: !!imvS(d.mv_sv), resumo: tsv, vazio: () => true,
+      aplicar(){ d.mv_sv = tsv; if (jsv) d.mv_sv_j = jsv; else delete d.mv_sv_j; d.mv_sv_ref = imvS(j.data_referencia); } });
   }
   const B = P.balanco_hidrico;
   const bhZero = B && typeof B === "object" && !B.erro && ![B.ganhos_ml, B.perdas_ml, B.saldo_dia_ml, B.saldo_internacao_ml].some(v => Number(v)) && !(B.ganhos || []).length && !(B.perdas || []).length;
   if (bhZero) c.sobras.push("Balanço hídrico do dia no MV: sem lançamentos (tudo zerado); não entra.");
-  else if (!falhou(B, "Balanço hídrico") && B && typeof B === "object" && !c.mk.has("bh24")){   // enfermaria: a ficha não tem campos de balanço
-    const tbh = imvFn("mvTextoBalanco") ? window.mvTextoBalanco(P) : "";
-    if (tbh) c.rows.push({ rotulo: "Balanço hídrico do dia → quadro “Do MV”", troca: !!imvS(d.mv_bh), resumo: tbh, vazio: () => true, aplicar(){ d.mv_bh = tbh; } });
-  } else if (B && typeof B === "object" && !B.erro){
-    const dur = (B.perdas || []).filter(x => /diures/.test(normTxt(x.item)));
-    const lst = (l, r) => Array.isArray(l) && l.length ? `${r} (${imvS(B.data)}): ` + l.map(x => `${imvS(x.item)} ${imvN(x.total_ml)} mL`).join("; ") : "";
-    imvBH(c, { perH: null, perTxt: imvS(B.data) ? "balanço do dia " + imvS(B.data) + " no MV" : "",
-      ganhos: imvN(B.ganhos_ml), perdas: imvN(B.perdas_ml), saldo: imvN(B.saldo_dia_ml), acum: imvN(B.saldo_internacao_ml),
-      diurese: dur.length ? imvN(dur.reduce((a, x) => a + (Number(x.total_ml) || 0), 0)) : "", extra: [lst(B.ganhos, "Ganhos"), lst(B.perdas, "Perdas")].filter(Boolean) });
+  else if (!falhou(B, "Balanço hídrico") && B && typeof B === "object"){
+    if (c.mk.has("bh24")){   // CTI: campos do balanço na ficha
+      const dur = (B.perdas || []).filter(x => /diures/.test(normTxt(x.item)));
+      imvBH(c, { perH: null, perTxt: imvS(B.data) ? "balanço do dia " + imvS(B.data) + " no MV" : "",
+        ganhos: imvN(B.ganhos_ml), perdas: imvN(B.perdas_ml), saldo: imvN(B.saldo_dia_ml), acum: imvN(B.saldo_internacao_ml),
+        diurese: dur.length ? imvN(dur.reduce((a, x) => a + (Number(x.total_ml) || 0), 0)) : "", extra: [] });
+    }
+    const tbh = imvFn("mvTextoBalanco") ? window.mvTextoBalanco(P) : "", jbh = imvBhJ(B);
+    if (tbh) c.rows.push({ rotulo: "Balanço hídrico do dia (ganhos e perdas, item a item) → quadro “Do MV” e folha geral", troca: !!imvS(d.mv_bh), resumo: tbh, vazio: () => true,
+      aplicar(){ d.mv_bh = tbh; if (jbh) d.mv_bh_j = jbh; else delete d.mv_bh_j; } });
   }
   if (!falhou(P.prescricao, "Prescrição") && Array.isArray(P.prescricao) && P.prescricao.length){
     const txt = imvFn("mvTextoPrescricao") ? window.mvTextoPrescricao(P) : "";
+    const pj = imvPrescJExt(P, j.data_referencia);
     if (txt) c.rows.push({ rotulo: "Prescrição vigente (MV) → aba Prescrição", troca: !!imvS(d.mv_presc), resumo: txt, vazio: () => true,
-      aplicar(){ d.mv_presc = txt; d.mv_presc_em = new Date().toISOString(); d.mv_presc_ref = imvS(j.data_referencia); } });
+      aplicar(){ d.mv_presc = txt; if (pj) d.mv_presc_j = pj; else delete d.mv_presc_j; d.mv_presc_em = new Date().toISOString(); d.mv_presc_ref = imvS(j.data_referencia); } });
   }
   if (!falhou(P.intercorrencias_interconsultas, "Intercorrências/interconsultas")) imvInterc(c, P);
-  if (!falhou(P.evolucoes_medicas, "Evoluções médicas")) imvEvol(c, P);
+  if (!falhou(P.evolucoes_medicas, "Evoluções médicas")){ imvEvol(c, P); imvEvolFicha(c, P); }
   if (!falhou(P.exames_imagem, "Exames de imagem") && Array.isArray(P.exames_imagem))
     imvImagens(c, P.exames_imagem.map(x => {
       const L = x.laudo && typeof x.laudo === "object" && imvS(x.laudo.laudo) ? x.laudo : null;
@@ -7848,7 +8102,7 @@ function imvContagem(){
 }
 function imvAbre(){
   imvCtxId = (view === "chart" || view === "rx") && cur() && ["cti", "enf"].includes(cur().tpl) ? store.currentBy[store.mode] : "";
-  $("#imvTxt").value = ""; $("#imvPrev").hidden = true; $("#imvFim").hidden = true; $("#imvApply").disabled = true; $("#imvMsg").textContent = ""; imvRes = null;
+  $("#imvTxt").value = ""; $("#imvPrev").hidden = true; $("#imvFim").hidden = true; $("#imvFimMg").hidden = true; $("#imvApply").disabled = true; $("#imvMsg").textContent = ""; imvRes = null;
   extRender();
   $("#imvDlg").showModal(); $("#imvTxt").focus();
 }
@@ -8006,19 +8260,23 @@ $("#imvApply").addEventListener("click", () => {
   $("#imvTxt").value = ""; $("#imvList").replaceChildren(); $("#imvPrev").hidden = true; imvRes = null; $("#imvApply").disabled = true;
   $("#imvFimL").replaceChildren(...fim.map(([q, t, ok]) => el("li", { class: ok ? "" : "nao" }, el("b", { text: q + " " }), el("span", { text: t }))));
   $("#imvFim").hidden = false;
+  imvFimIds = [...fichas].filter(id => mgTem(store.patients[id]));
+  $("#imvFimMg").hidden = !imvFimIds.length; $("#imvFimMg").textContent = `Imprimir a folha geral do MV (${imvFimIds.length} paciente${imvFimIds.length === 1 ? "" : "s"})`;
   $("#imvMsg").textContent = `Importado do MV: ${nb} bloco(s) em ${fichas.size} ficha(s).`;
   toast(`Importado do MV: ${nb} bloco(s) em ${fichas.size} ficha(s).`, 3000);
 });
+let imvFimIds = [];
+$("#imvFimMg").addEventListener("click", () => mgImprime(imvFimIds));
 /* quadro "Do MV" no alto da ficha (CTI e enfermaria): identificação do MV, prescrição atual e, no CTI, as
    intercorrências/interconsultas do dia; só leitura */
 let mvBoxAberto = false;
 /* chave do texto, título, chaves que saem junto ao apagar, prefixo das chaves de mv_chaves que saem junto */
-const MV_PRESC = ["mv_presc", "Prescrição vigente no MV", ["mv_presc_em", "mv_presc_ref"], ""];
+const MV_PRESC = ["mv_presc", "Prescrição vigente no MV", ["mv_presc_em", "mv_presc_ref", "mv_presc_j"], ""];
 const MV_BOX = [
   ["mv_interc", "Intercorrências e interconsultas", ["mv_interc_ref"], "itc|"],
   ["mv_evol", "Evoluções médicas", [], "ev|"],
-  ["mv_bh", "Balanço hídrico", [], ""],
-  ["mv_sv", "Sinais vitais do dia", ["mv_sv_ref"], ""]
+  ["mv_bh", "Balanço hídrico", ["mv_bh_j"], ""],
+  ["mv_sv", "Sinais vitais do dia", ["mv_sv_ref", "mv_sv_j"], ""]
 ];
 function mvBoxRender(){
   const f = $("#form"), p = cur(), d = p ? p.data : {};
@@ -8037,11 +8295,13 @@ function mvBoxRender(){
   tem.forEach(([k, tit], i) => {
     const ref = k === "mv_sv" && imvS(d.mv_sv_ref) ? " (" + imvS(d.mv_sv_ref) + ")" : "";
     if (i > 0 || temP) kids.push(el("h4", { class: "mv-h", text: tit + ref }));
-    kids.push(el("pre", { class: "mv-box-pre", text: d[k] }), el("div", { class: "acts" },
+    const S = k === "mv_sv" ? mvSvDados(d) : null;
+    kids.push(S ? el("div", { class: "mg-papel" }, el("div", { class: "mg-svw" }, ...mvSvTabs(S, 99))) : el("pre", { class: "mv-box-pre", text: d[k] }), el("div", { class: "acts" },
       el("button", { class: "btn", type: "button", "data-mvbox": "copiar:" + k, text: "Copiar" }),
       el("button", { class: "btn", type: "button", "data-mvbox": "apagar:" + k, text: "Apagar" })));
   });
-  kids.push(el("div", { class: "acts" }, el("button", { class: "btn", type: "button", "data-mvbox": "importar", text: "Importar de novo" })));
+  kids.push(el("div", { class: "acts" }, el("button", { class: "btn", type: "button", "data-mvbox": "importar", text: "Importar de novo" }),
+    mgTem(p) ? el("button", { class: "btn", type: "button", "data-mvbox": "folha", text: "Imprimir a folha geral do MV" }) : null));
   box.replaceChildren(...kids.filter(Boolean));
 }
 document.addEventListener("click", async e => {
@@ -8049,6 +8309,8 @@ document.addEventListener("click", async e => {
   const p = cur(); if (!p) return;
   const [a, k] = b.dataset.mvbox.split(":"), S = [MV_PRESC, ...MV_BOX].find(x => x[0] === k);
   if (a === "verpresc"){ setView("rx"); return; }
+  if (a === "imprx"){ saveNow(); doPrint(); return; }
+  if (a === "folha"){ saveNow(); mgImprime([store.currentBy[store.mode]]); return; }
   if (a === "copiar" && S){ await copyText(p.data[k] || ""); toast(k === "mv_presc" ? "Prescrição copiada" : "Copiado"); }
   else if (a === "apagar" && S){
     if (!confirm(k === "mv_presc" ? "Apagar a prescrição do MV guardada nesta ficha?" : `Apagar “${S[1]}” do MV guardado nesta ficha?`)) return;
@@ -8056,6 +8318,132 @@ document.addEventListener("click", async e => {
     changed(); if (view === "rx") renderRx(); else fillForm(); }
   else imvAbre();
 });
+
+/* =====================================================================
+   FOLHA GERAL DO MV (pedido do autor, 11/12/2026)
+   Uma seção por parte do que foi importado do MV para a ficha: identificação, contexto e planos do dia (da ficha),
+   todas as medidas dos sinais vitais (mv_sv_j), balanço hídrico (mv_bh_j), prescrição vigente (mv_presc_j),
+   intercorrências/interconsultas, evoluções e exames de imagem. Sai pelo quadro "Do MV", pelo resumo da importação
+   e pela tela da Folha diária (folha extra depois de cada paciente). Nada é interpretado: só o que veio do MV.
+   ===================================================================== */
+function mvSvDados(d){
+  const J = mvJ(d, "mv_sv_j"); if (!J || !Array.isArray(J.s)) return null;
+  const s = J.s.filter(x => x && Array.isArray(x.m)).map(x => ({ n: imvS(x.n), g: imvS(x.g), u: imvS(x.u),
+    m: x.m.filter(q => Array.isArray(q) && q.length >= 2 && q[1] != null && q[1] !== "").map(q => [imvS(q[0]), q[1]]) })).filter(x => x.m.length);
+  return s.length ? { ref: imvS(J.ref) || imvS(d.mv_sv_ref), s } : null;
+}
+const mvHoraOrd = h => { const m = /(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}:\d{2})/.exec(h); return m ? `${m[3]}-${m[2]}-${m[1]} ${m[4]}` : h; };
+const mvHoraTxt = h => { const m = /(\d{2})\/(\d{2})\/\d{4}\s+(\d{2}:\d{2})/.exec(h); return m ? `${m[1]}/${m[2]} ${m[3]}` : h; };
+/* minigráfico da variação de um sinal no dia: ponto coral = maior valor, verde-azulado = menor, azul = último */
+function mvSpark(vals){
+  const v = vals.filter(x => typeof x === "number" && isFinite(x)); if (v.length < 3) return null;
+  const mn = Math.min(...v), mx = Math.max(...v), W = 76, H = 18, u = v.length - 1;
+  const px = i => (3 + i * (W - 6) / u).toFixed(1), py = x => (mx === mn ? H / 2 : H - 3 - (x - mn) * (H - 6) / (mx - mn)).toFixed(1);
+  const sp = el("span");
+  sp.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><polyline points="${v.map((x, i) => px(i) + "," + py(x)).join(" ")}" fill="none" stroke="#1F3A5F" stroke-width="1.2" stroke-linejoin="round"/>` +
+    (mx !== mn ? `<circle cx="${px(v.indexOf(mx))}" cy="${py(mx)}" r="2" fill="#E4705C"/><circle cx="${px(v.indexOf(mn))}" cy="${py(mn)}" r="2" fill="#2F6E73"/>` : "") +
+    `<circle cx="${px(u)}" cy="${py(v[u])}" r="1.5" fill="#1F3A5F"/></svg>`;
+  return sp.firstChild;
+}
+/* tabela(s) dos sinais vitais: sinais nas linhas, horários das medidas nas colunas; mais de maxcol horários = partes de tamanho parecido */
+function mvSvTabs(S, maxcol){
+  const horas = [...new Set(S.s.flatMap(x => x.m.map(q => q[0])))].sort((a, b) => mvHoraOrd(a) < mvHoraOrd(b) ? -1 : mvHoraOrd(a) > mvHoraOrd(b) ? 1 : 0);
+  const np = Math.max(1, Math.ceil(horas.length / maxcol)), tam = Math.max(1, Math.ceil(horas.length / np)), partes = [];
+  for (let i = 0; i < horas.length; i += tam) partes.push(horas.slice(i, i + tam));
+  const numeros = x => x.m.map(q => q[1]).filter(v => typeof v === "number" && isFinite(v));
+  const temSp = S.s.some(x => numeros(x).length >= 3), temMM = S.s.some(x => numeros(x).length > 1);
+  return partes.map((hs, pi) => { const ult = pi === partes.length - 1;
+    return el("table", { class: "mg-sv" },
+      el("thead", {}, el("tr", {}, el("th", { class: "s", text: "Sinal" }), ...hs.map(h => el("th", { text: mvHoraTxt(h) })),
+        ...(ult && temMM ? [el("th", { text: "Mín" }), el("th", { text: "Máx" }), temSp ? el("th", { text: "Variação" }) : null] : []))),
+      el("tbody", {}, ...S.s.map(x => { const ns = numeros(x);
+        return el("tr", {}, el("th", { class: "s", title: x.n }, x.g || x.n, x.u ? el("small", { text: x.u }) : null),
+          ...hs.map(h => el("td", { text: x.m.filter(q => q[0] === h).map(q => imvN(q[1])).join(" / ") })),
+          ...(ult && temMM ? [el("td", { class: "mm", text: ns.length > 1 ? imvN(Math.min(...ns)) : "" }), el("td", { class: "mm", text: ns.length > 1 ? imvN(Math.max(...ns)) : "" }),
+            temSp ? el("td", { class: "sp" }, mvSpark(x.m.map(q => q[1]))) : null] : [])); })));
+  });
+}
+function mvBhEl(d){
+  const B = mvJ(d, "mv_bh_j");
+  if (!B) return imvS(d.mv_bh) ? el("pre", { class: "mg-pre", text: d.mv_bh }) : null;
+  const ml = v => v == null || v === "" ? "—" : imvN(v) + " mL";
+  const q = (l, v) => el("div", {}, el("small", { text: l }), el("b", { text: ml(v) }));
+  const lst = (r, l) => Array.isArray(l) && l.length ? el("p", { class: "mg-bhl" }, el("b", { text: r + ": " }), l.map(x => imvS(x[0]) + " " + ml(x[1])).join("; ")) : null;
+  return el("div", {}, el("div", { class: "mg-bh" }, q("Ganhos", B.g), q("Perdas", B.p), q("Saldo do dia", B.sd), q("Saldo da internação", B.si)), lst("Ganhos", B.gs), lst("Perdas", B.ps));
+}
+const MG_KEYS = ["mv_sv", "mv_bh", "mv_presc", "mv_interc", "mv_evol"];
+const mgTem = p => !!p && (p.tpl === "cti" || p.tpl === "enf") && MG_KEYS.some(k => imvS(p.data && p.data[k]));
+const mgMarca = () => { const m = el("span", { class: "mg-marca" }); m.innerHTML = FD_LOGO + "<span>Anamnesia</span>"; return m; };
+function mgOl(d, k, max){
+  const out = [];
+  for (let i = 1; i <= max; i++){ const t = imvS(d[`${k}_${i}`]); if (!t) continue;
+    const subs = []; for (let j = 1; j <= 8; j++){ const x = imvS(d[`${k}_${i}_${j}`]); if (x) subs.push(x); }
+    out.push({ t, subs }); }
+  return out;
+}
+/* folha geral de um paciente (o mesmo desenho na tela e no papel) */
+function mgSecao(p, maxcol){
+  const d = p.data || {}, cti = p.tpl === "cti", v = k => imvS(d[k]);
+  const R = rxMvDados(d), S = mvSvDados(d), B = mvJ(d, "mv_bh_j");
+  const ref = (S && S.ref) || (R && R.ref) || (B && imvS(B.data)) || "";
+  const H = (t, extra) => el("div", { class: "mg-h" }, el("span", { text: t }), extra ? el("small", { text: extra }) : null);
+  const nada = t => el("p", { class: "mg-nada", text: t || "Nada importado do MV." });
+  const cel = (l, val, w) => el("div", { class: w || "" }, el("small", { text: l }), el("b", { text: val || "—" }));
+  const K = t => el("div", { class: "mg-k", text: t });
+  const dd = cti && CALC.dcti(d), idade = v("idade") ? (/anos?$/i.test(v("idade")) ? v("idade") : v("idade") + " anos") : "";
+  const ident = el("div", { class: "mg-id" },
+    cel("Leito", v("leito")), cel("Nome", v("nome"), "w2"), cel("Idade / sexo", [idade, d.sexo === "F" ? "Feminino" : d.sexo === "M" ? "Masculino" : ""].filter(Boolean).join(" · ")),
+    cel(cti ? "Admissão SCBH" : "Admissão", brDate(v("adm_hosp"))),
+    cti ? cel("Admissão CTI", v("adm_cti") ? brDate(v("adm_cti")) + (dd ? ` (D${dd})` : "") : "") : cel("DIH", v("dih")),
+    cel("Atendimento (MV)", v("mv_atend")), cel("Prontuário (MV)", v("mv_pront")),
+    v("mv_diag") ? cel("Diagnóstico no MV", v("mv_diag"), "w4") : null);
+  /* contexto e planos do dia: o que já está escrito na ficha, mais linhas em branco */
+  const probs = fdDaFicha(p).s, ctx = v(cti ? "motivo" : "contexto");
+  const lista = k => mgOl(d, k, 30).map(x => "• " + x.t + x.subs.map(y => "\n   – " + y).join("")).join("\n");
+  const cond = lista(cti || enfMom(d) !== "Admissão" ? "cdl" : "cond"), pend = lista("pend");
+  const plano = [H("Contexto e planos do dia", "da ficha do Anamnesia"),
+    el("div", { class: "mg-2" },
+      el("div", {}, K("Lista de problemas"), probs ? el("p", { class: "mg-t", text: probs }) : nada("Sem problemas na ficha."),
+        K("Contexto"), ctx ? el("p", { class: "mg-t", text: ctx }) : nada("Sem contexto na ficha.")),
+      el("div", {}, K("Condutas e pendências"), cond || pend ? el("p", { class: "mg-t", text: [cond, pend && "Pendências:\n" + pend].filter(Boolean).join("\n") }) : nada("Sem condutas nem pendências na ficha."),
+        K("Planos do dia"), ...Array.from({ length: 5 }, () => el("div", { class: "mg-lin" }))))];
+  const sv = [H("Sinais vitais", S ? "todas as medidas lançadas no MV" + (S.ref ? " em " + S.ref : "") : ""),
+    S ? el("div", { class: "mg-svw" }, ...mvSvTabs(S, maxcol || 12)) : v("mv_sv") ? el("pre", { class: "mg-pre", text: d.mv_sv }) : nada()];
+  const bhEl = mvBhEl(d);
+  const bh = [H("Balanço hídrico", B && imvS(B.data) ? "do dia " + imvS(B.data) + " no MV" : ""), bhEl || nada("Nada importado do MV (balanço sem lançamentos não entra).")];
+  let rx;
+  if (R){
+    const gs = []; R.rs.forEach(r => r.gs.forEach(g => { let G = gs.find(x => x.g === g.g); if (!G) gs.push(G = { g: g.g, its: [] }); g.its.forEach(x => G.its.push(x)); }));
+    const og = ["Dietas", "Medicamentos", "Procedimentos"], pg = g => og.indexOf(g) < 0 ? 99 : og.indexOf(g); gs.sort((a, b) => pg(a.g) - pg(b.g));
+    rx = [el("p", { class: "mg-rxr", text: R.rs.length + (R.rs.length === 1 ? " prescrição: " : " prescrições: ") + R.rs.map(r => (r.n || "sem número") + (r.i ? " (início " + r.i + ")" : "")).join("; ") + "." }),
+      el("div", { class: "mg-rx" }, ...gs.map(g => el("div", {}, el("h5", { text: g.g + " (" + g.its.length + ")" }),
+        el("ol", {}, ...g.its.map(x => el("li", { class: x.st ? "c" : "" }, el("b", { text: x.t }), rxmPos(x) ? " — " + rxmPos(x) : "", x.st ? " (" + RXM_ST[x.st].toLowerCase() + ")" : ""))))))];
+  } else rx = [nada()];
+  const itcs = [];
+  if (v("mv_interc")) itcs.push(el("div", { class: "mg-itc" }, el("pre", { class: "mg-pre", text: d.mv_interc })));
+  if (!cti){ const iso = imvData(ref);
+    for (let i = 1; i <= icN(d); i++){ const t = v(`itc_${i}_txt`); if (!t || (iso && v(`itc_${i}_dt`) !== iso)) continue;
+      itcs.push(el("div", { class: "mg-itc" }, el("b", { text: [v(`itc_${i}_esp`), brDate(v(`itc_${i}_dt`))].filter(Boolean).join(" · ") }), el("pre", { class: "mg-pre", text: t }))); } }
+  const ki = cti ? "imagem" : enfMom(d) === "Admissão" ? "ext_img" : "ec_img";
+  return el("section", { class: "mg-pac" },
+    el("div", { class: "mg-cab" }, el("span", {}, el("b", { text: "Folha geral · dados do MV" }), mgMarca()), el("span", { text: ref ? "Dados de " + ref : "Emitida em " + brDate(todayISO()) })),
+    ident, ...plano, ...sv, ...bh,
+    H("Prescrição vigente", R ? [R.ref && "do dia " + R.ref, R.it + (R.it === 1 ? " item" : " itens"), R.canc ? R.canc + " cancelado(s) ou suspenso(s), riscados" : ""].filter(Boolean).join(" · ") : ""), ...rx,
+    H("Intercorrências e interconsultas", !cti && ref ? "do dia " + ref + " (aba Interconsultas)" : ""), ...(itcs.length ? itcs : [nada(cti ? "Nada importado do MV." : "Nenhuma interconsulta desta data na ficha.")]),
+    ...(v("mv_evol") ? [H("Evoluções médicas do MV"), el("pre", { class: "mg-pre", text: d.mv_evol })] : []),
+    ...(v(ki) ? [H("Exames de imagem", "campo Imagem da ficha"), el("pre", { class: "mg-pre", text: d[ki] })] : []),
+    el("p", { class: "mg-obs", text: "Folha de apoio gerada pelo Anamnesia em " + new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) + ", com os dados importados do MV e o que está na ficha. Não substitui o prontuário." }));
+}
+/* imprime só a folha geral (de qualquer tela): body[data-imp="mg"] esconde o resto no papel */
+let mgVez = false;
+function mgImprime(ids){
+  const ps = (ids || []).map(id => store.patients[id]).filter(mgTem);
+  if (!ps.length){ toast("Nenhum dado do MV importado para imprimir."); return; }
+  $("#mgPrint").replaceChildren(...ps.map(p => mgSecao(p, 12)));
+  document.body.dataset.imp = "mg"; mgVez = true; window.print();
+}
+addEventListener("beforeprint", () => { if (!mgVez) delete document.body.dataset.imp; mgVez = false; });
+addEventListener("afterprint", () => { delete document.body.dataset.imp; });
 
 /* =====================================================================
    ENVIAR O TEXTO PARA OUTRO COMPUTADOR
@@ -10248,7 +10636,7 @@ $("#btnSaPrint").addEventListener("click", () => { saveNow(); doPrint(); });
    cada paciente, com os exames escolhidos em Extração › Montar a impressão.
    ===================================================================== */
 const fdEd = new Map();   // "pid:campo" → texto digitado (só na memória da tela)
-let fdSel = new Set(), fdOpt = { i: true, s: true, b: true, ex: false, dias: 7 }, fdExCache = new Map(), fdOcupado = false;
+let fdSel = new Set(), fdOpt = { i: true, s: true, b: true, ex: false, dias: 7, fd: true, mg: false }, fdExCache = new Map(), fdOcupado = false;
 const fdLeitoN = d => { const l = String(d.leito || ""); return /^\d+$/.test(l) ? Number(l) : 999; };
 const fdPacs = () => Object.entries(store.patients).filter(([, p]) => p.tpl === "cti" || p.tpl === "enf")
   .sort(([, a], [, b]) => (a.tpl === b.tpl ? 0 : a.tpl === "cti" ? -1 : 1) || fdLeitoN(a.data || {}) - fdLeitoN(b.data || {}) || ptLabel(a).localeCompare(ptLabel(b), "pt-BR"));
@@ -10318,6 +10706,9 @@ function renderFd(){
     el("div", { class: "fd-top" },
       el("p", { class: "sub", text: "Uma folha A4 por paciente: Identificação, Situação e Background puxados da ficha (pode editar aqui); Avaliação e Recomendação para digitar ou escrever à mão no papel ou no tablet. O que for digitado aqui não fica guardado." }),
       pacs.length ? el("div", { class: "fd-gs" }, grupo("cti", "CTI"), grupo("enf", "Enfermaria")) : el("p", { class: "sub", text: "Nenhum paciente do CTI ou da enfermaria." }),
+      el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "O que imprimir" })),
+        el("div", { class: "opts" }, chk("fd", "Folha diária (avaliação do paciente)"), chk("mg", "Folha geral do MV (dados importados: sinais vitais, balanço, prescrição, interconsultas, imagem)")),
+        fdOpt.mg ? el("p", { class: "sub", text: "A folha geral sai depois da folha diária de cada paciente e só para quem tem dados importados do MV (" + sel.filter(id => mgTem(store.patients[id])).length + " de " + sel.length + " marcados)." }) : null),
       el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "Puxar da ficha" })), el("div", { class: "opts" }, chk("i", "Identificação"), chk("s", "Situação"), chk("b", "Background")),
         el("button", { class: "btn", type: "button", "data-fdacao": "recarrega", text: "Desfazer as edições (voltar ao que está na ficha)" })),
       el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "Exames laboratoriais" })),
@@ -10328,9 +10719,10 @@ function renderFd(){
           el("p", { class: "sub", text: jan ? "Exames escolhidos (Extração › Montar a impressão): " + res + "." : "Nenhum exame escolhido em Extração › Montar a impressão: a folha leva todos os exames e culturas do período." }),
           !session ? el("p", { class: "sub fd-av", text: "Para buscar os exames, entre na conta." }) : !bioCred() ? el("p", { class: "sub fd-av", text: "Para buscar os exames daqui, faça antes uma busca na Extração marcando “lembrar” a senha do portal." }) : null,
           el("p", { class: "sub", text: "Os pacientes sem o prontuário do Biomega na ficha ficam sem a folha de exames." })) : null),
-      el("div", { class: "fd-acts" }, el("button", { class: "btn primary", type: "button", id: "fdGo", disabled: sel.length && !fdOcupado ? null : true, text: `Gerar PDF / imprimir (${sel.length})` }),
+      el("div", { class: "fd-acts" }, el("button", { class: "btn primary", type: "button", id: "fdGo", disabled: sel.length && !fdOcupado && (fdOpt.fd || fdOpt.mg || fdOpt.ex) ? null : true, text: `Gerar PDF / imprimir (${sel.length})` }),
         el("span", { class: "sub", id: "fdMsg" }))),
-    ...sel.map(id => fdFolhaTela(id)));
+    ...sel.flatMap(id => [fdOpt.fd ? fdFolhaTela(id) : null,
+      fdOpt.mg ? (mgTem(store.patients[id]) ? mgSecao(store.patients[id], 12) : el("p", { class: "sub fd-av", text: ptLabel(store.patients[id]) + ": sem dados importados do MV (não sai a folha geral)." })) : null].filter(Boolean)));
 }
 // folha de um paciente na tela (editável)
 function fdFolhaTela(id){
@@ -10460,10 +10852,11 @@ function fdMontaPrint(){
     const bl = (k, L, t, extra) => el("div", { class: "fd-pb fd-" + k }, el("div", { class: "fd-ph" }, el("span", { class: "fd-l", text: L }), el("span", { text: t })), extra || null,
       el("div", { class: "fd-pt fd-pauta", text: txt(k) }));
     const folha = cti ? fdPagCti(id, txt, bl, hoje) : fdPagEnf(id, txt, bl, hoje);
-    if (!fdOpt.ex) return [folha];
+    const fs = [fdOpt.fd ? folha : null, fdOpt.mg && mgTem(p) ? mgSecao(p, 12) : null].filter(Boolean);
+    if (!fdOpt.ex) return fs;
     const x = fdExCache.get(id + ":" + fdOpt.dias + ":" + String(p.data.bio_pront || "").replace(/\D/g, ""));
-    if (!x || !x.u){ semEx.push(ptLabel(p) + (x && x.erro ? " (" + x.erro.replace(/\.$/, "") + ")" : "")); return [folha]; }   // sem exames: não gasta folha
-    return [folha, exPacSecao(x, jan, { dias: fdOpt.dias, mod: p.tpl, em, res })];
+    if (!x || !x.u){ semEx.push(ptLabel(p) + (x && x.erro ? " (" + x.erro.replace(/\.$/, "") + ")" : "")); return fs; }   // sem exames: não gasta folha
+    return [...fs, exPacSecao(x, jan, { dias: fdOpt.dias, mod: p.tpl, em, res })];
   }));
   // medir com a largura da folha (A4 em pé, margens de 8 mm) e ajustar a letra de cada quadro
   out.classList.add("fd-medir");
@@ -10965,7 +11358,7 @@ rxBox.addEventListener("input", onRxInput);
 rxBox.addEventListener("change", onRxInput);
 rxBox.addEventListener("click", onRxClick);
 $("#btnRxPrint").addEventListener("click", doPrint);
-$("#btnRxText").addEventListener("click", () => { $("#out").value = rxText(); $("#dlgTitle").textContent = "Proposta de prescrição"; dlg.showModal(); });
+$("#btnRxText").addEventListener("click", () => { const p = cur(); $("#out").value = (p && imvS(p.data.mv_presc)) || "Nenhuma prescrição do MV importada para este paciente."; $("#dlgTitle").textContent = "Prescrição do MV"; dlg.showModal(); });
 
 /* tela inicial: boas-vindas → entrar (conta ou sem login) → menu dos módulos */
 const home = $("#home");
