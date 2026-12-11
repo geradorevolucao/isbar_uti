@@ -1158,6 +1158,19 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .fd-exo select{max-width:12em;padding:8px;border:1px solid var(--line);border-radius:var(--radius);background:var(--field);color:var(--ink);font:inherit}
 .fd-av{color:var(--accent)}
 .fd-acts{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.fd-acts .btn{height:auto;min-height:44px;padding:8px 16px;white-space:normal;max-width:100%}
+.fd-um{max-width:210mm;margin:0 auto 8px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.fd-um b{min-width:0;overflow-wrap:anywhere}
+.fd-um .btn{min-height:38px;padding:4px 14px;font-size:.82rem}
+.mg-secs{display:grid;gap:6px;width:100%}
+.mg-secs>small{color:var(--muted);font-size:.8rem}
+.mg-dl{list-style:none;margin:0;padding:0;display:grid;gap:6px;width:100%}
+.mg-dl li{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:var(--radius);padding:6px 10px}
+.mg-dl li span{min-width:0;overflow-wrap:anywhere}
+.mg-dl .btn{min-height:36px;padding:4px 14px;font-size:.82rem;flex:none}
+#mgDlg .fd-g{margin-bottom:12px}
+#mgDlg .acts{display:flex;flex-wrap:wrap;gap:8px}
+#mgDlg .acts .btn{height:auto;min-height:44px;white-space:normal;max-width:100%}
 .fd-sheet{max-width:210mm;margin:0 auto 18px;border:1px solid var(--line);border-radius:var(--radius);padding:14px;background:var(--card);display:grid;gap:10px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
 .fd-sh{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--accent)}
 .fd-st{display:flex;gap:8px;align-items:center;font-weight:700;font-size:.9rem;margin-bottom:6px}
@@ -1971,6 +1984,15 @@ body[data-view="list"] .bottom .in{max-width:960px}
     </div>
   </div>
 </dialog>
+<dialog id="mgDlg" aria-labelledby="mgDlgTitle">
+  <div class="dlg">
+    <header>
+      <h3 id="mgDlgTitle">Folha geral do MV</h3>
+      <button class="btn" type="button" id="mgClose" aria-label="Fechar">✕</button>
+    </header>
+    <div class="acct-body acct" id="mgDlgBody"></div>
+  </div>
+</dialog>
 <dialog id="imvDlg" aria-labelledby="imvDlgTitle">
   <div class="dlg">
     <header>
@@ -2102,7 +2124,7 @@ if (!Element.prototype.replaceChildren) {
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-11a";
+const APP_VERSAO = "2026-12-11b";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -8266,7 +8288,7 @@ $("#imvApply").addEventListener("click", () => {
   toast(`Importado do MV: ${nb} bloco(s) em ${fichas.size} ficha(s).`, 3000);
 });
 let imvFimIds = [];
-$("#imvFimMg").addEventListener("click", () => mgImprime(imvFimIds));
+$("#imvFimMg").addEventListener("click", () => mgAbre(imvFimIds));
 /* quadro "Do MV" no alto da ficha (CTI e enfermaria): identificação do MV, prescrição atual e, no CTI, as
    intercorrências/interconsultas do dia; só leitura */
 let mvBoxAberto = false;
@@ -8310,7 +8332,7 @@ document.addEventListener("click", async e => {
   const [a, k] = b.dataset.mvbox.split(":"), S = [MV_PRESC, ...MV_BOX].find(x => x[0] === k);
   if (a === "verpresc"){ setView("rx"); return; }
   if (a === "imprx"){ saveNow(); doPrint(); return; }
-  if (a === "folha"){ saveNow(); mgImprime([store.currentBy[store.mode]]); return; }
+  if (a === "folha"){ saveNow(); mgAbre([store.currentBy[store.mode]]); return; }
   if (a === "copiar" && S){ await copyText(p.data[k] || ""); toast(k === "mv_presc" ? "Prescrição copiada" : "Copiado"); }
   else if (a === "apagar" && S){
     if (!confirm(k === "mv_presc" ? "Apagar a prescrição do MV guardada nesta ficha?" : `Apagar “${S[1]}” do MV guardado nesta ficha?`)) return;
@@ -8381,8 +8403,26 @@ function mgOl(d, k, max){
     out.push({ t, subs }); }
   return out;
 }
+/* seções da folha geral que o autor escolhe antes de imprimir (pedido de 11/12/2026); a identificação sai sempre.
+   Lembradas no aparelho: store.settings.mgOff = chaves desmarcadas */
+const MG_SECS = [["ctx", "Contexto e planos do dia"], ["sv", "Sinais vitais"], ["bh", "Balanço hídrico"], ["rx", "Prescrição"],
+  ["itc", "Intercorrências e interconsultas"], ["ev", "Evoluções médicas do MV"], ["img", "Exames de imagem"]];
+const mgOff = () => { const o = store.settings && store.settings.mgOff; return Array.isArray(o) ? o.filter(k => MG_SECS.some(x => x[0] === k)) : []; };
+const mgOn = () => { const off = mgOff(), o = {}; MG_SECS.forEach(([k]) => { o[k] = off.indexOf(k) < 0; }); return o; };
+const mgSecChecks = () => { const on = mgOn();
+  return el("div", { class: "mg-secs" }, el("small", { text: "Seções da folha geral do MV (a identificação sai sempre):" }),
+    el("div", { class: "opts" }, ...MG_SECS.map(([k, t]) => el("label", { class: "opt" }, el("input", { type: "checkbox", "data-mgsec": k, checked: on[k] ? true : null }), el("span", { text: t }))))); };
+document.addEventListener("change", e => {
+  const t = e.target; if (!t || !t.dataset || !t.dataset.mgsec) return;
+  let off = mgOff().filter(k => k !== t.dataset.mgsec); if (!t.checked) off.push(t.dataset.mgsec);
+  if (off.length >= MG_SECS.length){ t.checked = true; toast("Deixe pelo menos uma seção na folha geral."); return; }
+  store.settings = store.settings || {}; store.settings.mgOff = off; saveSoon();
+  if ($("#mgDlg").open) mgDlgRender();
+  if (view === "fd") renderFd();
+});
 /* folha geral de um paciente (o mesmo desenho na tela e no papel) */
 function mgSecao(p, maxcol){
+  const on = mgOn();
   const d = p.data || {}, cti = p.tpl === "cti", v = k => imvS(d[k]);
   const R = rxMvDados(d), S = mvSvDados(d), B = mvJ(d, "mv_bh_j");
   const ref = (S && S.ref) || (R && R.ref) || (B && imvS(B.data)) || "";
@@ -8427,11 +8467,11 @@ function mgSecao(p, maxcol){
   const ki = cti ? "imagem" : enfMom(d) === "Admissão" ? "ext_img" : "ec_img";
   return el("section", { class: "mg-pac" },
     el("div", { class: "mg-cab" }, el("span", {}, el("b", { text: "Folha geral · dados do MV" }), mgMarca()), el("span", { text: ref ? "Dados de " + ref : "Emitida em " + brDate(todayISO()) })),
-    ident, ...plano, ...sv, ...bh,
-    H("Prescrição vigente", R ? [R.ref && "do dia " + R.ref, R.it + (R.it === 1 ? " item" : " itens"), R.canc ? R.canc + " cancelado(s) ou suspenso(s), riscados" : ""].filter(Boolean).join(" · ") : ""), ...rx,
-    H("Intercorrências e interconsultas", !cti && ref ? "do dia " + ref + " (aba Interconsultas)" : ""), ...(itcs.length ? itcs : [nada(cti ? "Nada importado do MV." : "Nenhuma interconsulta desta data na ficha.")]),
-    ...(v("mv_evol") ? [H("Evoluções médicas do MV"), el("pre", { class: "mg-pre", text: d.mv_evol })] : []),
-    ...(v(ki) ? [H("Exames de imagem", "campo Imagem da ficha"), el("pre", { class: "mg-pre", text: d[ki] })] : []),
+    ident, ...(on.ctx ? plano : []), ...(on.sv ? sv : []), ...(on.bh ? bh : []),
+    ...(on.rx ? [H("Prescrição vigente", R ? [R.ref && "do dia " + R.ref, R.it + (R.it === 1 ? " item" : " itens"), R.canc ? R.canc + " cancelado(s) ou suspenso(s), riscados" : ""].filter(Boolean).join(" · ") : ""), ...rx] : []),
+    ...(on.itc ? [H("Intercorrências e interconsultas", !cti && ref ? "do dia " + ref + " (aba Interconsultas)" : ""), ...(itcs.length ? itcs : [nada(cti ? "Nada importado do MV." : "Nenhuma interconsulta desta data na ficha.")])] : []),
+    ...(on.ev && v("mv_evol") ? [H("Evoluções médicas do MV"), el("pre", { class: "mg-pre", text: d.mv_evol })] : []),
+    ...(on.img && v(ki) ? [H("Exames de imagem", "campo Imagem da ficha"), el("pre", { class: "mg-pre", text: d[ki] })] : []),
     el("p", { class: "mg-obs", text: "Folha de apoio gerada pelo Anamnesia em " + new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) + ", com os dados importados do MV e o que está na ficha. Não substitui o prontuário." }));
 }
 /* imprime só a folha geral (de qualquer tela): body[data-imp="mg"] esconde o resto no papel */
@@ -8444,6 +8484,37 @@ function mgImprime(ids){
 }
 addEventListener("beforeprint", () => { if (!mgVez) delete document.body.dataset.imp; mgVez = false; });
 addEventListener("afterprint", () => { delete document.body.dataset.imp; });
+/* janela antes de imprimir a folha geral (ficha e resumo da importação): seções, um paciente por vez ou todos,
+   e "juntar com a folha diária" (abre a tela da Folha diária com os mesmos pacientes e as duas folhas marcadas) */
+let mgDlgIds = [];
+function mgAbre(ids){
+  mgDlgIds = (ids || []).filter(id => mgTem(store.patients[id]));
+  if (!mgDlgIds.length){ toast("Nenhum dado do MV importado para imprimir."); return; }
+  mgDlgRender(); $("#mgDlg").showModal();
+}
+function mgDlgRender(){
+  const ids = mgDlgIds.filter(id => mgTem(store.patients[id])), n = ids.length;
+  $("#mgDlgBody").replaceChildren(
+    el("p", { class: "sub", text: "Escolha o que entra na folha antes de imprimir. A escolha fica lembrada neste aparelho e vale também na tela da Folha diária." }),
+    el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "O que entra na folha" })), mgSecChecks()),
+    n > 1 ? el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "Um paciente por vez" })),
+      el("ul", { class: "mg-dl" }, ...ids.map(id => el("li", {}, el("span", { text: ptLabel(store.patients[id]) }), el("button", { class: "btn", type: "button", "data-mgum": id, text: "Imprimir" }))))) : null,
+    el("div", { class: "acts" },
+      el("button", { class: "btn primary", type: "button", "data-mgtodos": "1", text: n > 1 ? `Imprimir todos de uma vez (${n} pacientes)` : "Imprimir a folha geral" }),
+      el("button", { class: "btn", type: "button", "data-mgfd": "1", text: "Juntar com a folha diária" })),
+    el("p", { class: "sub", text: "“Juntar com a folha diária” abre a tela da Folha diária com " + (n > 1 ? "estes pacientes marcados" : "este paciente marcado") + ": a folha geral sai logo depois da folha de avaliação de cada um." }));
+}
+$("#mgClose").addEventListener("click", () => $("#mgDlg").close());
+$("#mgDlgBody").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.mgum) mgImprime([b.dataset.mgum]);
+  else if (b.dataset.mgtodos) mgImprime(mgDlgIds);
+  else if (b.dataset.mgfd){
+    fdSel = new Set(mgDlgIds); fdOpt.fd = true; fdOpt.mg = true;
+    $("#mgDlg").close(); if ($("#imvDlg").open) $("#imvDlg").close();
+    setView("fd"); window.scrollTo(0, 0);
+  }
+});
 
 /* =====================================================================
    ENVIAR O TEXTO PARA OUTRO COMPUTADOR
@@ -10708,8 +10779,9 @@ function renderFd(){
       pacs.length ? el("div", { class: "fd-gs" }, grupo("cti", "CTI"), grupo("enf", "Enfermaria")) : el("p", { class: "sub", text: "Nenhum paciente do CTI ou da enfermaria." }),
       el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "O que imprimir" })),
         el("div", { class: "opts" }, chk("fd", "Folha diária (avaliação do paciente)"), chk("mg", "Folha geral do MV (dados importados: sinais vitais, balanço, prescrição, interconsultas, imagem)")),
-        fdOpt.mg ? el("p", { class: "sub", text: "A folha geral sai depois da folha diária de cada paciente e só para quem tem dados importados do MV (" + sel.filter(id => mgTem(store.patients[id])).length + " de " + sel.length + " marcados)." }) : null),
-      el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "Puxar da ficha" })), el("div", { class: "opts" }, chk("i", "Identificação"), chk("s", "Situação"), chk("b", "Background")),
+        fdOpt.mg ? mgSecChecks() : null,
+        fdOpt.mg ? el("p", { class: "sub", text: (fdOpt.fd ? "A folha geral sai junto, logo depois da folha diária de cada paciente, e só para quem tem dados importados do MV (" : "A folha geral sai só para quem tem dados importados do MV (") + sel.filter(id => mgTem(store.patients[id])).length + " de " + sel.length + " marcados)." }) : null),
+      el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "Folha diária: puxar da ficha" })), el("div", { class: "opts" }, chk("i", "Identificação"), chk("s", "Situação"), chk("b", "Background")),
         el("button", { class: "btn", type: "button", "data-fdacao": "recarrega", text: "Desfazer as edições (voltar ao que está na ficha)" })),
       el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "Exames laboratoriais" })),
         el("div", { class: "opts" }, chk("ex", "Incluir uma folha de exames depois de cada paciente (A4 deitada)")),
@@ -10719,9 +10791,12 @@ function renderFd(){
           el("p", { class: "sub", text: jan ? "Exames escolhidos (Extração › Montar a impressão): " + res + "." : "Nenhum exame escolhido em Extração › Montar a impressão: a folha leva todos os exames e culturas do período." }),
           !session ? el("p", { class: "sub fd-av", text: "Para buscar os exames, entre na conta." }) : !bioCred() ? el("p", { class: "sub fd-av", text: "Para buscar os exames daqui, faça antes uma busca na Extração marcando “lembrar” a senha do portal." }) : null,
           el("p", { class: "sub", text: "Os pacientes sem o prontuário do Biomega na ficha ficam sem a folha de exames." })) : null),
-      el("div", { class: "fd-acts" }, el("button", { class: "btn primary", type: "button", id: "fdGo", disabled: sel.length && !fdOcupado && (fdOpt.fd || fdOpt.mg || fdOpt.ex) ? null : true, text: `Gerar PDF / imprimir (${sel.length})` }),
-        el("span", { class: "sub", id: "fdMsg" }))),
-    ...sel.flatMap(id => [fdOpt.fd ? fdFolhaTela(id) : null,
+      el("div", { class: "fd-acts" }, el("button", { class: "btn primary", type: "button", id: "fdGo", disabled: sel.length && !fdOcupado && (fdOpt.fd || fdOpt.mg || fdOpt.ex) ? null : true, text: sel.length > 1 ? `Gerar PDF / imprimir todos (${sel.length})` : `Gerar PDF / imprimir (${sel.length})` }),
+        el("span", { class: "sub", id: "fdMsg" })),
+      sel.length > 1 ? el("p", { class: "sub", text: "Para imprimir separado, use “Imprimir só este paciente”, em cima da folha de cada um." }) : null),
+    ...sel.flatMap(id => [sel.length > 1 && (fdOpt.fd || fdOpt.mg || fdOpt.ex) ? el("div", { class: "fd-um" }, el("b", { text: ptLabel(store.patients[id]) }),
+        el("button", { class: "btn", type: "button", "data-fdum": id, disabled: fdOcupado ? true : null, text: "Imprimir só este paciente" })) : null,
+      fdOpt.fd ? fdFolhaTela(id) : null,
       fdOpt.mg ? (mgTem(store.patients[id]) ? mgSecao(store.patients[id], 12) : el("p", { class: "sub fd-av", text: ptLabel(store.patients[id]) + ": sem dados importados do MV (não sai a folha geral)." })) : null].filter(Boolean)));
 }
 // folha de um paciente na tela (editável)
@@ -10820,6 +10895,7 @@ $("#fd").addEventListener("click", e => {
     l.forEach(id => todos ? fdSel.delete(id) : fdSel.add(id)); renderFd(); }
   else if (b.dataset.fdacao === "recarrega"){ [...fdEd.keys()].filter(k => /:(i|s|b)$/.test(k)).forEach(k => fdEd.delete(k)); renderFd(); }
   else if (b.id === "fdGo") fdGerar();
+  else if (b.dataset.fdum) fdGerar(b.dataset.fdum);
 });
 // exames de cada paciente (busca no Biomega com a mesma rotina da extração; só na memória)
 async function fdExames(ids){
@@ -10843,8 +10919,8 @@ function fdCabe(e, min, max){
   for (let f = max; f >= min; f -= .25){ e.style.setProperty("--fs", f + "pt"); if (e.scrollHeight <= e.clientHeight + 1) return; }
   e.classList.add("corta");
 }
-function fdMontaPrint(){
-  const out = $("#fdPrint"), ids = fdPacs().map(([id]) => id).filter(id => fdSel.has(id)), hoje = brDate(todayISO());
+function fdMontaPrint(so){   // so = id de um paciente ("Imprimir só este paciente"); sem ele, todos os marcados
+  const out = $("#fdPrint"), ids = fdPacs().map(([id]) => id).filter(id => so ? id === so : fdSel.has(id)), hoje = brDate(todayISO());
   const jan = exFolhaJan(), res = exFolhaResumo(jan), em = new Date(), semEx = [];
   out.replaceChildren(...ids.flatMap(id => {
     const p = store.patients[id], cti = p.tpl === "cti";
@@ -10947,10 +11023,10 @@ function fdPagEnf(id, txt, bl, hoje){
     bl("i", "I", "Identificação"), bl("s", "S", "Situação · lista de problemas"), bl("b", "B", "Background · contexto da internação e histórico prévio"),
     a, fdRec(txt, 6), ...fdAtiv(txt));
 }
-async function fdGerar(){
-  const ids = fdPacs().map(([id]) => id).filter(id => fdSel.has(id)); if (!ids.length) return;
+async function fdGerar(so){
+  const ids = fdPacs().map(([id]) => id).filter(id => so ? id === so && fdSel.has(id) : fdSel.has(id)); if (!ids.length) return;
   fdOcupado = true; const go = $("#fdGo"); if (go) go.disabled = true;
-  try { if (fdOpt.ex) await fdExames(ids); fdMontaPrint(); fdImprimindo = true; window.print(); }
+  try { if (fdOpt.ex) await fdExames(ids); fdMontaPrint(so); fdImprimindo = true; window.print(); }
   finally { fdOcupado = false; if (view === "fd"){ const g = $("#fdGo"); if (g) g.disabled = false; } }
 }
 let fdImprimindo = false;
