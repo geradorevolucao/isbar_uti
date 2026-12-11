@@ -707,10 +707,16 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 .mg-bhl{margin:5px 0 0}.mg-bhl b{color:#2F6E73}
 .mg-rxr{margin:0 0 5px;color:#5B6B7F;font-size:.9em}
 .mg-rx{column-count:2;column-gap:18px}
-.mg-rx h5{margin:0 0 2px;font-size:.82em;color:#2F6E73;text-transform:uppercase;letter-spacing:.04em;break-after:avoid;page-break-after:avoid}
-.mg-rx ol{margin:0 0 6px;padding-left:1.9em}
-.mg-rx li{margin:0 0 1.5px;break-inside:avoid;page-break-inside:avoid}
-.mg-rx li.c{text-decoration:line-through;color:#777}
+.mg-rx h5{margin:5px 0 2px;font-size:.82em;color:#2F6E73;text-transform:uppercase;letter-spacing:.04em;break-after:avoid;page-break-after:avoid}
+.mg-rx h5:first-child{margin-top:0}
+.mg-rxi{margin:0 0 1.5px;padding-left:.9em;text-indent:-.9em;break-inside:avoid;page-break-inside:avoid}
+.mg-rxi.c{text-decoration:line-through;color:#777}
+.mg-pac textarea.mg-ed{display:block;flex:none;width:100%;min-height:2.7em;margin:0;padding:4px 6px;border:1px dashed #9DB2CB;border-radius:6px;background:#FBFCFE;color:#111;font:inherit;line-height:1.4;resize:none;overflow:hidden;outline:none}
+.mg-pac textarea.mg-ed:focus{border-style:solid;border-color:#2F6E73;background:#fff;box-shadow:0 0 0 2px rgba(47,110,115,.25)}
+.mg-pac textarea.mg-ed::placeholder{color:#7A8797;font-style:italic}
+.mg-edm{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin:2px 0 4px;font-size:.85em;color:#B4442F}
+.mg-edm[hidden]{display:none}
+.mg-edm button{background:none;border:0;padding:3px 0;color:#1F3A5F;text-decoration:underline;cursor:pointer;font:inherit}
 .mg-itc{margin:0 0 6px;padding:5px 8px;border-left:3px solid #9DB2CB;background:#F8FAFC}
 .mg-itc>b{display:block;color:#1F3A5F}
 .mg-obs{margin:10px 0 0;color:#5B6B7F;font-size:.8em}
@@ -1168,7 +1174,12 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .mg-dl li{display:flex;gap:10px;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:var(--radius);padding:6px 10px}
 .mg-dl li span{min-width:0;overflow-wrap:anywhere}
 .mg-dl .btn{min-height:36px;padding:4px 14px;font-size:.82rem;flex:none}
+#mgDlg{width:min(880px,calc(100vw - 24px))}
 #mgDlg .fd-g{margin-bottom:12px}
+#mgDlg .mg-pac{margin:0 0 12px;max-width:none}
+.mg-dl li>div{display:flex;flex-wrap:wrap;gap:6px;flex:none}
+.mg-dl li.at{border-color:var(--accent)}
+.mg-edt{margin:4px 0 6px;font-weight:700;color:var(--accent)}
 #mgDlg .acts{display:flex;flex-wrap:wrap;gap:8px}
 #mgDlg .acts .btn{height:auto;min-height:44px;white-space:normal;max-width:100%}
 .fd-sheet{max-width:210mm;margin:0 auto 18px;border:1px solid var(--line);border-radius:var(--radius);padding:14px;background:var(--card);display:grid;gap:10px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
@@ -2021,7 +2032,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
       <div id="imvFim" hidden>
         <h4 class="mv-h">Resumo da importação</h4>
         <ul class="imv-fim" id="imvFimL"></ul>
-        <div class="acts"><button class="btn" type="button" id="imvFimMg" hidden>Imprimir a folha geral do MV</button></div>
+        <div class="acts"><button class="btn" type="button" id="imvFimMg" hidden>Folha geral do MV: editar e imprimir</button></div>
       </div>
       <p class="msg" id="imvMsg" role="status"></p>
       <div class="acts"><button class="btn primary" type="button" id="imvApply" disabled>Importar selecionados</button></div>
@@ -2124,7 +2135,7 @@ if (!Element.prototype.replaceChildren) {
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-11b";
+const APP_VERSAO = "2026-12-11c";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -8283,7 +8294,7 @@ $("#imvApply").addEventListener("click", () => {
   $("#imvFimL").replaceChildren(...fim.map(([q, t, ok]) => el("li", { class: ok ? "" : "nao" }, el("b", { text: q + " " }), el("span", { text: t }))));
   $("#imvFim").hidden = false;
   imvFimIds = [...fichas].filter(id => mgTem(store.patients[id]));
-  $("#imvFimMg").hidden = !imvFimIds.length; $("#imvFimMg").textContent = `Imprimir a folha geral do MV (${imvFimIds.length} paciente${imvFimIds.length === 1 ? "" : "s"})`;
+  $("#imvFimMg").hidden = !imvFimIds.length; $("#imvFimMg").textContent = `Folha geral do MV: editar e imprimir (${imvFimIds.length} paciente${imvFimIds.length === 1 ? "" : "s"})`;
   $("#imvMsg").textContent = `Importado do MV: ${nb} bloco(s) em ${fichas.size} ficha(s).`;
   toast(`Importado do MV: ${nb} bloco(s) em ${fichas.size} ficha(s).`, 3000);
 });
@@ -8323,7 +8334,7 @@ function mvBoxRender(){
       el("button", { class: "btn", type: "button", "data-mvbox": "apagar:" + k, text: "Apagar" })));
   });
   kids.push(el("div", { class: "acts" }, el("button", { class: "btn", type: "button", "data-mvbox": "importar", text: "Importar de novo" }),
-    mgTem(p) ? el("button", { class: "btn", type: "button", "data-mvbox": "folha", text: "Imprimir a folha geral do MV" }) : null));
+    mgTem(p) ? el("button", { class: "btn", type: "button", "data-mvbox": "folha", text: "Folha geral do MV: editar e imprimir" }) : null));
   box.replaceChildren(...kids.filter(Boolean));
 }
 document.addEventListener("click", async e => {
@@ -8420,12 +8431,93 @@ document.addEventListener("change", e => {
   if ($("#mgDlg").open) mgDlgRender();
   if (view === "fd") renderFd();
 });
-/* folha geral de um paciente (o mesmo desenho na tela e no papel) */
-function mgSecao(p, maxcol){
+/* textos da folha geral que o autor edita na própria folha, sem abrir o prontuário (pedido de 11/12/2026, para servir
+   de passômetro do fim de semana): ficam na ficha em mv_fg_j = { parte: { t: texto, b: marca do texto de origem na hora
+   da edição } }. Os campos do prontuário e os dados importados do MV não mudam; fora da folha geral ninguém lê mv_fg_j. */
+const MG_ED = { prob: "Lista de problemas", ctx: "Contexto", cond: "Condutas e pendências", plano: "Planos do dia", rx: "Prescrição",
+  itc: "Intercorrências e interconsultas", ev: "Evoluções médicas do MV", img: "Exames de imagem" };
+const mgNorm = s => String(s == null ? "" : s).replace(/\r\n?/g, "\n").replace(/[ \t]+$/gm, "").replace(/\s+$/, "");
+const mgMarcaTxt = s => { let h = 5381; s = mgNorm(s); for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+const mgEds = d => { const o = mvJ(d, "mv_fg_j") || {}, r = {};
+  Object.keys(MG_ED).forEach(k => { if (o[k] && typeof o[k].t === "string") r[k] = { t: o[k].t, b: imvS(o[k].b) }; }); return r; };
+/* prescrição na folha geral (pedido de 11/12/2026): só dieta e medicamentos, de todas as prescrições do dia, juntos por grupo;
+   procedimentos (aferições de sinais vitais etc.), exames pedidos e materiais nunca são puxados. A aba Prescrição continua completa. */
+const MG_RX_FORA = /proced|aferi|sinais vitais|exame|laborat|^mat/;
+const mgSemAc = t => imvS(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function mgRxTxt(R){
+  const o = { txt: "", n: 0, canc: 0, fora: 0 }; if (!R) return o;
+  const gs = [];
+  R.rs.forEach(r => r.gs.forEach(g => g.its.forEach(x => {
+    if (MG_RX_FORA.test(mgSemAc(g.g)) || MG_RX_FORA.test(mgSemAc(x.tp))){ o.fora++; return; }
+    let G = gs.find(y => y.g === g.g); if (!G) gs.push(G = { g: g.g, its: [] }); G.its.push(x); o.n++; if (x.st) o.canc++; })));
+  const og = ["Dietas", "Medicamentos"], pg = g => og.indexOf(g) < 0 ? 99 : og.indexOf(g); gs.sort((a, b) => pg(a.g) - pg(b.g));
+  o.txt = gs.map(g => g.g + ":\n" + g.its.map(x => x.t + (rxmPos(x) ? " — " + rxmPos(x) : "") + (x.st ? " (" + RXM_ST[x.st].toLowerCase() + ")" : "")).join("\n")).join("\n\n");
+  return o;
+}
+/* o texto da prescrição desenhado: linha que termina em ":" = título; "ITEM — posologia" com o item em negrito;
+   linha que termina em "(cancelado)" ou "(suspenso)" sai riscada. Vale para o texto do MV e para o editado. */
+const mgRxEl = t => el("div", { class: "mg-rx" }, ...String(t).split("\n").map(l => l.trim()).filter(Boolean).map(l => {
+  if (/:$/.test(l) && l.length <= 60 && l.indexOf(" — ") < 0) return el("h5", { text: l.replace(/:$/, "") });
+  const i = l.indexOf(" — ");
+  return el("p", { class: "mg-rxi" + (/\((cancelad[oa]|suspens[oa])\)$/i.test(l) ? " c" : "") }, i > 0 ? el("b", { text: l.slice(0, i) }) : l, i > 0 ? l.slice(i) : null);
+}));
+/* textos de origem (ficha e MV) de cada parte editável */
+function mgBases(p){
+  const d = p.data || {}, cti = p.tpl === "cti", v = k => imvS(d[k]);
+  const R = rxMvDados(d), X = mgRxTxt(R), S = mvSvDados(d), B = mvJ(d, "mv_bh_j");
+  const ref = (S && S.ref) || (R && R.ref) || (B && imvS(B.data)) || "";
+  const lista = k => mgOl(d, k, 30).map(x => "• " + x.t + x.subs.map(y => "\n   – " + y).join("")).join("\n");
+  const cond = lista(cti || enfMom(d) !== "Admissão" ? "cdl" : "cond"), pend = lista("pend");
+  const itcs = [];
+  if (v("mv_interc")) itcs.push({ h: "", t: String(d.mv_interc) });
+  if (!cti){ const iso = imvData(ref);
+    for (let i = 1; i <= icN(d); i++){ const t = v(`itc_${i}_txt`); if (!t || (iso && v(`itc_${i}_dt`) !== iso)) continue;
+      itcs.push({ h: [v(`itc_${i}_esp`), brDate(v(`itc_${i}_dt`))].filter(Boolean).join(" · "), t }); } }
+  const ki = cti ? "imagem" : enfMom(d) === "Admissão" ? "ext_img" : "ec_img";
+  return { R, X, S, B, ref, itcs, b: { prob: fdDaFicha(p).s, ctx: v(cti ? "motivo" : "contexto"), cond: [cond, pend && "Pendências:\n" + pend].filter(Boolean).join("\n"),
+    plano: "", rx: X.txt, itc: itcs.map(x => (x.h ? x.h + "\n" : "") + mgNorm(x.t)).join("\n\n"), ev: v("mv_evol") ? String(d.mv_evol) : "", img: v(ki) ? String(d[ki]) : "" } };
+}
+function mgEdGrava(pid, k, txt){   // texto igual ao de origem = sem edição
+  const p = store.patients[pid]; if (!p || !MG_ED[k]) return;
+  const E = mgEds(p.data), base = mgNorm(mgBases(p).b[k]); txt = mgNorm(txt).slice(0, 20000);
+  if (txt === base) delete E[k]; else E[k] = { t: txt, b: mgMarcaTxt(base) };
+  if (Object.keys(E).length) p.data.mv_fg_j = JSON.stringify(E); else delete p.data.mv_fg_j;
+  changed(pid);
+}
+const mgObsTxt = d => { const ks = Object.keys(mgEds(d));
+  return "Folha de apoio gerada pelo Anamnesia em " + new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) +
+    ", com os dados importados do MV e o que está na ficha." + (ks.length ? " Texto editado pelo médico nesta folha: " + ks.map(k => MG_ED[k].toLowerCase()).join(", ") + "." : "") + " Não substitui o prontuário."; };
+const mgRxExtra = (M, edit) => edit ? [M.ref && "do dia " + M.ref, "texto editado nesta folha"].filter(Boolean).join(" · ")
+  : M.R ? [M.R.ref && "do dia " + M.R.ref, "dieta e medicamentos: " + M.X.n + (M.X.n === 1 ? " item" : " itens"), M.X.canc ? M.X.canc + " cancelado(s) ou suspenso(s), riscados" : ""].filter(Boolean).join(" · ") : "";
+const mgEdmTxt = velho => velho ? "Editado nesta folha · a origem (ficha ou MV) mudou depois da edição" : "Editado nesta folha";
+const mgEdAlt = t => { if (!t.scrollHeight) return; t.style.height = "auto"; t.style.height = (t.scrollHeight + 2) + "px"; };
+const mgEdAjusta = raiz => { const f = () => (raiz || document).querySelectorAll("textarea.mg-ed").forEach(mgEdAlt); f(); if (window.requestAnimationFrame) requestAnimationFrame(f); };
+addEventListener("resize", () => mgEdAjusta());
+function mgEdSinc(sec, pid){   // depois de editar ou desfazer: marcas "Editado", título da prescrição e rodapé da folha na tela
+  const p = store.patients[pid]; if (!sec || !p) return;
+  const E = mgEds(p.data), M = mgBases(p);
+  sec.querySelectorAll(".mg-edm").forEach(m => { const k = m.dataset.k; m.hidden = !E[k];
+    if (E[k]) m.firstChild.textContent = mgEdmTxt(E[k].b !== mgMarcaTxt(M.b[k])); });
+  const x = sec.querySelector("[data-mgrxx]"); if (x) x.textContent = mgRxExtra(M, !!E.rx);
+  const o = sec.querySelector(".mg-obs"); if (o) o.textContent = mgObsTxt(p.data);
+}
+document.addEventListener("input", e => {
+  const t = e.target; if (!t || !t.dataset || !t.dataset.mged) return;
+  mgEdGrava(t.dataset.pid, t.dataset.mged, t.value); mgEdAlt(t); mgEdSinc(t.closest(".mg-pac"), t.dataset.pid);
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest ? e.target.closest("[data-mgundo]") : null; if (!b) return;
+  const pid = b.dataset.pid, k = b.dataset.mgundo, p = store.patients[pid], sec = b.closest(".mg-pac"); if (!p) return;
+  const base = mgBases(p).b[k]; mgEdGrava(pid, k, base);
+  const t = sec && sec.querySelector(`textarea[data-mged="${k}"]`); if (t){ t.value = base; mgEdAlt(t); }
+  mgEdSinc(sec, pid); toast("Edição desfeita: voltou o texto da ficha ou do MV.");
+});
+/* folha geral de um paciente (o mesmo desenho na tela e no papel). Com pid, é a folha da tela, com os textos em caixas
+   para editar (mgEdGrava); sem pid, a do papel, já com os textos editados */
+function mgSecao(p, maxcol, pid){
   const on = mgOn();
   const d = p.data || {}, cti = p.tpl === "cti", v = k => imvS(d[k]);
-  const R = rxMvDados(d), S = mvSvDados(d), B = mvJ(d, "mv_bh_j");
-  const ref = (S && S.ref) || (R && R.ref) || (B && imvS(B.data)) || "";
+  const M = mgBases(p), R = M.R, S = M.S, B = M.B, ref = M.ref, E = mgEds(d);
   const H = (t, extra) => el("div", { class: "mg-h" }, el("span", { text: t }), extra ? el("small", { text: extra }) : null);
   const nada = t => el("p", { class: "mg-nada", text: t || "Nada importado do MV." });
   const cel = (l, val, w) => el("div", { class: w || "" }, el("small", { text: l }), el("b", { text: val || "—" }));
@@ -8437,42 +8529,44 @@ function mgSecao(p, maxcol){
     cti ? cel("Admissão CTI", v("adm_cti") ? brDate(v("adm_cti")) + (dd ? ` (D${dd})` : "") : "") : cel("DIH", v("dih")),
     cel("Atendimento (MV)", v("mv_atend")), cel("Prontuário (MV)", v("mv_pront")),
     v("mv_diag") ? cel("Diagnóstico no MV", v("mv_diag"), "w4") : null);
-  /* contexto e planos do dia: o que já está escrito na ficha, mais linhas em branco */
-  const probs = fdDaFicha(p).s, ctx = v(cti ? "motivo" : "contexto");
-  const lista = k => mgOl(d, k, 30).map(x => "• " + x.t + x.subs.map(y => "\n   – " + y).join("")).join("\n");
-  const cond = lista(cti || enfMom(d) !== "Admissão" ? "cdl" : "cond"), pend = lista("pend");
+  /* parte de texto: na tela (pid), uma caixa para editar e a marca "Editado nesta folha · Desfazer"; no papel, o texto
+     (o editado, se houver); parte apagada pelo autor sai vazia */
+  const campo = (k, vazio, papel) => {
+    const t = E[k] ? E[k].t : M.b[k];
+    if (!pid) return t ? (papel ? papel(t) : [el("p", { class: "mg-t", text: t })]) : !E[k] && vazio ? [nada(vazio)] : [];
+    return [el("textarea", { class: "mg-ed", "data-mged": k, "data-pid": pid, rows: String(Math.max(2, Math.min(40, t.split("\n").length))), "aria-label": MG_ED[k],
+        placeholder: M.b[k] ? "Em branco nesta folha. Toque para escrever, ou em Desfazer para voltar o texto da ficha ou do MV." : (vazio ? vazio + " " : "") + "Toque para escrever (só nesta folha).", text: t }),
+      el("div", { class: "mg-edm", "data-k": k, hidden: E[k] ? null : true }, el("span", { text: mgEdmTxt(!!E[k] && E[k].b !== mgMarcaTxt(M.b[k])) }),
+        el("button", { type: "button", "data-mgundo": k, "data-pid": pid, text: "Desfazer" }))];
+  };
+  /* contexto e planos do dia: o que já está escrito na ficha (editável aqui) e os planos do dia, em branco para escrever */
+  const linhas = n => Array.from({ length: n }, () => el("div", { class: "mg-lin" }));
   const plano = [H("Contexto e planos do dia", "da ficha do Anamnesia"),
     el("div", { class: "mg-2" },
-      el("div", {}, K("Lista de problemas"), probs ? el("p", { class: "mg-t", text: probs }) : nada("Sem problemas na ficha."),
-        K("Contexto"), ctx ? el("p", { class: "mg-t", text: ctx }) : nada("Sem contexto na ficha.")),
-      el("div", {}, K("Condutas e pendências"), cond || pend ? el("p", { class: "mg-t", text: [cond, pend && "Pendências:\n" + pend].filter(Boolean).join("\n") }) : nada("Sem condutas nem pendências na ficha."),
-        K("Planos do dia"), ...Array.from({ length: 5 }, () => el("div", { class: "mg-lin" }))))];
+      el("div", {}, K("Lista de problemas"), ...campo("prob", "Sem problemas na ficha."),
+        K("Contexto"), ...campo("ctx", "Sem contexto na ficha.")),
+      el("div", {}, K("Condutas e pendências"), ...campo("cond", "Sem condutas nem pendências na ficha."),
+        K("Planos do dia"), ...(pid ? campo("plano", "") : E.plano && E.plano.t ? [el("p", { class: "mg-t", text: E.plano.t }), ...linhas(Math.max(2, 5 - E.plano.t.split("\n").length))] : linhas(5))))];
   const sv = [H("Sinais vitais", S ? "todas as medidas lançadas no MV" + (S.ref ? " em " + S.ref : "") : ""),
     S ? el("div", { class: "mg-svw" }, ...mvSvTabs(S, maxcol || 12)) : v("mv_sv") ? el("pre", { class: "mg-pre", text: d.mv_sv }) : nada()];
   const bhEl = mvBhEl(d);
   const bh = [H("Balanço hídrico", B && imvS(B.data) ? "do dia " + imvS(B.data) + " no MV" : ""), bhEl || nada("Nada importado do MV (balanço sem lançamentos não entra).")];
-  let rx;
-  if (R){
-    const gs = []; R.rs.forEach(r => r.gs.forEach(g => { let G = gs.find(x => x.g === g.g); if (!G) gs.push(G = { g: g.g, its: [] }); g.its.forEach(x => G.its.push(x)); }));
-    const og = ["Dietas", "Medicamentos", "Procedimentos"], pg = g => og.indexOf(g) < 0 ? 99 : og.indexOf(g); gs.sort((a, b) => pg(a.g) - pg(b.g));
-    rx = [el("p", { class: "mg-rxr", text: R.rs.length + (R.rs.length === 1 ? " prescrição: " : " prescrições: ") + R.rs.map(r => (r.n || "sem número") + (r.i ? " (início " + r.i + ")" : "")).join("; ") + "." }),
-      el("div", { class: "mg-rx" }, ...gs.map(g => el("div", {}, el("h5", { text: g.g + " (" + g.its.length + ")" }),
-        el("ol", {}, ...g.its.map(x => el("li", { class: x.st ? "c" : "" }, el("b", { text: x.t }), rxmPos(x) ? " — " + rxmPos(x) : "", x.st ? " (" + RXM_ST[x.st].toLowerCase() + ")" : ""))))))];
-  } else rx = [nada()];
-  const itcs = [];
-  if (v("mv_interc")) itcs.push(el("div", { class: "mg-itc" }, el("pre", { class: "mg-pre", text: d.mv_interc })));
-  if (!cti){ const iso = imvData(ref);
-    for (let i = 1; i <= icN(d); i++){ const t = v(`itc_${i}_txt`); if (!t || (iso && v(`itc_${i}_dt`) !== iso)) continue;
-      itcs.push(el("div", { class: "mg-itc" }, el("b", { text: [v(`itc_${i}_esp`), brDate(v(`itc_${i}_dt`))].filter(Boolean).join(" · ") }), el("pre", { class: "mg-pre", text: t }))); } }
-  const ki = cti ? "imagem" : enfMom(d) === "Admissão" ? "ext_img" : "ec_img";
+  /* prescrição: só dieta e medicamentos (mgRxTxt), em texto; na tela, uma caixa para editar; no papel, em duas colunas */
+  const rx = [R ? el("p", { class: "mg-rxr", text: R.rs.length + (R.rs.length === 1 ? " prescrição: " : " prescrições: ") + R.rs.map(r => (r.n || "sem número") + (r.i ? " (início " + r.i + ")" : "")).join("; ") + "." +
+      (M.X.fora ? " Procedimentos e exames pedidos ficam fora desta folha (" + M.X.fora + (M.X.fora === 1 ? " item)." : " itens).") : "") }) : null,
+    ...campo("rx", R ? "Sem dieta nem medicamentos na prescrição importada." : "Nada importado do MV.", t => [mgRxEl(t)])];
+  const itc = campo("itc", cti ? "Nada importado do MV." : "Nenhuma interconsulta desta data na ficha.",
+    t => E.itc ? [el("div", { class: "mg-itc" }, el("pre", { class: "mg-pre", text: t }))] : M.itcs.map(x => el("div", { class: "mg-itc" }, x.h ? el("b", { text: x.h }) : null, el("pre", { class: "mg-pre", text: x.t }))));
+  const pre = t => [el("pre", { class: "mg-pre", text: t })];
+  const temEv = !!(M.b.ev || (E.ev && E.ev.t)), temImg = !!(pid || M.b.img || (E.img && E.img.t));
   return el("section", { class: "mg-pac" },
     el("div", { class: "mg-cab" }, el("span", {}, el("b", { text: "Folha geral · dados do MV" }), mgMarca()), el("span", { text: ref ? "Dados de " + ref : "Emitida em " + brDate(todayISO()) })),
     ident, ...(on.ctx ? plano : []), ...(on.sv ? sv : []), ...(on.bh ? bh : []),
-    ...(on.rx ? [H("Prescrição vigente", R ? [R.ref && "do dia " + R.ref, R.it + (R.it === 1 ? " item" : " itens"), R.canc ? R.canc + " cancelado(s) ou suspenso(s), riscados" : ""].filter(Boolean).join(" · ") : ""), ...rx] : []),
-    ...(on.itc ? [H("Intercorrências e interconsultas", !cti && ref ? "do dia " + ref + " (aba Interconsultas)" : ""), ...(itcs.length ? itcs : [nada(cti ? "Nada importado do MV." : "Nenhuma interconsulta desta data na ficha.")])] : []),
-    ...(on.ev && v("mv_evol") ? [H("Evoluções médicas do MV"), el("pre", { class: "mg-pre", text: d.mv_evol })] : []),
-    ...(on.img && v(ki) ? [H("Exames de imagem", "campo Imagem da ficha"), el("pre", { class: "mg-pre", text: d[ki] })] : []),
-    el("p", { class: "mg-obs", text: "Folha de apoio gerada pelo Anamnesia em " + new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) + ", com os dados importados do MV e o que está na ficha. Não substitui o prontuário." }));
+    ...(on.rx ? [el("div", { class: "mg-h" }, el("span", { text: "Prescrição vigente" }), el("small", { "data-mgrxx": "1", text: mgRxExtra(M, !!E.rx) })), ...rx] : []),
+    ...(on.itc ? [H("Intercorrências e interconsultas", !cti && ref ? "do dia " + ref + " (aba Interconsultas)" : ""), ...itc] : []),
+    ...(on.ev && temEv ? [H("Evoluções médicas do MV"), ...campo("ev", "", pre)] : []),
+    ...(on.img && temImg ? [H("Exames de imagem", "campo Imagem da ficha"), ...campo("img", "", pre)] : []),
+    el("p", { class: "mg-obs", text: mgObsTxt(d) }));
 }
 /* imprime só a folha geral (de qualquer tela): body[data-imp="mg"] esconde o resto no papel */
 let mgVez = false;
@@ -8486,28 +8580,36 @@ addEventListener("beforeprint", () => { if (!mgVez) delete document.body.dataset
 addEventListener("afterprint", () => { delete document.body.dataset.imp; });
 /* janela antes de imprimir a folha geral (ficha e resumo da importação): seções, um paciente por vez ou todos,
    e "juntar com a folha diária" (abre a tela da Folha diária com os mesmos pacientes e as duas folhas marcadas) */
-let mgDlgIds = [];
+let mgDlgIds = [], mgDlgEd = "";   // mgDlgEd: paciente com a folha aberta para editar na janela
 function mgAbre(ids){
   mgDlgIds = (ids || []).filter(id => mgTem(store.patients[id]));
   if (!mgDlgIds.length){ toast("Nenhum dado do MV importado para imprimir."); return; }
-  mgDlgRender(); $("#mgDlg").showModal();
+  mgDlgEd = mgDlgIds.length === 1 ? mgDlgIds[0] : "";
+  mgDlgRender(); $("#mgDlg").showModal(); mgEdAjusta($("#mgDlgBody"));
 }
 function mgDlgRender(){
   const ids = mgDlgIds.filter(id => mgTem(store.patients[id])), n = ids.length;
+  if (ids.indexOf(mgDlgEd) < 0) mgDlgEd = n === 1 ? ids[0] : "";
   $("#mgDlgBody").replaceChildren(
-    el("p", { class: "sub", text: "Escolha o que entra na folha antes de imprimir. A escolha fica lembrada neste aparelho e vale também na tela da Folha diária." }),
+    el("p", { class: "sub", text: "Escolha o que entra na folha e, se quiser, edite os textos na própria folha (lista de problemas, contexto, condutas e pendências, planos do dia, prescrição, interconsultas e exames de imagem), sem abrir o prontuário. O que for editado fica guardado na ficha só para esta folha: o prontuário e os dados do MV não mudam." }),
     el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "O que entra na folha" })), mgSecChecks()),
     n > 1 ? el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "Um paciente por vez" })),
-      el("ul", { class: "mg-dl" }, ...ids.map(id => el("li", {}, el("span", { text: ptLabel(store.patients[id]) }), el("button", { class: "btn", type: "button", "data-mgum": id, text: "Imprimir" }))))) : null,
+      el("ul", { class: "mg-dl" }, ...ids.map(id => el("li", { class: id === mgDlgEd ? "at" : "" }, el("span", { text: ptLabel(store.patients[id]) }),
+        el("div", {}, el("button", { class: "btn", type: "button", "data-mgedita": id, text: id === mgDlgEd ? "Fechar a edição" : "Editar" }), el("button", { class: "btn", type: "button", "data-mgum": id, text: "Imprimir" })))))) : null,
+    mgDlgEd ? el("p", { class: "mg-edt", id: "mgDlgFolha", text: (n > 1 ? "Folha de " + ptLabel(store.patients[mgDlgEd]) : "A folha") + " · toque num texto para editar" }) : null,
+    mgDlgEd ? mgSecao(store.patients[mgDlgEd], 12, mgDlgEd) : null,
     el("div", { class: "acts" },
       el("button", { class: "btn primary", type: "button", "data-mgtodos": "1", text: n > 1 ? `Imprimir todos de uma vez (${n} pacientes)` : "Imprimir a folha geral" }),
       el("button", { class: "btn", type: "button", "data-mgfd": "1", text: "Juntar com a folha diária" })),
     el("p", { class: "sub", text: "“Juntar com a folha diária” abre a tela da Folha diária com " + (n > 1 ? "estes pacientes marcados" : "este paciente marcado") + ": a folha geral sai logo depois da folha de avaliação de cada um." }));
+  mgEdAjusta($("#mgDlgBody"));
 }
 $("#mgClose").addEventListener("click", () => $("#mgDlg").close());
 $("#mgDlgBody").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.mgum) mgImprime([b.dataset.mgum]);
+  if (b.dataset.mgedita){ mgDlgEd = mgDlgEd === b.dataset.mgedita ? "" : b.dataset.mgedita; mgDlgRender();
+    const f = $("#mgDlgFolha"); if (f && f.scrollIntoView) f.scrollIntoView({ block: "start" }); }
+  else if (b.dataset.mgum) mgImprime([b.dataset.mgum]);
   else if (b.dataset.mgtodos) mgImprime(mgDlgIds);
   else if (b.dataset.mgfd){
     fdSel = new Set(mgDlgIds); fdOpt.fd = true; fdOpt.mg = true;
@@ -10780,7 +10882,7 @@ function renderFd(){
       el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "O que imprimir" })),
         el("div", { class: "opts" }, chk("fd", "Folha diária (avaliação do paciente)"), chk("mg", "Folha geral do MV (dados importados: sinais vitais, balanço, prescrição, interconsultas, imagem)")),
         fdOpt.mg ? mgSecChecks() : null,
-        fdOpt.mg ? el("p", { class: "sub", text: (fdOpt.fd ? "A folha geral sai junto, logo depois da folha diária de cada paciente, e só para quem tem dados importados do MV (" : "A folha geral sai só para quem tem dados importados do MV (") + sel.filter(id => mgTem(store.patients[id])).length + " de " + sel.length + " marcados)." }) : null),
+        fdOpt.mg ? el("p", { class: "sub", text: "Os textos da folha geral (problemas, contexto, condutas e pendências, planos do dia, prescrição, interconsultas e imagem) podem ser editados na própria folha, aqui embaixo; a edição fica guardada na ficha só para esta folha. " + (fdOpt.fd ? "A folha geral sai junto, logo depois da folha diária de cada paciente, e só para quem tem dados importados do MV (" : "A folha geral sai só para quem tem dados importados do MV (") + sel.filter(id => mgTem(store.patients[id])).length + " de " + sel.length + " marcados)." }) : null),
       el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "Folha diária: puxar da ficha" })), el("div", { class: "opts" }, chk("i", "Identificação"), chk("s", "Situação"), chk("b", "Background")),
         el("button", { class: "btn", type: "button", "data-fdacao": "recarrega", text: "Desfazer as edições (voltar ao que está na ficha)" })),
       el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "Exames laboratoriais" })),
@@ -10797,7 +10899,8 @@ function renderFd(){
     ...sel.flatMap(id => [sel.length > 1 && (fdOpt.fd || fdOpt.mg || fdOpt.ex) ? el("div", { class: "fd-um" }, el("b", { text: ptLabel(store.patients[id]) }),
         el("button", { class: "btn", type: "button", "data-fdum": id, disabled: fdOcupado ? true : null, text: "Imprimir só este paciente" })) : null,
       fdOpt.fd ? fdFolhaTela(id) : null,
-      fdOpt.mg ? (mgTem(store.patients[id]) ? mgSecao(store.patients[id], 12) : el("p", { class: "sub fd-av", text: ptLabel(store.patients[id]) + ": sem dados importados do MV (não sai a folha geral)." })) : null].filter(Boolean)));
+      fdOpt.mg ? (mgTem(store.patients[id]) ? mgSecao(store.patients[id], 12, id) : el("p", { class: "sub fd-av", text: ptLabel(store.patients[id]) + ": sem dados importados do MV (não sai a folha geral)." })) : null].filter(Boolean)));
+  mgEdAjusta(box);
 }
 // folha de um paciente na tela (editável)
 function fdFolhaTela(id){
