@@ -701,6 +701,7 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 .mg-sv td.sp{padding:1px 4px}
 .mg-sv td.sp svg{display:block;width:76px;height:18px;margin:0 auto}
 .mg-sv tr{break-inside:avoid;page-break-inside:avoid}
+.mg-bht{margin-bottom:5px}
 .mg-bh{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .mg-bh div{border:1px solid #D9E0E8;border-radius:6px;padding:4px 8px;background:#F4F7FA}
 .mg-bh b{font-size:1.08em}
@@ -2021,9 +2022,9 @@ body[data-view="list"] .bottom .in{max-width:960px}
           <li>Volte aqui e cole na caixa abaixo.</li>
         </ol>
       </details>
-      <p class="sub">Cole o que a extração do MV copiou, ou abra o arquivo .json que ela baixou: o JSON do extrator (vários pacientes) ou da visão geral (começam com “{”), a resposta da Prescrição Médica (amf.mv, começa com “data:application/x-amf”) ou o texto do laudo de imagem (Ctrl+A e Ctrl+C dentro do laudo). O tipo é reconhecido sozinho. Nada é gravado antes de você conferir a prévia e tocar em “Importar selecionados”; campos já preenchidos só são trocados se você marcar. O conteúdo colado fica só neste aparelho.</p>
+      <p class="sub">Cole o que a extração do MV copiou, ou abra o arquivo .json que ela baixou: o JSON do extrator (vários pacientes, um ou mais dias) ou da visão geral (começam com “{”), a resposta da Prescrição Médica (amf.mv, começa com “data:application/x-amf”) ou o texto do laudo de imagem (Ctrl+A e Ctrl+C dentro do laudo). Em “Abrir arquivo” também entra o PDF que o MV gera no “Imprimir” da evolução médica e o PDF do laudo de imagem (lidos neste aparelho). O tipo é reconhecido sozinho. Nada é gravado antes de você conferir a prévia e tocar em “Importar selecionados”; campos já preenchidos só são trocados se você marcar. O conteúdo colado fica só neste aparelho.</p>
       <div class="fld"><label for="imvTxt">Conteúdo copiado do MV</label><div class="inp"><textarea id="imvTxt" rows="7" spellcheck="false" autocomplete="off"></textarea></div></div>
-      <div class="acts imv-arq"><button class="btn primary" type="button" id="imvLer">Ler</button><button class="btn" type="button" id="imvArqBtn">Abrir arquivo (.json)</button><input type="file" id="imvArq" accept=".json,.txt,application/json,text/plain" hidden></div>
+      <div class="acts imv-arq"><button class="btn primary" type="button" id="imvLer">Ler</button><button class="btn" type="button" id="imvArqBtn">Abrir arquivo (.json ou PDF)</button><input type="file" id="imvArq" accept=".json,.txt,.pdf,application/json,text/plain,application/pdf" hidden></div>
       <div id="imvPrev" hidden>
         <h4 class="mv-h" id="imvTipo"></h4>
         <p class="imv-aviso" id="imvDia" role="alert" hidden></p>
@@ -2135,7 +2136,7 @@ if (!Element.prototype.replaceChildren) {
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-11c";
+const APP_VERSAO = "2026-12-13a";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -3763,7 +3764,7 @@ function importBackup(file){
         if (!p || typeof p.data !== "object") continue;
         const clean = {};
         for (const [k, v] of Object.entries(p.data)){
-          if (typeof v === "string") clean[k] = /^mv_\w+_j$/.test(k) ? v.slice(0, 200000) : v.slice(0, 10000);
+          if (typeof v === "string") clean[k] = /^mv_(\w+_j|presc|interc|evol|enf|outras_evol|sv|bh)$/.test(k) ? v.slice(0, 200000) : v.slice(0, 10000);
           else if (Array.isArray(v)) clean[k] = v.filter(x => typeof x === "string").slice(0, 30);
         }
         const nid = store.patients[id] ? uid() : id;
@@ -7521,9 +7522,10 @@ $("#mvApply").addEventListener("click", () => {
   else Object.assign(global, api);
 })(typeof window !== 'undefined' ? window : globalThis);
 
-/* funções de leitura do JSON do extrator: arquivo mv-importar.js do autor (10/12/2026), colado sem mudanças;
-   define window.mvLerEntrada, mvResumo, mvTextoPrescricao, mvTextoBalanco, mvTextoSinaisVitais, mvInterconsultas,
-   mvEvolucoes, mvExamesImagem… Só leem e formatam; gravar na ficha é o bloco "IMPORTAR DO MV" abaixo. */
+/* funções de leitura do JSON do extrator: arquivo mv-importar.js do autor (versão do pacote de 13/12/2026, extrator 1.5), colado sem mudanças;
+   define window.mvLerEntrada, mvResumo, mvTextoIdentificacao, mvTextoPrescricao, mvTextoBalanco, mvTextoSinaisVitais, mvInterconsultas,
+   mvEvolucoesEnfermagem, mvOutrasEvolucoes, mvEvolucoes, mvAnotacoesEnfermagem, mvExamesImagem… Só leem e formatam; gravar na ficha é o
+   bloco "IMPORTAR DO MV" abaixo. */
 /*
  * mv-importar.js — funções prontas para o site (anamnesia.net.br) ler o JSON do mv-extrator.js.
  * JavaScript puro, sem dependências. Colar num <script> do index.html.
@@ -7558,14 +7560,20 @@ $("#mvApply").addEventListener("click", () => {
     var img = lista(p.exames_imagem);
     var avisos = [];
     if (p.erro) avisos.push('extração falhou: ' + p.erro);
-    ['prescricao', 'balanco_hidrico', 'sinais_vitais', 'intercorrencias_interconsultas', 'exames_imagem'].forEach(function (k) {
+    ['prescricao', 'balanco_hidrico', 'sinais_vitais', 'intercorrencias_interconsultas', 'evolucoes_enfermagem', 'outras_evolucoes', 'exames_imagem'].forEach(function (k) {
       if (temErro(p[k])) avisos.push(k + ': ' + p[k].erro);
     });
+    lista(p.avisos).forEach(function (a) { avisos.push(txt(a)); });
+    lista(p.evolucoes_medicas).concat(lista(p.anotacoes_enfermagem)).forEach(function (e) { if (e && e.texto_obs) avisos.push(txt(e.tipo) + ' ' + txt(e.registrado) + ': ' + e.texto_obs); });
     return {
       prontuario: txt(id.prontuario), atendimento: txt(id.atendimento), nome: txt(id.nome), leito: txt(id.leito),
       prescricoes: lista(p.prescricao).length, itens_prescricao: itens,
       interconsultas: lista(p.intercorrencias_interconsultas).length,
+      evolucoes_enfermagem: lista(p.evolucoes_enfermagem).length,
+      outras_evolucoes: lista(p.outras_evolucoes).length,
       evolucoes: lista(p.evolucoes_medicas).length,
+      evolucoes_com_texto: lista(p.evolucoes_medicas).filter(function (e) { return !!e.texto; }).length,
+      anotacoes_enfermagem: lista(p.anotacoes_enfermagem).length,
       evolucoes_com_texto: lista(p.evolucoes_medicas).filter(function (e) { return !!e.texto; }).length,
       exames_imagem: img.length, laudos: img.filter(function (e) { return e.laudo && e.laudo.laudo; }).length,
       tem_balanco: !!(p.balanco_hidrico && !temErro(p.balanco_hidrico)),
@@ -7611,23 +7619,32 @@ $("#mvApply").addEventListener("click", () => {
     return blocos.join('\n\n');
   }
 
-  // 5) Balanço hídrico em texto.
+  // 5) Balanço hídrico em texto. Com período de vários dias (extrator 1.3), sai um bloco por dia.
   function mvTextoBalanco(p) {
-    var b = p.balanco_hidrico; if (!b || temErro(b)) return '';
-    var l = ['Balanço hídrico ' + txt(b.data) + ': ganhos ' + num(b.ganhos_ml) + ' mL | perdas ' + num(b.perdas_ml) + ' mL | saldo do dia ' + num(b.saldo_dia_ml) + ' mL | saldo da internação ' + num(b.saldo_internacao_ml) + ' mL'];
-    function det(rot, arr) { if (lista(arr).length) l.push(rot + ': ' + arr.map(function (x) { return txt(x.item) + ' ' + num(x.total_ml) + ' mL'; }).join('; ')); }
-    det('Ganhos', b.ganhos); det('Perdas', b.perdas);
-    return l.join('\n');
+    var dias = lista(p.balanco_hidrico_dias).filter(function (b) { return b && !temErro(b); });
+    if (!dias.length && p.balanco_hidrico && !temErro(p.balanco_hidrico)) dias = [p.balanco_hidrico];
+    return dias.map(function (b) {
+      var l = ['Balanço hídrico ' + txt(b.data) + ': ganhos ' + num(b.ganhos_ml) + ' mL | perdas ' + num(b.perdas_ml) + ' mL | saldo do dia ' + num(b.saldo_dia_ml) + ' mL | saldo da internação ' + num(b.saldo_internacao_ml) + ' mL'];
+      function det(rot, arr) { if (lista(arr).length) l.push(rot + ': ' + arr.map(function (x) { return txt(x.item) + ' ' + num(x.total_ml) + ' mL'; }).join('; ')); }
+      det('Ganhos', b.ganhos); det('Perdas', b.perdas);
+      return l.join('\n');
+    }).join('\n');
   }
 
-  // 6) Sinais vitais do dia em texto (mínimo, máximo, último).
+  // 6) Sinais vitais em texto (mínimo, máximo, último). Medidas sem valor são ignoradas;
+  //    quando o período tem mais de um dia, o último valor sai com a data.
   function mvTextoSinaisVitais(p) {
     if (temErro(p.sinais_vitais)) return '';
     return lista(p.sinais_vitais).map(function (s) {
-      var m = lista(s.medidas), ult = m.length ? m[m.length - 1] : null, u = s.unidade ? ' ' + s.unidade : '';
-      return (s.sigla || s.sinal) + ': ' + (m.length > 1 ? 'mín ' + num(s.minimo) + ' | máx ' + num(s.maximo) + ' | ' : '') +
-        'último ' + num(s.ultimo) + u + (ult ? ' (' + ult.hora + ')' : '') + (m.length > 1 ? ' — ' + m.length + ' medidas' : '');
-    }).join('\n');
+      var m = lista(s.medidas).filter(function (x) { return x && x.valor != null && x.valor !== ''; });
+      if (!m.length) return '';
+      var ult = m[m.length - 1], u = s.unidade ? ' ' + s.unidade : '';
+      var variosDias = m.some(function (x) { return x.data && x.data !== m[0].data; });
+      var quando = (variosDias && ult.data ? ult.data.slice(0, 5) + ' ' : '') + txt(ult.hora);
+      var ultimo = s.ultimo != null ? s.ultimo : ult.valor;
+      return (s.sigla || s.sinal) + ': ' + (m.length > 1 && s.minimo != null ? 'mín ' + num(s.minimo) + ' | máx ' + num(s.maximo) + ' | ' : '') +
+        'último ' + num(ultimo) + u + ' (' + quando + ')' + (m.length > 1 ? ' — ' + m.length + ' medidas' : '');
+    }).filter(Boolean).join('\n');
   }
 
   // 7) Interconsultas/intercorrências: uma entrada por registro, com chave para não duplicar.
@@ -7644,10 +7661,37 @@ $("#mvApply").addEventListener("click", () => {
     });
   }
 
-  // 8) Evoluções médicas: só as que têm texto (hoje o extrator ainda não traz o texto).
+  // 7b) Evoluções de enfermagem e de outros profissionais (texto completo), com chave para não duplicar.
+  function notas(arr, prefixo) {
+    if (temErro(arr)) return [];
+    return lista(arr).map(function (x) {
+      return {
+        chave: prefixo + '|' + txt(x.hora) + '|' + txt(x.autor),
+        tipo: txt(x.tipo), grupo: txt(x.grupo), data_hora: txt(x.hora), data: txt(x.hora).slice(0, 10), autor: txt(x.autor), conselho: txt(x.conselho),
+        texto: txt(x.texto),
+        texto_com_cabecalho: '[' + txt(x.hora) + ' — ' + txt(x.tipo) + ' — ' + txt(x.autor) + (x.conselho ? ' (' + x.conselho + ')' : '') + ']\n' + txt(x.texto)
+      };
+    });
+  }
+  function mvEvolucoesEnfermagem(p) { return notas(p.evolucoes_enfermagem, 'enf'); }
+  function mvOutrasEvolucoes(p) { return notas(p.outras_evolucoes, 'evo'); }
+
+  // 8) Evoluções e anamneses médicas: só as que têm texto (a partir do extrator 1.4 o texto vem preenchido).
   function mvEvolucoes(p) {
     return lista(p.evolucoes_medicas).filter(function (e) { return !!e.texto; }).map(function (e) {
-      return { chave: 'ev|' + txt(e.id_registro), data_hora: txt(e.registrado), data: txt(e.registrado).slice(0, 10), autor: txt(e.autor), texto: txt(e.texto) };
+      return { chave: 'ev|' + txt(e.id_registro), tipo: txt(e.tipo), titulo: txt(e.titulo), data_hora: txt(e.registrado), data: txt(e.registrado).slice(0, 10),
+        autor: txt(e.autor), conselho: txt(e.conselho), assinada: e.situacao === 'SIGNED',
+        texto: txt(e.texto), secoes: e.secoes || {}, sinais_vitais: e.sinais_vitais || {}, risco_tev: lista(e.risco_tev),
+        texto_com_cabecalho: '[' + txt(e.registrado) + ' — ' + txt(e.tipo) + ' — ' + txt(e.autor) + (e.conselho ? ' (' + e.conselho + ')' : '') + ']\n' + txt(e.texto) };
+    });
+  }
+
+  // 8b) Anotações de enfermagem (técnico e admissão do enfermeiro), quando a opção foi marcada no extrator.
+  function mvAnotacoesEnfermagem(p) {
+    if (temErro(p.anotacoes_enfermagem)) return [];
+    return lista(p.anotacoes_enfermagem).filter(function (e) { return !!e.texto; }).map(function (e) {
+      return { chave: 'anot|' + txt(e.id_registro), tipo: txt(e.tipo), data_hora: txt(e.registrado), data: txt(e.registrado).slice(0, 10), autor: txt(e.autor), conselho: txt(e.conselho),
+        texto: txt(e.texto), texto_com_cabecalho: '[' + txt(e.registrado) + ' — ' + txt(e.tipo) + ' — ' + txt(e.autor) + (e.conselho ? ' (' + e.conselho + ')' : '') + ']\n' + txt(e.texto) };
     });
   }
 
@@ -7674,11 +7718,338 @@ $("#mvApply").addEventListener("click", () => {
   }
 
   var api = { mvLerEntrada: mvLerEntrada, mvResumo: mvResumo, mvTextoIdentificacao: mvTextoIdentificacao, mvTextoPrescricao: mvTextoPrescricao,
-    mvTextoBalanco: mvTextoBalanco, mvTextoSinaisVitais: mvTextoSinaisVitais, mvInterconsultas: mvInterconsultas, mvEvolucoes: mvEvolucoes,
+    mvTextoBalanco: mvTextoBalanco, mvTextoSinaisVitais: mvTextoSinaisVitais, mvInterconsultas: mvInterconsultas, mvEvolucoesEnfermagem: mvEvolucoesEnfermagem, mvOutrasEvolucoes: mvOutrasEvolucoes, mvEvolucoes: mvEvolucoes, mvAnotacoesEnfermagem: mvAnotacoesEnfermagem,
     mvExamesImagem: mvExamesImagem, mvTextoExamesImagem: mvTextoExamesImagem };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else for (var k in api) global[k] = api[k];
 })(typeof window !== 'undefined' ? window : this);
+
+/* leitor dos documentos impressos do MV (PDF ou texto copiado): arquivo mv-documentos.js do autor (pacote de 13/12/2026), colado sem
+   mudanças; define window.lerDocumentoMV, lerEvolucaoMV, lerLaudoMV, textoPDF e tipoDocumento. Lê o PDF no próprio navegador
+   (DecompressionStream); não guarda CPF, cartão do SUS, data de nascimento nem nome da mãe. */
+/*
+ * mv-documentos.js — lê documentos impressos do MV (PDF ou texto copiado) e devolve JSON.
+ *   - Evolução médica (botão "Imprimir" da aba Evolução Médica)
+ *   - Laudo de exame de imagem (PDF do Centro de Diagnóstico)
+ * JavaScript puro, sem dependências. Roda no navegador (e no Node, para testes).
+ * Não guarda CPF, Cartão Nacional de Saúde, data de nascimento nem nome da mãe.
+ * Uso: const r = await lerDocumentoMV(arquivoPDF_em_Uint8Array_ou_textoColado);
+ */
+(function (global) {
+  'use strict';
+  // ================= leitor de PDF (texto) =================
+  const bin = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return s; };
+  async function inflate(str) {
+    const u = new Uint8Array(str.length); for (let i = 0; i < str.length; i++) u[i] = str.charCodeAt(i) & 255;
+    const ds = new DecompressionStream('deflate');
+    const w = ds.writable.getWriter(); w.write(u).catch(() => {}); w.close().catch(() => {});
+    const r = ds.readable.getReader(); const partes = []; let n = 0;
+    try { for (;;) { const { value, done } = await r.read(); if (done) break; partes.push(value); n += value.length; } } catch (e) { /* stream truncado: usa o que veio */ }
+    const out = new Uint8Array(n); let o = 0; for (const p of partes) { out.set(p, o); o += p.length; }
+    return bin(out);
+  }
+  function a85(s) {
+    s = s.replace(/\s+/g, ''); if (s.startsWith('<~')) s = s.slice(2); const e = s.indexOf('~>'); if (e >= 0) s = s.slice(0, e);
+    let o = '', g = [];
+    for (const ch of s) {
+      if (ch === 'z' && !g.length) { o += '\0\0\0\0'; continue; }
+      g.push(ch.charCodeAt(0) - 33);
+      if (g.length === 5) { let v = 0; for (const d of g) v = v * 85 + d; o += String.fromCharCode(v >>> 24 & 255, v >>> 16 & 255, v >>> 8 & 255, v & 255); g = []; }
+    }
+    if (g.length) { const n = g.length; while (g.length < 5) g.push(84); let v = 0; for (const d of g) v = v * 85 + d; o += String.fromCharCode(v >>> 24 & 255, v >>> 16 & 255, v >>> 8 & 255, v & 255).slice(0, n - 1); }
+    return o;
+  }
+  const ahex = s => { s = s.replace(/[\s>]/g, ''); if (s.length % 2) s += '0'; let o = ''; for (let k = 0; k < s.length; k += 2) o += String.fromCharCode(parseInt(s.substr(k, 2), 16)); return o; };
+  // tokenizador genérico (dicionários e conteúdo de página)
+  function tokens(s) {
+    const t = []; let i = 0; const n = s.length;
+    const ws = c => c === ' ' || c === '\n' || c === '\r' || c === '\t' || c === '\f' || c === '\0';
+    const delim = c => '()<>[]{}/%'.includes(c);
+    while (i < n) {
+      const c = s[i];
+      if (ws(c)) { i++; continue; }
+      if (c === '%') { while (i < n && s[i] !== '\n' && s[i] !== '\r') i++; continue; }
+      if (c === '(') { let d = 1, out = ''; i++;
+        while (i < n && d > 0) { const ch = s[i];
+          if (ch === '\\') { const nx = s[i + 1];
+            if (nx >= '0' && nx <= '7') { let oc = ''; let k = i + 1; while (k < i + 4 && s[k] >= '0' && s[k] <= '7') oc += s[k++]; out += String.fromCharCode(parseInt(oc, 8) & 255); i = k; continue; }
+            const m = { n: '\n', r: '\r', t: '\t', b: '\b', f: '\f' }; if (nx === '\r') { i += s[i + 2] === '\n' ? 3 : 2; continue; } if (nx === '\n') { i += 2; continue; }
+            out += m[nx] !== undefined ? m[nx] : nx; i += 2; continue; }
+          if (ch === '(') d++; else if (ch === ')') { d--; if (!d) break; }
+          out += ch; i++; }
+        i++; t.push({ s: out }); continue; }
+      if (c === '<' && s[i + 1] === '<') { t.push('<<'); i += 2; continue; }
+      if (c === '>' && s[i + 1] === '>') { t.push('>>'); i += 2; continue; }
+      if (c === '<') { const j = s.indexOf('>', i); let h = s.slice(i + 1, j).replace(/\s+/g, ''); if (h.length % 2) h += '0';
+        let out = ''; for (let k = 0; k < h.length; k += 2) out += String.fromCharCode(parseInt(h.substr(k, 2), 16)); t.push({ s: out, hex: true }); i = j + 1; continue; }
+      if (c === '[' || c === ']' || c === '{' || c === '}') { t.push(c); i++; continue; }
+      if (c === '/') { let j = i + 1; while (j < n && !ws(s[j]) && !delim(s[j])) j++; t.push({ n: s.slice(i + 1, j).replace(/#([0-9a-f]{2})/gi, (m, h) => String.fromCharCode(parseInt(h, 16))) }); i = j; continue; }
+      let j = i; while (j < n && !ws(s[j]) && !delim(s[j])) j++;
+      if (j === i) { i++; continue; }
+      const w = s.slice(i, j); i = j;
+      if (/^[+-]?(\d+\.?\d*|\.\d+)$/.test(w)) t.push(+w); else t.push({ op: w });
+    }
+    return t;
+  }
+  // converte tokens em objetos (dicionários/arrays/referências)
+  function parseObj(tk, p = { i: 0 }) {
+    const t = tk[p.i++];
+    if (t === '<<') { const d = {}; while (tk[p.i] !== '>>' && p.i < tk.length) { const k = tk[p.i++]; d[k.n] = parseObj(tk, p); } p.i++; return d; }
+    if (t === '[') { const a = []; while (tk[p.i] !== ']' && p.i < tk.length) a.push(parseObj(tk, p)); p.i++; return a; }
+    if (typeof t === 'number' && typeof tk[p.i] === 'number' && tk[p.i + 1] && tk[p.i + 1].op === 'R') { p.i += 2; return { ref: t }; }
+    return t;
+  }
+  async function abrirPDF(raw) {
+    const objs = {}; const re = /(\d+)\s+(\d+)\s+obj\b/g; let m;
+    while ((m = re.exec(raw))) {
+      const ini = m.index + m[0].length; const fim = raw.indexOf('endobj', ini); if (fim < 0) break;
+      let corpo = raw.slice(ini, fim); let stream = null;
+      const si = corpo.search(/stream\r?\n/);
+      if (si >= 0 && /^\s*<</.test(corpo)) { const head = corpo.slice(0, si); const ms = corpo.slice(si).match(/^stream\r?\n/)[0];
+        let dados = corpo.slice(si + ms.length); dados = dados.replace(/\r?\n?endstream\s*$/, ''); corpo = head; stream = dados; }
+      const o = { dic: parseObj(tokens(corpo)), stream };
+      objs[m[1]] = o; re.lastIndex = fim;
+    }
+    const R = v => (v && v.ref !== undefined) ? (objs[v.ref] ? objs[v.ref].dic : null) : v;
+    async function dadosStream(o) {
+      if (!o || o.stream == null) return '';
+      let f = R(o.dic.Filter); if (Array.isArray(f)) f = f.map(x => x.n); else f = f ? [f.n] : [];
+      let s = o.stream; const L = R(o.dic.Length); if (typeof L === 'number' && L <= s.length) s = s.slice(0, L);
+      for (const fl of f) { if (fl === 'FlateDecode' || fl === 'Fl') s = await inflate(s); else if (fl === 'ASCII85Decode' || fl === 'A85') s = a85(s); else if (fl === 'ASCIIHexDecode' || fl === 'AHx') s = ahex(s); else throw new Error('filtro ' + fl + ' não suportado'); }
+      return s;
+    }
+    // objetos dentro de ObjStm
+    for (const [num, o] of Object.entries(objs)) if (o.dic && o.dic.Type && o.dic.Type.n === 'ObjStm') {
+      const s = await dadosStream(o); const N = o.dic.N, F = o.dic.First; const cab = tokens(s.slice(0, F));
+      for (let k = 0; k < N; k++) { const on = cab[2 * k], off = cab[2 * k + 1]; const fimO = k + 1 < N ? F + cab[2 * k + 3] : s.length;
+        if (!objs[on]) objs[on] = { dic: parseObj(tokens(s.slice(F + off, fimO))), stream: null }; }
+    }
+    return { objs, R, dadosStream, refObj: v => (v && v.ref !== undefined) ? objs[v.ref] : null };
+  }
+  const WIN = { 128: '€', 130: '‚', 131: 'ƒ', 132: '„', 133: '…', 134: '†', 135: '‡', 136: 'ˆ', 137: '‰', 138: 'Š', 139: '‹', 140: 'Œ', 142: 'Ž', 145: '‘', 146: '’', 147: '“', 148: '”', 149: '•', 150: '–', 151: '—', 152: '˜', 153: '™', 154: 'š', 155: '›', 156: 'œ', 158: 'ž', 159: 'Ÿ' };
+  const GLIFOS = { space: ' ', quotesingle: "'", bullet: '•', endash: '–', emdash: '—', quotedblleft: '“', quotedblright: '”', quoteleft: '‘', quoteright: '’' };
+  function cmap(s) {
+    const map = {}; let bytes = 1;
+    const hx = h => h.replace(/[<>\s]/g, '');
+    const uni = h => { h = hx(h); let o = ''; for (let k = 0; k < h.length; k += 4) o += String.fromCharCode(parseInt(h.substr(k, 4), 16)); return o; };
+    for (const b of s.matchAll(/begincodespacerange([\s\S]*?)endcodespacerange/g)) { const h = (b[1].match(/<([0-9a-f]+)>/i) || [])[1]; if (h) bytes = h.length / 2; }
+    for (const b of s.matchAll(/beginbfchar([\s\S]*?)endbfchar/g)) for (const x of b[1].matchAll(/<([0-9a-f]+)>\s*<([0-9a-f]+)>/gi)) map[parseInt(x[1], 16)] = uni(x[2]);
+    for (const b of s.matchAll(/beginbfrange([\s\S]*?)endbfrange/g)) for (const x of b[1].matchAll(/<([0-9a-f]+)>\s*<([0-9a-f]+)>\s*(<[0-9a-f]+>|\[[^\]]*\])/gi)) {
+      const a = parseInt(x[1], 16), z = parseInt(x[2], 16);
+      if (x[3][0] === '[') { const l = [...x[3].matchAll(/<([0-9a-f]+)>/gi)]; for (let c = a; c <= z && c - a < l.length; c++) map[c] = uni(l[c - a][1]); }
+      else { const base = hx(x[3]); const pre = base.slice(0, -4), last = parseInt(base.slice(-4), 16); for (let c = a; c <= z; c++) map[c] = uni(pre + (last + c - a).toString(16).padStart(4, '0')); }
+    }
+    return { map, bytes };
+  }
+  async function fonte(pdf, f) {
+    const d = pdf.R(f) || {}; const out = { bytes: d.Subtype && d.Subtype.n === 'Type0' ? 2 : 1, map: null, dif: {} };
+    if (d.ToUnicode) { const cm = cmap(await pdf.dadosStream(pdf.refObj(d.ToUnicode))); out.map = cm.map; if (d.Subtype && d.Subtype.n === 'Type0') out.bytes = cm.bytes || 2; }
+    const enc = pdf.R(d.Encoding);
+    if (enc && enc.Differences) { let c = 0; for (const x of enc.Differences) { if (typeof x === 'number') c = x; else if (x && x.n) out.dif[c++] = x.n; } }
+    return out;
+  }
+  function decodifica(s, f) {
+    let o = '';
+    for (let i = 0; i < s.length; i += f.bytes) {
+      const c = f.bytes === 2 ? (s.charCodeAt(i) << 8 | s.charCodeAt(i + 1)) : s.charCodeAt(i);
+      if (f.map && f.map[c] !== undefined) { o += f.map[c]; continue; }
+      if (f.dif[c]) { const g = f.dif[c]; if (GLIFOS[g]) { o += GLIFOS[g]; continue; } if (/^uni[0-9A-F]{4}$/.test(g)) { o += String.fromCharCode(parseInt(g.slice(3), 16)); continue; } if (g.length === 1) { o += g; continue; } }
+      o += WIN[c] || String.fromCharCode(c);
+    }
+    return o;
+  }
+  const mult = (a, b) => [a[0] * b[0] + a[1] * b[2], a[0] * b[1] + a[1] * b[3], a[2] * b[0] + a[3] * b[2], a[2] * b[1] + a[3] * b[3], a[4] * b[0] + a[5] * b[2] + b[4], a[4] * b[1] + a[5] * b[3] + b[5]];
+  async function textoPagina(pdf, pg) {
+    const res = pdf.R(pg.Resources) || {}; const fontes = pdf.R(res.Font) || {}; const cache = {};
+    let conteudo = ''; const cs = pdf.R(pg.Contents) ? pg.Contents : null;
+    const lista = Array.isArray(cs) ? cs : [cs];
+    for (const c of lista) conteudo += (await pdf.dadosStream(pdf.refObj(c) || null)) + '\n';
+    const tk = tokens(conteudo); const pilha = []; const frag = [];
+    let ctm = [1, 0, 0, 1, 0, 0], tm = [1, 0, 0, 1, 0, 0], tlm = tm, fn = null, fs = 10, lead = 0, ops = [];
+    const mostra = async str => { if (!fn) return; const f = cache[fn] || (cache[fn] = await fonte(pdf, fontes[fn])); const m = mult(tm, ctm);
+      frag.push({ x: m[4], y: m[5], t: decodifica(str, f), h: Math.abs(fs * (m[3] || m[0] || 1)) }); };
+    for (const t of tk) {
+      if (!t || t.op === undefined) { ops.push(t); continue; }
+      const a = ops; ops = [];
+      switch (t.op) {
+        case 'q': pilha.push(ctm); break; case 'Q': ctm = pilha.pop() || ctm; break;
+        case 'cm': ctm = mult(a.slice(-6), ctm); break;
+        case 'BT': tm = tlm = [1, 0, 0, 1, 0, 0]; break;
+        case 'Tf': fn = a[a.length - 2] && a[a.length - 2].n; fs = a[a.length - 1]; break;
+        case 'TL': lead = a[0]; break;
+        case 'Tm': tm = tlm = a.slice(-6); break;
+        case 'Td': tlm = mult([1, 0, 0, 1, a[0], a[1]], tlm); tm = tlm; break;
+        case 'TD': lead = -a[1]; tlm = mult([1, 0, 0, 1, a[0], a[1]], tlm); tm = tlm; break;
+        case 'T*': tlm = mult([1, 0, 0, 1, 0, -lead], tlm); tm = tlm; break;
+        case 'Tj': if (a[0] && a[0].s !== undefined) await mostra(a[0].s); break;
+        case "'": tlm = mult([1, 0, 0, 1, 0, -lead], tlm); tm = tlm; if (a[0] && a[0].s !== undefined) await mostra(a[0].s); break;
+        case '"': tlm = mult([1, 0, 0, 1, 0, -lead], tlm); tm = tlm; if (a[2] && a[2].s !== undefined) await mostra(a[2].s); break;
+        case 'TJ': { const arr = []; let k = a.indexOf('['); if (k < 0) k = 0; for (let j = k + 1; j < a.length && a[j] !== ']'; j++) arr.push(a[j]);
+          let s = ''; for (const x of arr) { if (x && x.s !== undefined) s += x.s; else if (typeof x === 'number' && x < -180) s += '\u0001'; }
+          if (!fn) break; const f = cache[fn] || (cache[fn] = await fonte(pdf, fontes[fn]));
+          const txt = s.split('\u0001').map(p => decodifica(p, f)).join(' '); const m = mult(tm, ctm);
+          frag.push({ x: m[4], y: m[5], t: txt, h: Math.abs(fs * (m[3] || m[0] || 1)) }); break; }
+        default: break;
+      }
+      // TJ precisa dos colchetes: reconstrói a lista de operandos
+      if (t.op === undefined) ops.push(t);
+    }
+    return frag;
+  }
+  // tokens "[" e "]" entram como operandos do TJ
+  async function textoPDF(u8) {
+    const pdf = await abrirPDF(bin(u8));
+    const raiz = Object.values(pdf.objs).find(o => o.dic && o.dic.Type && o.dic.Type.n === 'Pages' && !o.dic.Parent);
+    const paginas = [];
+    const anda = d => { for (const k of (pdf.R(d.Kids) || [])) { const kd = pdf.R(k); if (!kd) continue; if (kd.Type && kd.Type.n === 'Pages') anda(kd); else paginas.push(kd); } };
+    if (raiz) anda(raiz.dic); else paginas.push(...Object.values(pdf.objs).filter(o => o.dic && o.dic.Type && o.dic.Type.n === 'Page').map(o => o.dic));
+    const saida = [];
+    for (const pg of paginas) {
+      const fr = (await textoPagina(pdf, pg)).filter(f => f.t && f.t.trim());
+      fr.sort((a, b) => b.y - a.y || a.x - b.x);
+      const linhas = [];
+      for (const f of fr) { const l = linhas[linhas.length - 1]; if (l && Math.abs(l.y - f.y) <= Math.max(2, f.h * 0.35)) l.f.push(f); else linhas.push({ y: f.y, f: [f] }); }
+      saida.push(linhas.map(l => l.f.sort((a, b) => a.x - b.x).map(f => f.t).join(' ').replace(/\s+/g, ' ').trim()));
+    }
+    return saida; // uma lista de linhas por página
+  }
+
+  // ================= interpretação do laudo =================
+  const limpa = s => (s == null ? null : String(s).replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim() || null);
+  function lerLaudo(paginas) {
+    const todas = [];
+    paginas.forEach((ls, i) => { const sep = ls.findIndex(l => /^_{10,}$/.test(l.trim())); todas.push(...(i > 0 && sep >= 0 ? ls.slice(sep + 1) : ls)); });
+    const sep = todas.findIndex(l => /^_{10,}$/.test(l.trim()));
+    const cab = (sep >= 0 ? todas.slice(0, sep) : todas.slice(0, 12)).join('\n');
+    const resto = sep >= 0 ? todas.slice(sep + 1) : todas;
+    const pega = re => { const m = cab.match(re); return m ? limpa(m[1]) : null; };
+    const corpo = []; let laudador = null, crm = null;
+    for (const l of resto) {
+      if (/^CRM\s*[-:/]?\s*\d+/i.test(l)) { crm = l.replace(/^CRM\s*[-:/]?\s*/i, '').trim(); laudador = corpo.pop() || null; continue; }
+      if (/www\.|CEP:\s*\d|Tel:\s*\(?\d/i.test(l)) continue;
+      corpo.push(l);
+    }
+    return {
+      procedimento: (pega(/Procedimento:\s*([\s\S]*?)\s*(Dt\.?\s*Proced|Solicitante:|$)/i) || '').replace(/\s+/g, ' ') || null,
+      data_procedimento: pega(/Dt\.?\s*Proced\.?:\s*(\d{2}\/\d{2}\/\d{4})/i),
+      laudador, crm, laudo: limpa(corpo.join('\n'))
+    };
+  }
+
+  // ================= evolução / anamnese (documento impresso do MV) =================
+  const RX_CAB = [/^Andar\/Ala\/Leito:?\s*$/, /^Dt\. Internação:?\s*$/, /^DT\.Registro:?\s*$/, /^GRUPO SANTA CASA/i, /^Data Nascimento:/, /^Mãe:/,
+    /^Médico Assistente:/, /^Nome Social:/, /^Carteira Nacional de Saúde/];
+  const RX_RODAPE = [/^Assinatura\/Carimbo$/, /^MEDICO\(A\):/, /Fone:\s*\(/, /^https?:\/\/qrcode/i, /^Valide o documento/i, /^Código:\s*\w+$/,
+    /^Documento assinado digitalmente/i, /CPF\s*\d{3}\.?\d{3}\.?\d{3}-?\d{2}/, /^Estado: Assinatura/i, /^NOTA: TODAS AS INFORMA/i];
+  const ROTULOS = [
+    ['tipo_evolucao', /^Tipo de evolução:\s*/], ['especialidade', /^Especialidade:\s*/], ['proporcionalidade', /^Proporcionalidade terapêutica:\s*/],
+    ['cid_principal', /^CID Principal:\s*/], ['cid_2', /^CID 2:\s*/], ['cid_3', /^CID 3:\s*/], ['cid_4', /^CID 4:\s*/], ['cid_5', /^CID 5:\s*/],
+    ['lista_problemas', /^Lista de problemas\/HMA\s*:?\s*/], ['antibioticos', /^Antibióticos:\s*/],
+    ['historia_pregressa', /^História pregressa \/ Medicamentos em uso:\s*/], ['alergia', /^Alergia:\s*/], ['substancias_alergicas', /^Substâncias Alérgicas:\s*/],
+    ['evolucao_diaria', /^Evolução diária:\s*/], ['_titulo_exame', /^EXAME FÍSICO$/], ['_sinais_vitais', /^Sinais Vitais$/],
+    ['exame_fisico', /^Descrição do exame:\s*/], ['exames_complementares', /^Exames complementares:\s*/], ['conduta', /^CONDUTA DO DIA$/],
+    ['_protocolos', /^PROTOCOLOS MULTIDISCIPLINARES$/], ['_tev', /^AVALIAÇÃO DO RISCO DE TEV/], ['_planejamento', /^PLANEJAMENTO TERAPÊUTICO$/],
+    ['principal_problema', /^Qual o principal problema do paciente\?\s*/], ['plano_hoje', /^Qual o plano para hoje\?\s*/],
+    ['planos_anteriores_realizados', /^Os planos do dia anterior foram realizados\?\s*/], ['motivo', /^Motivo:\s*/], ['justificativa', /^Justificativa:\s*/],
+    ['falta_para_alta', /^O que falta para receber alta\?\s*/], ['previsao_alta', /^Previsão de alta:\s*/], ['alta_cancelada', /^Alta cancelada\?\s*/],
+    ['motivo_cancelamento', /^Motivo do cancelamento:\s*/], ['nova_previsao_alta', /^Nova data prevista para alta:\s*/], ['pre_alta', /^Pré-alta:\s*/]
+  ];
+  const linhasDe = e => Array.isArray(e) ? (Array.isArray(e[0]) ? e.flat() : e) : String(e || '').replace(/\r/g, '').split('\n');
+  function sinaisVitais(ls) {
+    const v = {};
+    const pega = (k, re) => { for (const l of ls) { const m = l.match(re); if (m) { v[k] = m[1].trim(); return; } } };
+    pega('pa', /PA:\s*(\d{2,3}\s*[x\/]\s*\d{2,3})/i); pega('fc', /FC:\s*(\d{2,3})\b/); pega('fr', /FR:\s*(\d{1,2})\b/);
+    pega('temperatura', /Tax:\s*(\d{2}(?:[.,]\d)?)/); pega('spo2', /SpO2:\s*(\d{2,3})/); pega('glasgow', /Glasgow:\s*(\d{1,2}(?:\s*-\s*[A-ZÇÃÉ]+)?)/i);
+    if (Object.keys(v).length) return v;
+    // formato colado: rótulos numa sequência e valores na outra
+    const rot = [], val = []; const mapa = { 'PA:': 'pa', 'FR:': 'fr', 'Tax:': 'temperatura', 'FC:': 'fc', 'SpO2:': 'spo2', 'Escala de Coma de Glasgow:': 'glasgow' };
+    for (const l of ls) { const s = l.trim(); if (mapa[s]) rot.push(mapa[s]); else if (/^\d/.test(s)) val.push(s); }
+    rot.forEach((k, i) => { if (val[i] !== undefined) v[k] = val[i]; });
+    return v;
+  }
+  function lerEvolucaoMV(entrada) {
+    let ls = linhasDe(entrada).map(l => String(l).replace(/\s+$/, '').replace(/^\s+/, ''));
+    const tudo = ls.join('\n');
+    const m1 = tudo.match(/Pront\.-Atend\.:\s*(\d+)\s*-\s*(\d+)/);
+    const pac = (tudo.match(/Paciente:\s*([^\n]+?)\s*(?:Nome Social:|\n|$)/) || [])[1] || null;
+    const ass = tudo.match(/Médico Assistente:\s*([^\n]*?)\s*Especialidade:\s*([^\n]*)/);
+    const aut = tudo.match(/MEDICO\(A\):\s*(.+?)\s*-\s*CRM\s*-\s*(\d+)(?:.*?Impressão:\s*(\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}))?(?:.*?Registro:\s*(\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}))?/);
+    const cab = ls.slice(0, 16);
+    const titulo = cab.find(l => /^[A-Za-zÀ-ú .\-]{4,60}\s\d{2}\/\d{2}\/\d{4}$/.test(l) && !/^Paciente/.test(l)) || null;
+    let leito = null; for (const l of cab) { const m = l.match(/^(?:\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}\s+)?(\d{2}[A-Z]\d{2,3})$/); if (m) { leito = m[1]; break; } }
+    let assistente = ass && ass[1] ? ass[1] : null;
+    if (!assistente && leito) { const i = ls.indexOf(leito); if (i >= 0 && /^[A-ZÀ-Ú ]{8,}$/.test(ls[i + 1] || '')) assistente = ls[i + 1]; }
+    const exatos = new Set([titulo, leito, pac, assistente].filter(Boolean));
+    const corpo = [];
+    for (let l of ls) {
+      if (!l) continue;
+      if (exatos.has(l)) continue;
+      if (/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}(\s+\d{2}[A-Z]\d{2,3})?$/.test(l)) continue;
+      if (pac && l.startsWith('Paciente: ' + pac)) continue;
+      if (RX_CAB.some(r => r.test(l)) || RX_RODAPE.some(r => r.test(l))) continue;
+      if (/^GRUPO SANTA CASA|Pront\.-Atend\.:/.test(l)) continue;
+      if (/^Tipo de evolução:/.test(l)) { const p = l.split(/\s+(?=Especialidade:)/); corpo.push(...p); continue; }
+      corpo.push(l);
+    }
+    const secoes = {}; let chave = '_inicio'; const bruto = { _inicio: [] };
+    for (const l of corpo) {
+      const r = ROTULOS.find(([, re]) => re.test(l));
+      if (r) { chave = r[0]; bruto[chave] = bruto[chave] || []; const resto = l.replace(r[1], '').trim(); if (resto) bruto[chave].push(resto); continue; }
+      (bruto[chave] = bruto[chave] || []).push(l);
+    }
+    for (const [k, v] of Object.entries(bruto)) {
+      if (k.startsWith('_')) continue;
+      const t = v.join('\n').trim(); if (t) secoes[k] = t;
+    }
+    const sv = sinaisVitais(bruto._sinais_vitais || []);
+    const tev = (bruto._tev || []).filter(l => !/\(\d+\s*pontos?\)|^pontos?\)$/.test(l) && !/^Fatores de risco/.test(l))
+      .map(l => l.replace(/\s+Qual\?$/, '')).filter(l => /:/.test(l) && l.replace(/\*?[^:*]*:/g, '').trim());
+    // texto limpo: corpo sem checklists de protocolos e de TEV
+    let pulando = false; const texto = [];
+    for (const l of corpo) {
+      if (/^PROTOCOLOS MULTIDISCIPLINARES$|^AVALIAÇÃO DO RISCO DE TEV/.test(l)) { pulando = true; texto.push(l === 'PROTOCOLOS MULTIDISCIPLINARES' ? '' : 'RISCO DE TEV/SANGRAMENTO'); if (/^AVALIAÇÃO/.test(l)) { tev.forEach(x => texto.push(x)); } continue; }
+      if (/^PLANEJAMENTO TERAPÊUTICO$/.test(l)) pulando = false;
+      if (!pulando) texto.push(l);
+    }
+    // tira rótulos vazios (ex.: "CID 2:" sem valor) do texto limpo
+    const ehRotulo = l => ROTULOS.some(([, re]) => re.test(l)) || /^(EXAME FÍSICO|Sinais Vitais|CONDUTA DO DIA|PLANEJAMENTO TERAPÊUTICO|RISCO DE TEV\/SANGRAMENTO)$/.test(l);
+    const vazio = l => { const r = ROTULOS.find(([, re]) => re.test(l)); return r && !l.replace(r[1], '').trim() && !/^(Lista de problemas|Antibióticos|História pregressa|Substâncias|Evolução diária|Descrição|Exames complementares|Qual o|O que falta)/.test(l); };
+    for (let i = texto.length - 1; i >= 0; i--) if (vazio(texto[i]) && (i + 1 >= texto.length || ehRotulo(texto[i + 1]) || !texto[i + 1])) texto.splice(i, 1);
+    return {
+      tipo_documento: 'evolucao',
+      prontuario: m1 ? m1[1] : null, atendimento: m1 ? m1[2] : null, paciente: pac, leito,
+      medico_assistente: assistente, especialidade_assistente: ass ? (ass[2] || '').trim() || null : null,
+      titulo, autor: aut ? aut[1] : null, crm: aut ? aut[2] : null, impresso: aut && aut[3] || null, registrado: aut && aut[4] || null,
+      secoes, sinais_vitais: sv, risco_tev: tev,
+      texto: texto.join('\n').replace(/\n{3,}/g, '\n\n').trim()
+    };
+  }
+
+  function lerLaudoMV(entrada) {
+    const pags = Array.isArray(entrada) ? (Array.isArray(entrada[0]) ? entrada : [entrada]) : [String(entrada || '').replace(/\r/g, '').split('\n').map(l => l.trim())];
+    return Object.assign({ tipo_documento: 'laudo' }, lerLaudo(pags));
+  }
+  function tipoDocumento(t) {
+    if (/MEDICO\(A\):.*CRM/.test(t) && /Pront\.-Atend\.:/.test(t)) return 'evolucao';
+    if (/Procedimento:/.test(t) && /Pedido:/.test(t)) return 'laudo';
+    return null;
+  }
+  // Entrada: Uint8Array/ArrayBuffer de um PDF, ou o texto copiado do documento.
+  async function lerDocumentoMV(entrada) {
+    let pags;
+    if (entrada instanceof ArrayBuffer) entrada = new Uint8Array(entrada);
+    if (entrada instanceof Uint8Array) pags = await textoPDF(entrada);
+    else pags = [String(entrada || '').replace(/\r/g, '').split('\n').map(l => l.trim())];
+    const t = pags.flat().join('\n');
+    const tipo = tipoDocumento(t);
+    if (tipo === 'evolucao') return lerEvolucaoMV(pags);
+    if (tipo === 'laudo') return lerLaudoMV(pags);
+    throw new Error('Documento não reconhecido (nem evolução, nem laudo do MV).');
+  }
+  const api = { lerDocumentoMV, lerEvolucaoMV, lerLaudoMV, textoPDF, tipoDocumento };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else Object.assign(global, api);
+})(typeof window !== 'undefined' ? window : globalThis);
 
 /* =====================================================================
    IMPORTAR DO MV (pedido do autor, 10/12/2026)
@@ -7690,6 +8061,10 @@ $("#mvApply").addEventListener("click", () => {
    - D. extrator (mv-extrator.js, "fonte": "MV PEP - extrator"): vários pacientes num JSON só, com identificação,
         prescrição vigente, balanço hídrico e sinais vitais do dia, intercorrências/interconsultas do dia, evoluções
         (por enquanto só o cabeçalho) e exames de imagem, com o laudo quando o leitor-laudos.js do autor o preencheu.
+   - E. documento impresso do MV (pacote de 13/12/2026): o PDF do "Imprimir" da evolução médica ou do laudo de imagem
+        ("Abrir arquivo"), ou o texto copiado da evolução impressa, lidos por lerDocumentoMV (arquivo mv-documentos.js do autor).
+   Extrator 1.3 a 1.5: período de 1 a 7 dias (periodo.inicio/fim), balanço por dia, medidas dos sinais com a data, evoluções
+   de enfermagem e de outros profissionais, anotações de enfermagem, texto das evoluções médicas e avisos.
    Cada paciente do conteúdo vai para uma ficha escolhida na prévia: achada pelo prontuário do MV (mv_pront) ou pelo
    atendimento (mv_atend); achada só pelo nome é "provável" e espera a confirmação do autor; sem ficha, o extrator
    propõe uma ficha nova (CTI ou enfermaria, pelo setor). Regras do pacote do autor (instrucoes-site-importar-mv.md):
@@ -7710,10 +8085,12 @@ function imvDetecta(txt){
   if (t.length > 100 && /^AA[A-P][A-Za-z0-9+/=\s]+$/.test(t)) return "amf";   // só o base64 (o pacote AMF começa com 0x00 e a versão, 0 a 3: "AAA"–"AAP")
   if (t[0] === "{"){ try { const j = JSON.parse(t);
     if (j && j.fonte === "MV PEP - extrator" && Array.isArray(j.pacientes)) return "extrator";
+    if (j && j.tipo_documento === "evolucao" && imvS(j.texto)) return "doc_evol";   // documento impresso já lido (lerDocumentoMV)
     if (j && j.paciente) return "visao_geral";
     if (j && Array.isArray(j.receitas)) return "prescricao";
-    if (j && /laudo de exame de imagem/i.test(imvS(j.fonte)) && imvS(j.laudo)) return "laudo_json";
+    if (j && (/laudo de exame de imagem/i.test(imvS(j.fonte)) || j.tipo_documento === "laudo") && imvS(j.laudo)) return "laudo_json";
   } catch (e) {} }
+  if (typeof window.tipoDocumento === "function" && window.tipoDocumento(t) === "evolucao") return "doc_evol_txt";   // evolução impressa, texto copiado
   if (typeof window.ehLaudoImagemMV === "function" && window.ehLaudoImagemMV(t)) return "laudo_imagem";
   return null;
 }
@@ -7730,10 +8107,15 @@ async function imvLe(txt){
     if (!j || !Array.isArray(j.receitas)) throw new Error("A prescrição decodificada veio sem receitas.");
     return { tipo: "prescricao", j };
   }
+  if (tipo === "doc_evol_txt"){
+    let j; try { j = await window.lerDocumentoMV(t); } catch (e){ throw new Error((e && e.message) || "Não foi possível ler o documento."); }
+    if (!j || !imvS(j.texto)) throw new Error("O documento foi reconhecido como evolução do MV, mas veio sem texto.");
+    return { tipo: "doc_evol", j };
+  }
   if (tipo === "laudo_imagem") return { tipo: "laudo", j: window.lerLaudoImagemMV(t) };
   if (tipo === "laudo_json") return { tipo: "laudo", j: JSON.parse(t) };
   if (t[0] === "{" && (!tipo || tipo === "extrator") && imvFn("mvLerEntrada")){ const r = window.mvLerEntrada(t); if (!r.ok) throw new Error(r.erro); }
-  if (!tipo) throw new Error("Formato não reconhecido. Cole o JSON do extrator ou da visão geral (começa com “{”), a resposta do amf.mv (começa com “data:application/x-amf”) ou o texto do laudo de imagem (Ctrl+A e Ctrl+C dentro do laudo).");
+  if (!tipo) throw new Error("Formato não reconhecido. Cole o JSON do extrator ou da visão geral (começa com “{”), a resposta do amf.mv (começa com “data:application/x-amf”), o texto do laudo de imagem (Ctrl+A e Ctrl+C dentro do laudo) ou o texto da evolução impressa; ou abra o PDF da evolução ou do laudo em “Abrir arquivo”.");
   return { tipo, j: JSON.parse(t) };
 }
 /* texto da prescrição (formato combinado com o autor): cabeçalho por receita, um bloco por grupo, "N. item — posologia" */
@@ -7777,7 +8159,7 @@ function imvConfere(M, d, cti){
 function imvCtx(p){
   const d = p.data, cti = p.tpl === "cti", mk = new Set();
   eachField(modelOf(TPL[p.tpl], d), f => keysOf(f).forEach(k => mk.add(k)));
-  const c = { p, d, cti, mk, ach: (...ks) => ks.find(k => mk.has(k)), rows: [], sobras: [], erros: [], nota: "" };
+  const c = { p, d, cti, mk, ach: (...ks) => ks.find(k => mk.has(k)), rows: [], sobras: [], erros: [], avisos: [], nota: "", doDia: "do dia" };
   c.linha = (rotulo, itens) => itens.length && c.rows.push({ rotulo,
     resumo: itens.map(x => `${x[2]}: ${x[3] || x[1]}`).join("\n"),
     vazio: () => itens.every(([k]) => d[k] == null || imvS(d[k]) === ""),
@@ -7811,7 +8193,7 @@ function imvSinais(c, lista){
     else if (/frequencia respiratoria/.test(n) || s === "fr") ok = poe(ach("fr_pac", "fr"), num, "FR");
     else if (/satura|spo2/.test(n) || /^(spo2|sato2|sat)$/.test(s)) ok = poe(ach("spo2"), num, "SpO2");
     else if (/temperatura/.test(n) || /^(t|tax|temp)$/.test(s)){
-      if (cti && imvNum(x.max)) ok = poe(ach("tmax"), imvNum(x.max), "Tmáx (maior valor do dia no MV)", "maior valor do dia");
+      if (cti && imvNum(x.max)) ok = poe(ach("tmax"), imvNum(x.max), "Tmáx (" + (x.maxTxt || "maior valor do dia") + " no MV)", x.maxTxt || "maior valor do dia");
       else ok = poe(ach("tmax", "tax"), num, cti ? "Tmáx (último valor do MV)" : "Tax");
     }
     if (!ok) c.sobras.push(`Sinal vital – ${imvS(x.nome)}${imvS(x.sigla) ? " (" + imvS(x.sigla) + ")" : ""}: ${comVal(v)}${x.faixa ? " · " + x.faixa : ""}`);
@@ -7873,46 +8255,73 @@ function imvInterc(c, P){
   if (!its.length) return;
   const ja = imvChaves(d), novos = its.filter(x => !ja.has(imvCh(x.chave)));
   const resumo = l => l.map(x => `${x.especialidade || "Sem especialidade"} – ${x.data_hora || "sem hora"}${x.autor ? " – " + x.autor : ""}${x.aberta ? " (registro ainda aberto no MV)" : ""}`).join("\n");
-  if (!novos.length){ c.sobras.push(`Intercorrências/interconsultas do dia (${its.length}): já importadas nesta ficha.`); return; }
-  if (!cti) c.rows.push({ rotulo: "Intercorrências e interconsultas do dia → aba Interconsultas", acrescenta: "Acrescenta uma interconsulta por registro; as já importadas ficam de fora", resumo: resumo(novos), vazio: () => true,
+  if (!novos.length){ c.sobras.push(`Intercorrências/interconsultas ${c.doDia} (${its.length}): já importadas nesta ficha.`); return; }
+  if (!cti) c.rows.push({ rotulo: "Intercorrências e interconsultas " + c.doDia + " → aba Interconsultas", acrescenta: "Acrescenta uma interconsulta por registro; as já importadas ficam de fora", resumo: resumo(novos), vazio: () => true,
     aplicar(){ const ok = []; novos.forEach(x => { let n = icN(d); if (n >= IC_MAX) return; n++; d.itc_n = String(n);
       d[`itc_${n}_esp`] = x.especialidade || "Intercorrência/interconsulta"; d[`itc_${n}_dt`] = imvData(x.data_hora); d[`itc_${n}_txt`] = x.texto_com_cabecalho; ok.push(x.chave); });
       imvChavesPoe(d, ok); } });
-  else c.rows.push({ rotulo: "Intercorrências e interconsultas do dia → quadro “Do MV”", acrescenta: "Acrescenta ao quadro; as já importadas ficam de fora", resumo: resumo(novos), vazio: () => true,
+  else c.rows.push({ rotulo: "Intercorrências e interconsultas " + c.doDia + " → quadro “Do MV”", acrescenta: "Acrescenta ao quadro; as já importadas ficam de fora", resumo: resumo(novos), vazio: () => true,
     aplicar(){ const t = novos.map(x => (x.especialidade ? x.especialidade + "\n" : "") + x.texto_com_cabecalho).join("\n\n\n");
       d.mv_interc = [String(d.mv_interc || "").trim(), t].filter(Boolean).join("\n\n\n"); imvChavesPoe(d, novos.map(x => x.chave)); } });
 }
-/* evoluções médicas com texto (hoje o extrator ainda manda o texto vazio): CTI → um registro por evolução em
-   "Evolução da internação" (evint); enfermaria, que não tem esse campo → quadro "Do MV" */
-function imvEvol(c, P){
-  const { d, cti } = c, todas = Array.isArray(P.evolucoes_medicas) ? P.evolucoes_medicas : [];
-  const evs = imvFn("mvEvolucoes") ? window.mvEvolucoes(P) : [];
-  if (!evs.length){ if (todas.length) c.sobras.push(`Evoluções médicas do dia no MV: ${todas.length} (o texto ainda não vem pelo extrator).`); return; }
-  const ja = imvChaves(d), novas = evs.filter(x => !ja.has(imvCh(x.chave)));
-  if (!novas.length){ c.sobras.push(`Evoluções médicas do dia (${evs.length}): já importadas nesta ficha.`); return; }
+/* evoluções médicas com texto (o extrator manda o texto desde a versão 1.4; também o documento impresso): CTI → um
+   registro por evolução em "Evolução da internação" (evint); enfermaria, que não tem esse campo → quadro "Do MV".
+   A mesma evolução pode chegar pelo extrator (chave "ev|id do registro") e pelo documento impresso ("evdoc|…"): a chave
+   "evq|data e hora|autor" serve às duas portas, para não entrar duas vezes. */
+const imvEvq = x => /\d{2}:\d{2}/.test(imvS(x.data_hora)) && imvS(x.autor) ? "evq|" + imvS(x.data_hora) + "|" + normTxt(x.autor) : "";
+const imvEvOrd = x => { const m = /(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}:\d{2}))?/.exec(imvS(x.data_hora)); return m ? `${m[3]}${m[2]}${m[1]}${m[4] || ""}` : ""; };
+function imvEvol(c, evs, total, rot){
+  const { d, cti } = c;
+  rot = rot || "Evoluções médicas " + c.doDia;
+  if (!evs.length){ if (total) c.sobras.push(`${rot} no MV: ${total}, nenhuma com texto.`); return; }
+  const ja = imvChaves(d), tem = x => ja.has(imvCh(x.chave)) || (!!imvEvq(x) && ja.has(imvCh(imvEvq(x))));
+  const novas = evs.filter(x => !tem(x)).sort((x, y) => imvEvOrd(x) < imvEvOrd(y) ? -1 : imvEvOrd(x) > imvEvOrd(y) ? 1 : 0);
+  const ks = l => l.reduce((r, x) => r.concat(x.chave, imvEvq(x) || []), []);
+  if (!novas.length){ c.sobras.push(`${rot} (${evs.length}): já importada(s) nesta ficha.`); return; }
   const resumo = novas.map(x => `${x.data_hora || "sem data"}${x.autor ? " – " + x.autor : ""}`).join("\n");
-  if (cti) c.rows.push({ rotulo: "Evoluções médicas do dia → Evolução da internação", acrescenta: "Acrescenta um registro por evolução; as já importadas ficam de fora", resumo, vazio: () => true,
+  if (cti) c.rows.push({ rotulo: rot + " → Evolução da internação", acrescenta: "Acrescenta um registro por evolução; as já importadas ficam de fora", resumo, vazio: () => true,
     aplicar(){ let n = 0; for (let x = 1; x <= 40; x++) if (imvS(d[`evint_${x}`]) || d[`evint_${x}_d`]) n = x;
-      const ok = []; novas.forEach(x => { if (n >= 40) return; n++; d[`evint_${n}`] = x.texto; d[`evint_${n}_d`] = imvData(x.data); ok.push(x.chave); });
-      d.evint_n = String(Math.max(Number(d.evint_n) || 0, n)); imvChavesPoe(d, ok); } });
-  else c.rows.push({ rotulo: "Evoluções médicas do dia → quadro “Do MV”", acrescenta: "Acrescenta ao quadro; as já importadas ficam de fora", resumo, vazio: () => true,
+      const ok = []; novas.forEach(x => { if (n >= 40) return; n++; d[`evint_${n}`] = x.texto; d[`evint_${n}_d`] = imvData(x.data); ok.push(x); });
+      d.evint_n = String(Math.max(Number(d.evint_n) || 0, n)); imvChavesPoe(d, ks(ok)); } });
+  else c.rows.push({ rotulo: rot + " → quadro “Do MV”", acrescenta: "Acrescenta ao quadro; as já importadas ficam de fora", resumo, vazio: () => true,
     aplicar(){ const t = novas.map(x => "[" + [x.data_hora, x.autor].filter(Boolean).join(" — ") + "]\n" + x.texto).join("\n\n\n");
-      d.mv_evol = [String(d.mv_evol || "").trim(), t].filter(Boolean).join("\n\n\n"); imvChavesPoe(d, novas.map(x => x.chave)); } });
+      d.mv_evol = [String(d.mv_evol || "").trim(), t].filter(Boolean).join("\n\n\n"); imvChavesPoe(d, ks(novas)); } });
 }
 /* evolução médica com texto: o que a ficha ainda não tem de Situação (lista de problemas, contexto, antimicrobianos) e de
    Background (comorbidades, medicações de uso contínuo, alergias, social, hábitos, história familiar, cirurgias) é lido da
    evolução mais recente pelo mesmo leitor do "Colar do MV" (mvParse); campo já preenchido na ficha não entra
-   (pedido do autor, 11/12/2026). Hoje o extrator ainda manda o texto das evoluções vazio. */
+   (pedido do autor, 11/12/2026). Quando a evolução vem com as seções separadas (extrator 1.4 e documento impresso), o
+   leitor recebe só o campo "Lista de problemas/HMA" do MV, que é onde fica o modelo do autor ("| Situação:",
+   "| Contexto:", "| ATB:", "|HPP"…); os outros campos do formulário do MV (antibióticos, história pregressa,
+   alergia, exame, conduta) não entram por aqui. Sem seções, o texto inteiro, como antes. */
 const IMV_EV_KS = /^(motivo|contexto|comorb|meds|muc|social|habitos|hse|hf|cirurgias|alergias(_sn)?)$/;
-function imvEvolFicha(c, P){
-  const evs = (imvFn("mvEvolucoes") ? window.mvEvolucoes(P) : []).filter(x => imvS(x.texto));
+function imvEvTxt(ev){
+  const s = ev.secoes && typeof ev.secoes === "object" && Object.keys(ev.secoes).length ? ev.secoes : null;
+  if (!s) return imvS(ev.texto);
+  const lp = imvS(s.lista_problemas); if (!lp) return "";
+  const l1 = lp.split("\n")[0].replace(/^[|#\s]+/, "").trim();
+  return (MV_TIT.some(([re]) => re.test(l1)) ? "" : "Lista de problemas:\n") + lp;
+}
+function imvEvolFicha(c, evs){
+  evs = evs.filter(x => imvS(x.texto));
   if (!evs.length) return;
-  const ord = x => { const m = /(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}:\d{2}))?/.exec(imvS(x.data_hora)); return m ? `${m[3]}${m[2]}${m[1]}${m[4] || ""}` : ""; };
-  const ev = evs.slice().sort((a, b) => ord(a) < ord(b) ? 1 : ord(a) > ord(b) ? -1 : 0)[0];
-  let r; try { r = mvParse(ev.texto, c.p); } catch (e){ return; }
+  const ev = evs.slice().sort((x, y) => imvEvOrd(x) < imvEvOrd(y) ? 1 : imvEvOrd(x) > imvEvOrd(y) ? -1 : 0)[0];
+  const txt = imvEvTxt(ev); if (!txt) return;
+  let r; try { r = mvParse(txt, c.p); } catch (e){ return; }
   const de = "Da evolução do MV" + (ev.data_hora ? " de " + ev.data_hora : "") + " → ";
   r.rows.filter(x => (x.id === "prob" || /^atb[sp]$/.test(x.id) || (x.ks && x.ks.length && x.ks.every(k => IMV_EV_KS.test(k)))) && x.vazio())
     .forEach(x => c.rows.push({ rotulo: de + x.rotulo, acrescenta: "Entra porque este campo está vazio na ficha", resumo: x.resumo, vazio: () => true, aplicar: x.aplicar }));
+}
+/* evoluções de enfermagem, anotações de enfermagem e evoluções de outros profissionais (extrator 1.2 e 1.4): texto inteiro,
+   só de leitura, no quadro "Do MV" (mv_enf e mv_outras_evol); a chave de cada registro fica em mv_chaves */
+function imvNotas(c, lista, k, rot){
+  const d = c.d, its = lista.filter(x => imvS(x.texto)); if (!its.length) return;
+  const ja = imvChaves(d), ord = x => imvEvOrd(x);
+  const novos = its.filter(x => !ja.has(imvCh(x.chave))).sort((x, y) => ord(x) < ord(y) ? -1 : ord(x) > ord(y) ? 1 : 0);
+  if (!novos.length){ c.sobras.push(`${rot} ${c.doDia} (${its.length}): já importadas nesta ficha.`); return; }
+  c.rows.push({ rotulo: rot + " " + c.doDia + " → quadro “Do MV”", acrescenta: "Acrescenta ao quadro (só leitura); as já importadas ficam de fora",
+    resumo: novos.map(x => [x.data_hora || "sem hora", x.tipo, x.autor].filter(Boolean).join(" – ")).join("\n"), vazio: () => true,
+    aplicar(){ d[k] = [String(d[k] || "").trim(), novos.map(x => x.texto_com_cabecalho).join("\n\n\n")].filter(Boolean).join("\n\n\n"); imvChavesPoe(d, novos.map(x => x.chave)); } });
 }
 /* dados do dia em JSON, para a aba Prescrição, o quadro "Do MV" e a folha geral (o texto continua guardado junto) */
 function imvPrescJExt(P, ref){   // extrator: itens soltos com grupo, tipo, dose, via e frequência; "Materiais" fica de fora, como no texto
@@ -7940,14 +8349,20 @@ function imvPrescJAmf(j){   // amf.mv: receitas → grupos → itens com a posol
     if (imvS(r.prescritor)) o.por = imvS(r.prescritor); if (r.cancelado) o.st = "C"; else if (r.suspenso) o.st = "S"; return o; }).filter(r => r.gs.length);
   return rs.length ? JSON.stringify({ ref: imvS(j.data_referencia), rs }) : "";
 }
-function imvSvJ(lista, ref){   // todas as medidas de cada sinal: [hora, valor]
-  const s = (Array.isArray(lista) ? lista : []).map(x => ({ n: imvS(x.sinal), g: imvS(x.sigla), u: imvS(x.unidade),
-    m: (Array.isArray(x.medidas) ? x.medidas : []).filter(q => q && q.valor != null && q.valor !== "").map(q => [imvS(q.hora), q.valor]) })).filter(x => x.m.length && (x.n || x.g));
-  return s.length ? JSON.stringify({ ref: imvS(ref), s }) : "";
+function imvSvJ(lista, ref, ini){   // todas as medidas de cada sinal: [hora, valor]; período de mais de um dia: ["dd/mm/aaaa hh:mm", valor] e "ini"
+  const L = Array.isArray(lista) ? lista : [], ok = q => q && q.valor != null && q.valor !== "", med = x => (Array.isArray(x.medidas) ? x.medidas : []).filter(ok);
+  const dias = new Set(); L.forEach(x => med(x).forEach(q => { if (imvDia(q.data)) dias.add(imvDia(q.data)); }));
+  const varios = (imvS(ini) && imvS(ini) !== imvS(ref)) || dias.size > 1;
+  const s = L.map(x => ({ n: imvS(x.sinal), g: imvS(x.sigla), u: imvS(x.unidade),
+    m: med(x).map(q => [varios && imvDia(q.data) ? imvDia(q.data) + " " + imvS(q.hora) : imvS(q.hora), q.valor]) })).filter(x => x.m.length && (x.n || x.g));
+  const o = { ref: imvS(ref), s }; if (imvS(ini) && imvS(ini) !== imvS(ref)) o.ini = imvS(ini);
+  return s.length ? JSON.stringify(o) : "";
 }
-function imvBhJ(B){
+function imvBhJ(B, dias){   // dias (extrator 1.3): um balanço por dia do período, em "ds"
   const l = a => (Array.isArray(a) ? a : []).map(x => [imvS(x.item), x.total_ml]);
-  return JSON.stringify({ data: imvS(B.data), g: B.ganhos_ml, p: B.perdas_ml, sd: B.saldo_dia_ml, si: B.saldo_internacao_ml, gs: l(B.ganhos), ps: l(B.perdas) });
+  const um = b => ({ data: imvS(b.data), g: b.ganhos_ml, p: b.perdas_ml, sd: b.saldo_dia_ml, si: b.saldo_internacao_ml, gs: l(b.ganhos), ps: l(b.perdas) });
+  const o = um(B); if (dias && dias.length > 1) o.ds = dias.map(um);
+  return JSON.stringify(o);
 }
 function imvVisao(j, p){
   const c = imvCtx(p), P = j.paciente || {};
@@ -7981,47 +8396,84 @@ function imvLaudo(j, p){
   const c = imvCtx(p);
   imvImagens(c, [{ ped: j.pedido, exame: j.procedimento, laudo: { data: j.data_procedimento, texto: j.laudo, por: [imvS(j.laudador), imvS(j.crm) && "CRM " + imvS(j.crm)].filter(Boolean).join(", ") } }]);
   if (imvS(j.prontuario) && !imvS(c.d.mv_pront)) c.nota = `O laudo traz só o prontuário do paciente no MV (${imvS(j.prontuario)}): confira se é o desta ficha.`;
+  else if (!imvS(j.prontuario)) c.nota = "Este laudo não traz a identificação do paciente: confira se é o desta ficha.";
+  return c;
+}
+/* evolução médica impressa do MV (PDF ou texto copiado; lerDocumentoMV do autor): identificação, a evolução inteira
+   (CTI → Evolução da internação; enfermaria → quadro "Do MV") e os campos vazios da ficha, como nas evoluções do extrator */
+function imvDocEvol(j, p){
+  const c = imvCtx(p), quando = imvS(j.registrado) || imvDia(j.titulo) || imvS(j.impresso), autor = imvS(j.autor);
+  imvIdent(c, { nome: j.paciente, leito: j.leito, atend: j.atendimento, pront: j.prontuario });
+  const ev = { chave: "evdoc|" + imvS(j.prontuario) + "|" + quando + "|" + autor, data_hora: quando, data: imvDia(quando), autor, texto: imvS(j.texto), secoes: j.secoes };
+  if (ev.texto){ imvEvol(c, [ev], 1, "Evolução médica do documento"); imvEvolFicha(c, [ev]); }
+  if (!imvS(j.registrado)) c.nota = "O documento não trouxe a data e a hora do registro" + (ev.data ? " (foi usada a data " + ev.data + ")" : "") + ": confira a data da evolução. O PDF costuma vir mais completo que o texto colado.";
   return c;
 }
 function imvExtrator(P, j, p){
   const c = imvCtx(p), I = P.identificacao || {}, d = c.d;
-  const falhou = (b, nome) => { if (b && !Array.isArray(b) && typeof b === "object" && b.erro){ c.erros.push(nome + ": " + imvS(b.erro)); return true; } return false; };
+  const jaErro = new Set(), erro = t => { if (!jaErro.has(t)){ jaErro.add(t); c.erros.push(t); } };
+  const falhou = (b, nome) => { if (b && !Array.isArray(b) && typeof b === "object" && b.erro){ erro(nome + ": " + imvS(b.erro)); return true; } return false; };
+  /* período (extrator 1.3): de 1 a 7 dias; sem "periodo", um dia só (data_referencia) */
+  const ref = imvS(j.data_referencia), per = j.periodo && typeof j.periodo === "object" ? j.periodo : {};
+  const ini = imvDia(per.inicio) && imvDia(per.fim) && imvDia(per.inicio) !== imvDia(per.fim) ? imvDia(per.inicio) : "", varios = !!ini;
+  c.doDia = varios ? "do período" : "do dia";
+  (Array.isArray(P.avisos) ? P.avisos : []).forEach(a => { if (imvS(a)) c.avisos.push(imvS(a)); });
   imvIdent(c, { nome: I.nome, idade: I.idade, leito: I.leito, adm: I.internacao, atend: I.atendimento, pront: I.prontuario, diag: I.diagnostico });
   if (!falhou(P.sinais_vitais, "Sinais vitais") && Array.isArray(P.sinais_vitais)){
-    imvSinais(c, P.sinais_vitais.map(s => { const m = Array.isArray(s.medidas) ? s.medidas : [], u = m[m.length - 1] || {};
-      return { nome: s.sinal, sigla: s.sigla, unidade: s.unidade, valor: s.ultimo, quando: imvS(u.hora) ? "último às " + imvS(u.hora) : "", max: s.maximo,
-        faixa: s.minimo != null && s.maximo != null && m.length > 1 ? `mín ${imvN(s.minimo)}, máx ${imvN(s.maximo)}, ${m.length} medidas` : "" }; }));
+    const comValor = q => q && q.valor != null && q.valor !== "";
+    imvSinais(c, P.sinais_vitais.map(s => { const m = (Array.isArray(s.medidas) ? s.medidas : []).filter(comValor), u = m[m.length - 1] || {};
+      /* Tmáx do CTI: o maior valor do dia da última medida (com período de vários dias, o máximo do extrator é o do período todo) */
+      const dU = imvDia(u.data), nums = (dU ? m.filter(q => imvDia(q.data) === dU) : m).map(q => q.valor).filter(v => typeof v === "number" && isFinite(v));
+      return { nome: s.sinal, sigla: s.sigla, unidade: s.unidade, valor: s.ultimo != null ? s.ultimo : u.valor,
+        quando: imvS(u.hora) ? "último às " + imvS(u.hora) + (varios && dU ? " de " + dU.slice(0, 5) : "") : "",
+        max: dU ? (nums.length ? Math.max(...nums) : null) : s.maximo, maxTxt: varios && dU ? "maior valor de " + dU.slice(0, 5) : "",
+        faixa: s.minimo != null && s.maximo != null && m.length > 1 ? `mín ${imvN(s.minimo)}, máx ${imvN(s.maximo)}, ${m.length} medidas` + (varios ? " no período" : "") : "" }; }));
     const tsv = imvFn("mvTextoSinaisVitais") ? window.mvTextoSinaisVitais(P) : "";
-    const jsv = imvSvJ(P.sinais_vitais, j.data_referencia);
-    if (tsv) c.rows.push({ rotulo: "Sinais vitais do dia (todas as medidas) → quadro “Do MV” e folha geral", troca: !!imvS(d.mv_sv), resumo: tsv, vazio: () => true,
-      aplicar(){ d.mv_sv = tsv; if (jsv) d.mv_sv_j = jsv; else delete d.mv_sv_j; d.mv_sv_ref = imvS(j.data_referencia); } });
+    const jsv = imvSvJ(P.sinais_vitais, ref, ini);
+    if (tsv) c.rows.push({ rotulo: "Sinais vitais " + c.doDia + " (todas as medidas) → quadro “Do MV” e folha geral", troca: !!imvS(d.mv_sv), resumo: tsv, vazio: () => true,
+      aplicar(){ d.mv_sv = tsv; if (jsv) d.mv_sv_j = jsv; else delete d.mv_sv_j; d.mv_sv_ref = ref; } });
   }
-  const B = P.balanco_hidrico;
-  const bhZero = B && typeof B === "object" && !B.erro && ![B.ganhos_ml, B.perdas_ml, B.saldo_dia_ml, B.saldo_internacao_ml].some(v => Number(v)) && !(B.ganhos || []).length && !(B.perdas || []).length;
-  if (bhZero) c.sobras.push("Balanço hídrico do dia no MV: sem lançamentos (tudo zerado); não entra.");
-  else if (!falhou(B, "Balanço hídrico") && B && typeof B === "object"){
-    if (c.mk.has("bh24")){   // CTI: campos do balanço na ficha
+  /* balanço hídrico: o do último dia do período (campos da ficha do CTI) e, desde o extrator 1.3, um por dia */
+  const bhOk = b => !!b && typeof b === "object" && !Array.isArray(b) && !b.erro;
+  const bhZero = b => ![b.ganhos_ml, b.perdas_ml, b.saldo_dia_ml, b.saldo_internacao_ml].some(v => Number(v)) && !(b.ganhos || []).length && !(b.perdas || []).length;
+  const B = P.balanco_hidrico, Bd = Array.isArray(P.balanco_hidrico_dias) ? P.balanco_hidrico_dias : [];
+  Bd.forEach(b => { if (b && b.erro) erro("Balanço hídrico" + (imvS(b.data) ? " de " + imvS(b.data) : "") + ": " + imvS(b.erro)); });
+  if (!(B && B.erro && Bd.some(b => b && b.erro && imvS(b.data) === imvS(B.data)))) falhou(B, "Balanço hídrico");
+  const bhs = Bd.filter(bhOk).length ? Bd.filter(bhOk) : bhOk(B) ? [B] : [];
+  if (bhs.length && bhs.every(bhZero)) c.sobras.push("Balanço hídrico " + c.doDia + " no MV: sem lançamentos (tudo zerado); não entra.");
+  else if (bhs.length){
+    if (c.mk.has("bh24") && bhOk(B) && !bhZero(B)){   // CTI: campos do balanço na ficha, com o balanço do último dia
       const dur = (B.perdas || []).filter(x => /diures/.test(normTxt(x.item)));
       imvBH(c, { perH: null, perTxt: imvS(B.data) ? "balanço do dia " + imvS(B.data) + " no MV" : "",
         ganhos: imvN(B.ganhos_ml), perdas: imvN(B.perdas_ml), saldo: imvN(B.saldo_dia_ml), acum: imvN(B.saldo_internacao_ml),
         diurese: dur.length ? imvN(dur.reduce((a, x) => a + (Number(x.total_ml) || 0), 0)) : "", extra: [] });
     }
-    const tbh = imvFn("mvTextoBalanco") ? window.mvTextoBalanco(P) : "", jbh = imvBhJ(B);
-    if (tbh) c.rows.push({ rotulo: "Balanço hídrico do dia (ganhos e perdas, item a item) → quadro “Do MV” e folha geral", troca: !!imvS(d.mv_bh), resumo: tbh, vazio: () => true,
+    const U = bhOk(B) ? B : bhs[bhs.length - 1];
+    const tbh = imvFn("mvTextoBalanco") ? window.mvTextoBalanco(P) : "", jbh = imvBhJ(U, bhs);
+    if (tbh) c.rows.push({ rotulo: "Balanço hídrico " + c.doDia + " (ganhos e perdas, item a item) → quadro “Do MV” e folha geral", troca: !!imvS(d.mv_bh), resumo: tbh, vazio: () => true,
       aplicar(){ d.mv_bh = tbh; if (jbh) d.mv_bh_j = jbh; else delete d.mv_bh_j; } });
   }
   if (!falhou(P.prescricao, "Prescrição") && Array.isArray(P.prescricao) && P.prescricao.length){
     const txt = imvFn("mvTextoPrescricao") ? window.mvTextoPrescricao(P) : "";
-    const pj = imvPrescJExt(P, j.data_referencia);
+    const pj = imvPrescJExt(P, ref);
     if (txt) c.rows.push({ rotulo: "Prescrição vigente (MV) → aba Prescrição", troca: !!imvS(d.mv_presc), resumo: txt, vazio: () => true,
-      aplicar(){ d.mv_presc = txt; if (pj) d.mv_presc_j = pj; else delete d.mv_presc_j; d.mv_presc_em = new Date().toISOString(); d.mv_presc_ref = imvS(j.data_referencia); } });
+      aplicar(){ d.mv_presc = txt; if (pj) d.mv_presc_j = pj; else delete d.mv_presc_j; d.mv_presc_em = new Date().toISOString(); d.mv_presc_ref = ref; } });
   }
   if (!falhou(P.intercorrencias_interconsultas, "Intercorrências/interconsultas")) imvInterc(c, P);
-  if (!falhou(P.evolucoes_medicas, "Evoluções médicas")){ imvEvol(c, P); imvEvolFicha(c, P); }
+  if (!falhou(P.evolucoes_medicas, "Evoluções médicas")){
+    const todas = Array.isArray(P.evolucoes_medicas) ? P.evolucoes_medicas : [], evs = imvFn("mvEvolucoes") ? window.mvEvolucoes(P) : [];
+    todas.forEach(e => { if (e && !imvS(e.texto) && imvS(e.texto_obs)) erro("Evolução médica" + (imvS(e.registrado) ? " de " + imvS(e.registrado) : "") + ": " + imvS(e.texto_obs)); });
+    imvEvol(c, evs, todas.length); imvEvolFicha(c, evs);
+  }
+  /* enfermagem (evoluções e anotações) e outros profissionais: só leitura, no quadro "Do MV" */
+  const okEnf = !falhou(P.evolucoes_enfermagem, "Evoluções de enfermagem"), okAnot = !falhou(P.anotacoes_enfermagem, "Anotações de enfermagem");
+  (Array.isArray(P.anotacoes_enfermagem) ? P.anotacoes_enfermagem : []).forEach(e => { if (e && !imvS(e.texto) && imvS(e.texto_obs)) erro("Anotação de enfermagem" + (imvS(e.registrado) ? " de " + imvS(e.registrado) : "") + ": " + imvS(e.texto_obs)); });
+  imvNotas(c, [...(okEnf && imvFn("mvEvolucoesEnfermagem") ? window.mvEvolucoesEnfermagem(P) : []), ...(okAnot && imvFn("mvAnotacoesEnfermagem") ? window.mvAnotacoesEnfermagem(P) : [])], "mv_enf", "Evoluções e anotações de enfermagem");
+  if (!falhou(P.outras_evolucoes, "Evoluções de outros profissionais") && imvFn("mvOutrasEvolucoes")) imvNotas(c, window.mvOutrasEvolucoes(P), "mv_outras_evol", "Evoluções de outros profissionais");
   if (!falhou(P.exames_imagem, "Exames de imagem") && Array.isArray(P.exames_imagem))
     imvImagens(c, P.exames_imagem.map(x => {
       const L = x.laudo && typeof x.laudo === "object" && imvS(x.laudo.laudo) ? x.laudo : null;
-      if (!L && imvS(x.laudo_obs)) c.sobras.push(`Laudo de ${imvS(x.exame) || "exame de imagem"}${imvS(x.pedido) ? " (pedido " + imvS(x.pedido) + ")" : ""} não veio: ${imvS(x.laudo_obs)}. Para trazer o texto, passe o JSON pelo leitor-laudos.js.`);
+      if (!L && imvS(x.laudo_obs)) c.sobras.push(`Laudo de ${imvS(x.exame) || "exame de imagem"}${imvS(x.pedido) ? " (pedido " + imvS(x.pedido) + ")" : ""} não veio: ${imvS(x.laudo_obs)}. Para trazer o texto, abra o PDF do laudo aqui em “Abrir arquivo”, ou cole o texto do laudo.`);
       return { ped: x.pedido, exame: x.exame, status: x.situacao, sol: imvDia(x.solicitado), rea: imvDia(x.realizado),
         laudo: L ? { data: imvS(L.data_procedimento) || imvDia(x.realizado), texto: L.laudo, por: [imvS(L.laudador), imvS(L.crm) && "CRM " + imvS(L.crm)].filter(Boolean).join(", ") } : null };
     }));
@@ -8032,7 +8484,9 @@ function imvContTxt(P){
   if (!imvFn("mvResumo")) return "";
   const r = window.mvResumo(P), pl = (n, um, mais) => n + " " + (n === 1 ? um : mais);
   return [pl(r.prescricoes, "prescrição", "prescrições") + " (" + pl(r.itens_prescricao, "item", "itens") + ")", pl(r.interconsultas, "interconsulta", "interconsultas"),
-    pl(r.exames_imagem, "exame de imagem", "exames de imagem"), pl(r.laudos, "laudo", "laudos"), r.evolucoes_com_texto ? pl(r.evolucoes_com_texto, "evolução com texto", "evoluções com texto") : ""].filter(Boolean).join(" · ");
+    pl(r.exames_imagem, "exame de imagem", "exames de imagem"), pl(r.laudos, "laudo", "laudos"), r.evolucoes_com_texto ? pl(r.evolucoes_com_texto, "evolução médica com texto", "evoluções médicas com texto") : "",
+    r.evolucoes_enfermagem ? pl(r.evolucoes_enfermagem, "evolução de enfermagem", "evoluções de enfermagem") : "", r.anotacoes_enfermagem ? pl(r.anotacoes_enfermagem, "anotação de enfermagem", "anotações de enfermagem") : "",
+    r.outras_evolucoes ? pl(r.outras_evolucoes, "evolução de outros profissionais", "evoluções de outros profissionais") : ""].filter(Boolean).join(" · ");
 }
 /* pacientes do conteúdo colado: identificação (para achar a ficha) e a montagem da prévia */
 function imvItens(tipo, j){
@@ -8045,13 +8499,18 @@ function imvItens(tipo, j){
     return [{ mv: { nome: imvS(P.nome), atend: imvS(P.atendimento), pront: imvS(P.codigo_paciente), leito: imvS(P.leito) },
       desc: [imvS(P.leito) && "leito " + imvS(P.leito), imvS(P.idade) && imvS(P.idade) + " anos", imvS(P.atendimento) && "atendimento " + imvS(P.atendimento), imvS(P.setor)].filter(Boolean).join(" · "),
       build: p => imvVisao(j, p) }]; }
+  if (tipo === "doc_evol") return [{ mv: { nome: imvS(j.paciente), atend: imvS(j.atendimento), pront: imvS(j.prontuario), leito: imvS(j.leito) },
+    desc: [imvS(j.leito) && "leito " + imvS(j.leito), imvS(j.prontuario) && "prontuário " + imvS(j.prontuario), imvS(j.atendimento) && "atendimento " + imvS(j.atendimento)].filter(Boolean).join(" · "),
+    build: p => imvDocEvol(j, p) }];
   if (tipo === "laudo") return [{ mv: { pront: imvS(j.prontuario) }, desc: [imvS(j.prontuario) && "prontuário " + imvS(j.prontuario), imvS(j.leito) && "leito " + imvS(j.leito)].filter(Boolean).join(" · "), build: p => imvLaudo(j, p) }];
   const r0 = (j.receitas || [])[0] || {};
   return [{ mv: {}, desc: [imvS(r0.unidade), imvS(r0.setor)].filter(Boolean).join(" · "), build: p => imvPresc(j, p) }];
 }
 function imvTipoTxt(tipo, j){
   const em = s => { const x = s ? new Date(s) : null; return x && !isNaN(x) ? " · extraído em " + x.toLocaleString("pt-BR") : ""; };
-  if (tipo === "extrator") return `Extrator do MV · ${(j.pacientes || []).length} paciente(s)` + (imvS(j.data_referencia) ? " · dia " + imvS(j.data_referencia) : "") + em(j.extraido_em);
+  if (tipo === "extrator"){ const pe = j.periodo && typeof j.periodo === "object" ? j.periodo : {}, a = imvDia(pe.inicio), b = imvDia(pe.fim);
+    return `Extrator do MV${imvS(j.versao) ? " " + imvS(j.versao) : ""} · ${(j.pacientes || []).length} paciente(s)` + (a && b && a !== b ? ` · período de ${a} a ${b}` : imvS(j.data_referencia) ? " · dia " + imvS(j.data_referencia) : "") + em(j.extraido_em); }
+  if (tipo === "doc_evol") return "Evolução médica impressa do MV" + (imvS(j.titulo) ? " · " + imvS(j.titulo) : "") + (imvS(j.registrado) ? " · registrada em " + imvS(j.registrado) : "") + (imvS(j.autor) ? " · " + imvS(j.autor) : "");
   if (tipo === "visao_geral") return "Visão geral do paciente" + em(j.extraido_em);
   if (tipo === "laudo") return "Laudo de exame de imagem" + (imvS(j.procedimento) ? " · " + imvS(j.procedimento) : "") + (imvS(j.data_procedimento) ? " · " + imvS(j.data_procedimento) : "");
   return `Prescrição Médica · ${(j.receitas || []).length} receita(s)` + (imvS(j.data_referencia) ? " · referência " + imvS(j.data_referencia) : "");
@@ -8116,6 +8575,7 @@ function imvSecao(it, i){
     av.length ? el("p", { class: "imv-aviso", role: "alert", text: "Atenção: o paciente do MV não parece ser o desta ficha (" + av.join("; ") + "). Confira antes de aplicar." }) : null,
     r && r.nota ? el("p", { class: "imv-aviso", text: r.nota }) : null,
     r && r.erros.length ? el("p", { class: "imv-aviso", text: "Partes que o MV não devolveu: " + r.erros.join(" | ") }) : null,
+    r && r.avisos.length ? el("p", { class: "imv-aviso", text: "Avisos do extrator: " + r.avisos.join(" | ") }) : null,
     !it.erro && !r ? el("p", { class: "imv-nada", text: multi ? "Não será importado. Escolha a ficha para ver o que entra." : "Escolha a ficha que recebe os dados." }) : null,
     r && r.iguais.length ? el("p", { class: "imv-nada", text: "Já está na ficha, sem mudança: " + r.iguais.join("; ") + "." }) : null,
     r ? (r.rows.length ? el("ul", { class: "mv-rows" }, ...r.rows.map((x, j) => { const vazio = x.vazio();
@@ -8259,7 +8719,19 @@ $("#imvList").addEventListener("click", e => {
 $("#imvArqBtn").addEventListener("click", () => $("#imvArq").click());
 $("#imvArq").addEventListener("change", async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
-  try { $("#imvTxt").value = await f.text(); imvPrevia(); } catch (err){ $("#imvMsg").textContent = "Não foi possível abrir o arquivo."; }
+  let u8;
+  try { u8 = new Uint8Array(await f.arrayBuffer()); } catch (err){ $("#imvMsg").textContent = "Não foi possível abrir o arquivo."; return; }
+  if (u8.length > 4 && u8[0] === 37 && u8[1] === 80 && u8[2] === 68 && u8[3] === 70){   // "%PDF": evolução impressa ou laudo de imagem do MV, lido no aparelho
+    $("#imvPrev").hidden = true; $("#imvFim").hidden = true; $("#imvApply").disabled = true; imvRes = null;
+    if (typeof window.lerDocumentoMV !== "function" || typeof DecompressionStream !== "function"){ $("#imvMsg").textContent = "Este navegador não consegue ler PDF aqui. Abra o documento, copie o texto (Ctrl+A e Ctrl+C) e cole na caixa."; return; }
+    $("#imvMsg").textContent = "Lendo o PDF…";
+    try { const r = await window.lerDocumentoMV(u8); $("#imvTxt").value = JSON.stringify(r, null, 1); }   // a caixa mostra o que foi lido do PDF
+    catch (err){ const m = (err && err.message) || ""; $("#imvTxt").value = "";
+      $("#imvMsg").textContent = /não reconhecido/i.test(m) ? "Este PDF não foi reconhecido como evolução médica nem como laudo de imagem do MV (PDF escaneado, sem texto, também não é lido)." : "Não foi possível ler este PDF" + (m ? " (detalhe técnico: " + m + ")" : "") + ". Tente copiar o texto do documento e colar na caixa."; return; }
+  } else {
+    try { $("#imvTxt").value = new TextDecoder("utf-8").decode(u8); } catch (err){ $("#imvMsg").textContent = "Não foi possível abrir o arquivo."; return; }
+  }
+  imvPrevia();
 });
 $("#imvList").addEventListener("change", e => {
   const s = e.target.closest("[data-imvalvo]");
@@ -8285,7 +8757,7 @@ $("#imvApply").addEventListener("click", () => {
     marc.forEach(r => r.aplicar());
     changed(id); fichas.add(id); nb += marc.length;
     fim.push([quem, "→ " + ptLabel(it.p) + (novo ? " (ficha nova " + (it.p.tpl === "cti" ? "no CTI" : "na enfermaria") + ")" : "") + ": " + marc.map(r => r.rotulo).join("; ") +
-      (fora.length ? ". Ficou de fora (não marcado): " + fora.map(r => r.rotulo).join("; ") : "") + (it.r.erros.length ? ". O MV não devolveu: " + it.r.erros.join(" | ") : ""), true]);
+      (fora.length ? ". Ficou de fora (não marcado): " + fora.map(r => r.rotulo).join("; ") : "") + (it.r.erros.length ? ". O MV não devolveu: " + it.r.erros.join(" | ") : "") + (it.r.avisos.length ? ". Avisos do extrator: " + it.r.avisos.join(" | ") : ""), true]);
   });
   if (!nb){ $("#imvMsg").textContent = "Marque ao menos um bloco."; return; }
   saveNow();
@@ -8307,7 +8779,9 @@ let mvBoxAberto = false;
 const MV_PRESC = ["mv_presc", "Prescrição vigente no MV", ["mv_presc_em", "mv_presc_ref", "mv_presc_j"], ""];
 const MV_BOX = [
   ["mv_interc", "Intercorrências e interconsultas", ["mv_interc_ref"], "itc|"],
-  ["mv_evol", "Evoluções médicas", [], "ev|"],
+  ["mv_evol", "Evoluções médicas", [], ["ev|", "evdoc|", "evq|"]],
+  ["mv_enf", "Evoluções e anotações de enfermagem", [], ["enf|", "anot|"]],
+  ["mv_outras_evol", "Evoluções de outros profissionais", [], "evo|"],
   ["mv_bh", "Balanço hídrico", ["mv_bh_j"], ""],
   ["mv_sv", "Sinais vitais do dia", ["mv_sv_ref", "mv_sv_j"], ""]
 ];
@@ -8326,9 +8800,9 @@ function mvBoxRender(){
     temP ? el("div", { class: "acts" }, el("button", { class: "btn", type: "button", "data-mvbox": "verpresc",
       text: "Ver a prescrição do MV (aba Prescrição)" + (em && !isNaN(em) ? " · importada em " + em.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "") })) : null];
   tem.forEach(([k, tit], i) => {
-    const ref = k === "mv_sv" && imvS(d.mv_sv_ref) ? " (" + imvS(d.mv_sv_ref) + ")" : "";
-    if (i > 0 || temP) kids.push(el("h4", { class: "mv-h", text: tit + ref }));
     const S = k === "mv_sv" ? mvSvDados(d) : null;
+    const ref = k !== "mv_sv" ? "" : S && S.ini ? " (" + S.ini + " a " + S.ref + ")" : imvS(d.mv_sv_ref) ? " (" + imvS(d.mv_sv_ref) + ")" : "";
+    if (i > 0 || temP) kids.push(el("h4", { class: "mv-h", text: (S && S.ini ? "Sinais vitais do período" : tit) + ref }));
     kids.push(S ? el("div", { class: "mg-papel" }, el("div", { class: "mg-svw" }, ...mvSvTabs(S, 99))) : el("pre", { class: "mv-box-pre", text: d[k] }), el("div", { class: "acts" },
       el("button", { class: "btn", type: "button", "data-mvbox": "copiar:" + k, text: "Copiar" }),
       el("button", { class: "btn", type: "button", "data-mvbox": "apagar:" + k, text: "Apagar" })));
@@ -8347,7 +8821,7 @@ document.addEventListener("click", async e => {
   if (a === "copiar" && S){ await copyText(p.data[k] || ""); toast(k === "mv_presc" ? "Prescrição copiada" : "Copiado"); }
   else if (a === "apagar" && S){
     if (!confirm(k === "mv_presc" ? "Apagar a prescrição do MV guardada nesta ficha?" : `Apagar “${S[1]}” do MV guardado nesta ficha?`)) return;
-    [k, ...S[2]].forEach(x => delete p.data[x]); if (S[3]) imvChavesTira(p.data, S[3]);
+    [k, ...S[2]].forEach(x => delete p.data[x]); [].concat(S[3] || []).forEach(pre => imvChavesTira(p.data, pre));
     changed(); if (view === "rx") renderRx(); else fillForm(); }
   else imvAbre();
 });
@@ -8363,7 +8837,15 @@ function mvSvDados(d){
   const J = mvJ(d, "mv_sv_j"); if (!J || !Array.isArray(J.s)) return null;
   const s = J.s.filter(x => x && Array.isArray(x.m)).map(x => ({ n: imvS(x.n), g: imvS(x.g), u: imvS(x.u),
     m: x.m.filter(q => Array.isArray(q) && q.length >= 2 && q[1] != null && q[1] !== "").map(q => [imvS(q[0]), q[1]]) })).filter(x => x.m.length);
-  return s.length ? { ref: imvS(J.ref) || imvS(d.mv_sv_ref), s } : null;
+  return s.length ? { ref: imvS(J.ref) || imvS(d.mv_sv_ref), ini: imvDia(J.ini), s } : null;
+}
+/* folha geral: com medidas de mais de um dia, só as do dia mais recente (o período todo fica no quadro "Do MV" da ficha) */
+function mvSvUltDia(S){
+  const dia = h => (/^\d{2}\/\d{2}\/\d{4}/.exec(h) || [""])[0];
+  let ult = ""; S.s.forEach(x => x.m.forEach(q => { const a = dia(q[0]); if (a && (!ult || imvData(a) > imvData(ult))) ult = a; }));
+  if (!ult) return { S, dia: "" };
+  const s = S.s.map(x => Object.assign({}, x, { m: x.m.filter(q => dia(q[0]) === ult).map(q => [q[0].replace(/^\d{2}\/\d{2}\/\d{4}\s+/, ""), q[1]]) })).filter(x => x.m.length);
+  return { S: Object.assign({}, S, { s }), dia: ult };
 }
 const mvHoraOrd = h => { const m = /(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}:\d{2})/.exec(h); return m ? `${m[3]}-${m[2]}-${m[1]} ${m[4]}` : h; };
 const mvHoraTxt = h => { const m = /(\d{2})\/(\d{2})\/\d{4}\s+(\d{2}:\d{2})/.exec(h); return m ? `${m[1]}/${m[2]} ${m[3]}` : h; };
@@ -8402,6 +8884,13 @@ function mvBhEl(d){
   const ml = v => v == null || v === "" ? "—" : imvN(v) + " mL";
   const q = (l, v) => el("div", {}, el("small", { text: l }), el("b", { text: ml(v) }));
   const lst = (r, l) => Array.isArray(l) && l.length ? el("p", { class: "mg-bhl" }, el("b", { text: r + ": " }), l.map(x => imvS(x[0]) + " " + ml(x[1])).join("; ")) : null;
+  /* período de vários dias: uma linha por dia; os itens (ganhos e perdas) são os do último dia */
+  const ds = Array.isArray(B.ds) ? B.ds.filter(x => x && typeof x === "object") : [];
+  if (ds.length > 1){ const em = imvS(B.data) ? " em " + imvS(B.data).slice(0, 5) : "";
+    return el("div", {}, el("table", { class: "mg-sv mg-bht" },
+      el("thead", {}, el("tr", {}, el("th", { class: "s", text: "Dia" }), ...["Ganhos", "Perdas", "Saldo do dia", "Saldo da internação"].map(t => el("th", { text: t })))),
+      el("tbody", {}, ...ds.map(x => el("tr", {}, el("th", { class: "s", text: imvS(x.data) }), ...[x.g, x.p, x.sd, x.si].map(v => el("td", { text: ml(v) })))))),
+      lst("Ganhos" + em, B.gs), lst("Perdas" + em, B.ps)); }
   return el("div", {}, el("div", { class: "mg-bh" }, q("Ganhos", B.g), q("Perdas", B.p), q("Saldo do dia", B.sd), q("Saldo da internação", B.si)), lst("Ganhos", B.gs), lst("Perdas", B.ps));
 }
 const MG_KEYS = ["mv_sv", "mv_bh", "mv_presc", "mv_interc", "mv_evol"];
@@ -8470,8 +8959,8 @@ function mgBases(p){
   const cond = lista(cti || enfMom(d) !== "Admissão" ? "cdl" : "cond"), pend = lista("pend");
   const itcs = [];
   if (v("mv_interc")) itcs.push({ h: "", t: String(d.mv_interc) });
-  if (!cti){ const iso = imvData(ref);
-    for (let i = 1; i <= icN(d); i++){ const t = v(`itc_${i}_txt`); if (!t || (iso && v(`itc_${i}_dt`) !== iso)) continue;
+  if (!cti){ const iso = imvData(ref), isoI = S && S.ini ? imvData(S.ini) : iso;   // interconsultas da data (ou do período) dos dados
+    for (let i = 1; i <= icN(d); i++){ const t = v(`itc_${i}_txt`), dt = v(`itc_${i}_dt`); if (!t || (iso && (!dt || dt < isoI || dt > iso))) continue;
       itcs.push({ h: [v(`itc_${i}_esp`), brDate(v(`itc_${i}_dt`))].filter(Boolean).join(" · "), t }); } }
   const ki = cti ? "imagem" : enfMom(d) === "Admissão" ? "ext_img" : "ec_img";
   return { R, X, S, B, ref, itcs, b: { prob: fdDaFicha(p).s, ctx: v(cti ? "motivo" : "contexto"), cond: [cond, pend && "Pendências:\n" + pend].filter(Boolean).join("\n"),
@@ -8547,10 +9036,12 @@ function mgSecao(p, maxcol, pid){
         K("Contexto"), ...campo("ctx", "Sem contexto na ficha.")),
       el("div", {}, K("Condutas e pendências"), ...campo("cond", "Sem condutas nem pendências na ficha."),
         K("Planos do dia"), ...(pid ? campo("plano", "") : E.plano && E.plano.t ? [el("p", { class: "mg-t", text: E.plano.t }), ...linhas(Math.max(2, 5 - E.plano.t.split("\n").length))] : linhas(5))))];
-  const sv = [H("Sinais vitais", S ? "todas as medidas lançadas no MV" + (S.ref ? " em " + S.ref : "") : ""),
-    S ? el("div", { class: "mg-svw" }, ...mvSvTabs(S, maxcol || 12)) : v("mv_sv") ? el("pre", { class: "mg-pre", text: d.mv_sv }) : nada()];
+  const SU = S ? mvSvUltDia(S) : null;
+  const sv = [H("Sinais vitais", S ? "todas as medidas lançadas no MV" + (SU.dia || S.ref ? " em " + (SU.dia || S.ref) : "") + (S.ini ? " · o período importado (" + S.ini + " a " + S.ref + ") fica no quadro “Do MV” da ficha" : "") : ""),
+    S ? el("div", { class: "mg-svw" }, ...mvSvTabs(SU.S, maxcol || 12)) : v("mv_sv") ? el("pre", { class: "mg-pre", text: d.mv_sv }) : nada()];
   const bhEl = mvBhEl(d);
-  const bh = [H("Balanço hídrico", B && imvS(B.data) ? "do dia " + imvS(B.data) + " no MV" : ""), bhEl || nada("Nada importado do MV (balanço sem lançamentos não entra).")];
+  const bhDs = B && Array.isArray(B.ds) ? B.ds.filter(x => x && imvS(x.data)) : [];
+  const bh = [H("Balanço hídrico", bhDs.length > 1 ? "de " + imvS(bhDs[0].data) + " a " + imvS(bhDs[bhDs.length - 1].data) + " no MV" : B && imvS(B.data) ? "do dia " + imvS(B.data) + " no MV" : ""), bhEl || nada("Nada importado do MV (balanço sem lançamentos não entra).")];
   /* prescrição: só dieta e medicamentos (mgRxTxt), em texto; na tela, uma caixa para editar; no papel, em duas colunas */
   const rx = [R ? el("p", { class: "mg-rxr", text: R.rs.length + (R.rs.length === 1 ? " prescrição: " : " prescrições: ") + R.rs.map(r => (r.n || "sem número") + (r.i ? " (início " + r.i + ")" : "")).join("; ") + "." +
       (M.X.fora ? " Procedimentos e exames pedidos ficam fora desta folha (" + M.X.fora + (M.X.fora === 1 ? " item)." : " itens).") : "") }) : null,
@@ -8560,7 +9051,7 @@ function mgSecao(p, maxcol, pid){
   const pre = t => [el("pre", { class: "mg-pre", text: t })];
   const temEv = !!(M.b.ev || (E.ev && E.ev.t)), temImg = !!(pid || M.b.img || (E.img && E.img.t));
   return el("section", { class: "mg-pac" },
-    el("div", { class: "mg-cab" }, el("span", {}, el("b", { text: "Folha geral · dados do MV" }), mgMarca()), el("span", { text: ref ? "Dados de " + ref : "Emitida em " + brDate(todayISO()) })),
+    el("div", { class: "mg-cab" }, el("span", {}, el("b", { text: "Folha geral · dados do MV" }), mgMarca()), el("span", { text: ref ? "Dados de " + (S && S.ini ? S.ini + " a " : "") + ref : "Emitida em " + brDate(todayISO()) })),
     ident, ...(on.ctx ? plano : []), ...(on.sv ? sv : []), ...(on.bh ? bh : []),
     ...(on.rx ? [el("div", { class: "mg-h" }, el("span", { text: "Prescrição vigente" }), el("small", { "data-mgrxx": "1", text: mgRxExtra(M, !!E.rx) })), ...rx] : []),
     ...(on.itc ? [H("Intercorrências e interconsultas", !cti && ref ? "do dia " + ref + " (aba Interconsultas)" : ""), ...itc] : []),
