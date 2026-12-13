@@ -2136,7 +2136,7 @@ if (!Element.prototype.replaceChildren) {
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-13b";
+const APP_VERSAO = "2026-12-13c";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -2352,14 +2352,17 @@ const CTI = [
   { title: "Evolução do dia", rows: [
    [F("cti_evol","Evolução do dia","area",{rows:5,tl:"",std:CTI_EVOL_STD})]
   ], hint: "Texto livre. O campo vazio recebe o texto padrão na ficha nova, depois de “Limpar avaliação e recomendações” e em ⋯ → Preencher com o texto padrão." },
-  { title: "Dados vitais", rows: [
-   [F("pa","PA","pair",{keys:["pas","pad"],sep:"/",u:"mmHg"}), F("pam","PAM","calc",{fn:"pam"}), F("fc","FC","num",{u:"bpm"}), F("fr_pac","FR","num",{u:"irpm"}), F("spo2","SpO2","num",{u:"%"}), F("tmax","Tmáx","num",{u:"°C"})]
-  ]},
-  { title: "Balanço hídrico", bhEvol: true, rows: [
-   [F("bh_per","Período","radio",{opts:["12h","24h"],optl:{"12h":"12 h (plantão noturno)","24h":"24 h (plantão diurno)"}})],
+  // um bloco só (pedido do autor, 13/12/2026): dados vitais, balanço hídrico e, do antigo "Gastrointestinal / nutrição",
+  // só o controle glicêmico (dieta e evacuação saíram do formulário; os dados antigos ficam guardados)
+  { title: "Dados vitais e balanço hídrico", bhEvol: true, rows: [
+   [F("pa","PA","pair",{keys:["pas","pad"],sep:"/",u:"mmHg"}), F("pam","PAM","calc",{fn:"pam"}), F("fc","FC","num",{u:"bpm"}), F("fr_pac","FR","num",{u:"irpm"}), F("spo2","SpO2","num",{u:"%"}), F("tmax","Tmáx","num",{u:"°C"})],
+   [F("bh_per","Período do balanço hídrico","radio",{tl:"Período",opts:["12h","24h"],optl:{"12h":"12 h (plantão noturno)","24h":"24 h (plantão diurno)"}})],
    [F("bh_ganhos","Ganhos","num",{w:"m",u:"mL"}), F("bh_perdas","Perdas","num",{w:"m",u:"mL"})],
    [F("bh24","Balanço hídrico","num",{w:"m",u:"mL"}), F("bh_acum","BH acumulado","num",{w:"m",u:"mL"})],
-   [F("diurese","Diurese","num",{w:"s",u:"mL"}), F("dkgh","Diurese/kg/h","calc",{w:"m",u:"mL/kg/h",fn:"dkgh"})]
+   [F("diurese","Diurese","num",{w:"s",u:"mL"}), F("dkgh","Diurese/kg/h","calc",{w:"m",u:"mL/kg/h",fn:"dkgh"})],
+   [F("glic_ctrl","Controle glicêmico","radio",{opts:["Adequado","Inadequado"]})],
+   // pedido do autor (29/11/2026): as glicemias capilares do dia, que também vão para a linha do balanço hídrico
+   [F("hgt","Glicemias capilares","text",{w:"full",ph:"Ex.: 142 / 180 / 210 mg/dL"})]
   ]},
   { title: "Exame físico", rows: EF_ROWS(true),
     hint: "Os campos vazios recebem o exame físico normal padrão (na ficha nova, depois de “Limpar avaliação e recomendações” ou em ⋯ → Preencher com o texto padrão). Altere só o que for diferente no paciente." },
@@ -2369,13 +2372,6 @@ const CTI = [
   { title: "Ventilação mecânica", rows: [
    [F("vm_sn","Ventilação mecânica","cond",{opts:["Sim","Não"],sub:{ "Sim": [F("vent_modo","Modo","cond",{opts:["VCV","PCV","PSV"],sub:VENT})] }})]
   ], hint: "Os campos marcados “auto” são calculados com os parâmetros preenchidos (VC/peso predito usa a altura e o sexo da identificação). Driving pressure, complacência estática, resistência e potência mecânica só no VCV, com o Pplatô medido em pausa inspiratória." },
-  { title: "Gastrointestinal / nutrição", rows: [
-   [F("dieta_tipo","Dieta","cond",{opts:["Suspensa","VO","SNE"],sub:{ "Suspensa": [F("dieta_mot","Motivo","text",{w:"l"})], "VO": [F("dieta_vo","Tipo","text",{w:"l"})], "SNE": [F("vazao","Vazão","num",{w:"s",u:"mL/h"})] }})],
-   [F("evac","Última evacuação","date",{w:"auto"}), F("evac_aspecto","Aspecto da evacuação","radio",{opts:["Diarreia","Melena","Consistente"]})],
-   [F("glic_ctrl","Controle glicêmico","radio",{opts:["Adequado","Inadequado"]})],
-   // pedido do autor (29/11/2026): as glicemias capilares do dia, que também vão para a linha do balanço hídrico
-   [F("hgt","Glicemias capilares","text",{w:"full",ph:"Ex.: 142 / 180 / 210 mg/dL"})]
-  ]},
   { title: "Exames complementares", rows: [
    [F("ec_lab","Laboratoriais","area")],
    [F("imagem","Imagem","area")],
@@ -7140,8 +7136,8 @@ function mvParse(txt, p){
       else if (cc === "spo2") put("spo2", (q[2].match(/\d+/) || [""])[0], "SpO2"); else if (/^(tmax|tax)$/.test(cc)) put(ach("tmax", "tax"), (q[2].match(/\d+(?:[.,]\d)?/) || [""])[0], "Temperatura");
       else if (/glicemias/.test(cc)) put("hgt", q[2], "Glicemias capilares"); else if (cc === "o2") put("o2", q[2], "Suporte de O2"); else if (/^dor/.test(cc)) put("dor_evn", q[2], "Dor (EVN)"); });
       return; }
-    // cada sistema no seu campo de texto (enfermaria e, desde 13/12/2026, CTI); no CTI, "Gastrointestinal / nutrição"
-    // (dieta, evacuação, glicemias: campos de seleção) e a ventilação mecânica ficam à parte, para copiar à mão
+    // cada sistema no seu campo de texto (enfermaria e, desde 13/12/2026, CTI); no CTI, "Gastrointestinal / nutrição",
+    // o controle glicêmico e a ventilação mecânica (campos de seleção) ficam à parte, para copiar à mão
     const alvo = /^ectoscopia|^geral/.test(c) ? "ef_geral" : /^cardio/.test(c) ? "ef_acv" : /^respir/.test(c) ? "ef_ar" : (/^abdome/.test(c) || (!cti && /^gastro/.test(c))) ? "ef_abd" : /^extrem/.test(c) ? "ef_ext" : /^neuro/.test(c) ? "ef_neuro" : /^outros|^pele/.test(c) ? "ef_outros" : null;
     if (alvo) add(alvo, v, fk[alvo] ? fk[alvo].l : m[1].trim()); else if (cti) sobra(m[1].trim(), v); else sobra("Exame", t);
   });
@@ -8238,38 +8234,96 @@ function imvBH(c, B){
   } else c.sobras.push("Balanço hídrico (" + (imvS(B.perTxt) || "período não informado") + "): " + campos.filter(([, k]) => imvS(B[k])).map(([, k, r]) => r + " " + mostra(k)).join(" | "));
   (B.extra || []).forEach(l => c.sobras.push(l));
 }
-/* exames de imagem no campo Imagem: uma linha de situação por exame, ou o laudo inteiro (linhas com recuo de 2 espaços);
-   o mesmo pedido é atualizado no lugar, e um laudo já trazido não volta a ser só a situação */
+/* LAUDO RESUMIDO (pedido do autor, 13/12/2026: os laudos chegavam inteiros e ficavam extensos). Regras fixas, sem IA e sem
+   interpretar: o laudo de imagem costuma ter indicação, técnica, achados e conclusão/impressão (ESR, Good practice for
+   radiological reporting, Insights Imaging 2011;2:93-6, doi:10.1007/s13244-011-0066-7). O resumo é a conclusão do próprio laudo ("Impressão", "Conclusão",
+   "Opinião", "Hipótese diagnóstica", "Diagnóstico"…); se o laudo não tiver conclusão, ficam os achados, sem o título, a
+   técnica, a indicação, o contraste e as linhas de assinatura. Nada é reescrito: só se escolhem trechos do laudo, numa linha.
+   No ecocardiograma, a fração de ejeção escrita no laudo (valor em %) vai na frente quando a conclusão não a traz.
+   As regras foram escritas pela estrutura habitual dos laudos e testadas com laudos fictícios (o ambiente não tem laudos reais). */
+const IMG_SEC = [
+  ["c", /^(impress[aã]o(?: diagn[oó]stica)?|conclus(?:[aã]o|[oõ]es)|opini[aã]o|hip[oó]teses? diagn[oó]sticas?|s[ií]ntese|coment[aá]rios?(?: finais)?|diagn[oó]stico)\s*(?::|[-–]\s|\.?$)\s*(.*)$/i],
+  ["x", /^(t[eé]cnica(?: do exame| utilizada)?|m[eé]todo|metodologia|protocolo|indica[cç][aã]o(?: cl[ií]nica)?|dados cl[ií]nicos|informa[cç](?:[aã]o|[oõ]es) cl[ií]nicas?|hist[oó]ria cl[ií]nica|motivo(?: do exame)?|justificativa|(?:meio de )?contraste|dose(?: de radia[cç][aã]o)?|equipamento|qualidade (?:t[eé]cnica|do exame)|exames? comparativos?|compara[cç][aã]o)\s*(?::|[-–]\s|\.?$)\s*(.*)$/i],
+  ["a", /^(an[aá]lise|achados|relat[oó]rio|descri[cç][aã]o|laudo|resultados?|interpreta[cç][aã]o|aspectos observados|observa[cç](?:[aã]o|[oõ]es)|nota)\s*(?::|[-–]\s|\.?$)\s*(.*)$/i]
+];
+const IMG_TIT = /^(tomografia|angiotomografia|ressonancia|angiorressonancia|radiografia|ultrassonografia|ultra-?som|ecocardiograma|ecodopplercardiograma|eco ?doppler|doppler|cintilografia|mamografia|densitometria|rx|tc|rm|rnm|usg|us)\b/;
+const IMG_FORA = /^(dr\.?a?\.?\s|dra\.?\s|m[eé]dic[oa]\b.*\bcrm\b|crm\b|rqe\b|laudo (assinado|liberado|digitado|emitido|conferido)|assinad[oa] (digital|eletr[oô]nic)|assinatura (digital|eletr[oô]nica)|radiologista\b|m[eé]dico respons[aá]vel|respons[aá]vel t[eé]cnico|data d[oe] (laudo|libera[cç][aã]o)|p[aá]gina \d|atenciosamente|em caso de d[uú]vida|este (exame|laudo) (n[aã]o|deve|foi)|a correla[cç][aã]o cl[ií]nica)/i;
+const IMG_VIDE = /^(vide|ver|conforme|v\.)\s+(a\s+|o\s+)?(descri|relat|laudo|acima|texto|an[aá]lise|achados)/i;
+// junta as linhas numa só: linha que continua a frase (começa com minúscula) é colada; as outras viram trechos separados por ";"
+function imgJunta(ls){
+  const ps = [];
+  ls.map(l => l.replace(/^(?:[-•*·»]+|\d{1,2}[.)])\s+/, "").trim()).filter(Boolean).forEach(l => {
+    const a = ps[ps.length - 1];
+    if (a && !/[.;:!?]$/.test(a) && /^[a-zà-ú(]/.test(l)) ps[ps.length - 1] = a + " " + l; else ps.push(l);
+  });
+  return ps.map((p, i) => i < ps.length - 1 && !/[.;:!?]$/.test(p) ? p + ";" : p).join(" ").replace(/\s+/g, " ").trim();
+}
+function imgResumo(exame, texto){
+  const bruto = String(texto || "").replace(/\r/g, "").split("\n").map(l => l.replace(/\s+/g, " ").trim());
+  const sec = { c: [], a: [], s: [] }; let at = "s", colado = false, n = 0;
+  bruto.forEach(l => {
+    if (!l){ if (at === "x") at = "s"; return; }            // linha em branco fecha técnica/indicação
+    if (IMG_FORA.test(l)) return;
+    n++;
+    if (n <= 2 && at === "s" && !/[:.]$/.test(l) && l.length <= 100 && (IMG_TIT.test(normTxt(l)) || (imvS(exame) && normTxt(l) === normTxt(exame)))) return;   // título do exame
+    const h = IMG_SEC.map(([k, re]) => [k, re.exec(l)]).find(([, m]) => m);
+    if (h){ at = h[0]; colado = !!h[1][2]; if (at !== "x" && h[1][2]) sec[at].push(h[1][2]); return; }
+    if (at === "x"){ if (colado && !/^[a-zà-ú(]/.test(l)){ at = "s"; sec.s.push(l); } return; }   // "Técnica: texto" numa linha: a seguinte já é achado
+    sec[at].push(l);
+  });
+  const conc = imgJunta(sec.c), ach = imgJunta(sec.s.concat(sec.a));
+  let r = conc && !IMG_VIDE.test(conc) ? conc : ach || conc;
+  if (/eco(doppler)?cardiogra|eco ?doppler ?cardio/.test(normTxt(imvS(exame) + " " + bruto.slice(0, 3).join(" "))) && !/(eje[cç][aã]o|\bFEVE?\b)[^.;]*\d\s*%/i.test(r)){
+    const fe = [];
+    bruto.forEach(l => { const m = /(?:fra[cç][aã]o de eje[cç][aã]o|\bFEVE?\b)[^\d%]{0,80}?(\d{1,2}(?:[.,]\d)?)\s*%/i.exec(l); if (!m) return;
+      const met = /(simpson|teich?holz|biplanar|cubo|visual)/i.exec(l), t = "FEVE " + m[1] + "%" + (met ? " (" + met[1].charAt(0).toUpperCase() + met[1].slice(1).toLowerCase() + ")" : ""); if (!fe.includes(t)) fe.push(t); });
+    if (fe.length) r = fe.join(", ") + (r ? ". " + r : "");
+  }
+  return r;
+}
+/* exames de imagem no campo Imagem: sem laudo, uma linha de situação por exame ("… · pedido N"); com laudo, uma linha
+   "- EXAME (data): resumo" (exames do mesmo pedido com o mesmo laudo viram uma linha só, "EXAME A + EXAME B").
+   Ao reimportar: a linha de situação do pedido e o laudo inteiro de versões anteriores ("· laudo:" + linhas com recuo) são
+   trocados pela linha resumida; um laudo já trazido não volta a ser só a situação (chaves "img|pedido|exame" em mv_chaves,
+   porque a linha resumida não leva o número do pedido). */
 function imvImgAplica(d, ki, imgs){
-  const ls = imvS(d[ki]) ? String(d[ki]).replace(/\s+$/, "").split("\n") : [];
+  const ls = imvS(d[ki]) ? String(d[ki]).replace(/\s+$/, "").split("\n") : [], ja = imvChaves(d), novas = [];
   imgs.forEach(x => {
     const re = x.ped ? new RegExp("· pedido " + x.ped.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?!\\d)") : null;
-    const multi = x.ped && imgs.filter(y => y.ped === x.ped).length > 1;
-    const i = re ? ls.findIndex(l => /^- /.test(l) && re.test(l) && (!multi || normTxt(l).includes(normTxt(x.exame)))) : ls.indexOf(x.linhas[0]);
-    if (i < 0){ ls.push(...x.linhas); return; }
-    if (/· laudo:$/.test(ls[i]) && !x.laudo) return;
-    let f = i + 1; while (f < ls.length && /^ {2}\S/.test(ls[f])) f++;
-    ls.splice(i, f - i, ...x.linhas);
+    const multi = x.ped && imgs.filter(y => y.ped === x.ped).length > 1, idx = [];
+    if (re) ls.forEach((l, i) => { if (/^- /.test(l) && re.test(l) && (!multi || x.exames.some(e => normTxt(l).includes(normTxt(e))))) idx.push(i); });
+    if (!idx.length){ const i = x.laudo ? ls.findIndex(l => l.startsWith(x.pre)) : ls.indexOf(x.linhas[0]); if (i >= 0) idx.push(i); }
+    if (!x.laudo && (idx.some(i => /· laudo:$/.test(ls[i])) || x.chaves.some(k => ja.has(imvCh(k))))) return;
+    if (x.laudo) novas.push(...x.chaves);
+    if (!idx.length){ ls.push(...x.linhas); return; }
+    idx.slice().reverse().forEach((i, n) => { let f = i + 1; while (f < ls.length && /^ {2}\S/.test(ls[f])) f++;
+      if (n === idx.length - 1) ls.splice(i, f - i, ...x.linhas); else ls.splice(i, f - i); });
   });
   d[ki] = ls.join("\n");
+  if (novas.length) imvChavesPoe(d, novas);
 }
 function imvImagens(c, lista){
-  const { d, cti, ach } = c, ki = ach("imagem", "ec_img", "ext_img");
-  const imgs = (lista || []).filter(x => imvS(x.exame) || (x.laudo && imvS(x.laudo.texto))).map(x => {
-    const ped = imvS(x.ped), mark = ped ? " · pedido " + ped : "";
+  const { d, cti, ach } = c, ki = ach("imagem", "ec_img", "ext_img"), imgs = [];
+  (lista || []).filter(x => imvS(x.exame) || (x.laudo && imvS(x.laudo.texto))).forEach(x => {
+    const ped = imvS(x.ped), nome = imvS(x.exame) || "Exame de imagem", chave = ped ? ["img|" + ped + "|" + normTxt(nome)] : [];
     if (x.laudo && imvS(x.laudo.texto)){
-      const corpo = String(x.laudo.texto).replace(/\r/g, "").split("\n").map(l => l.trim()).filter(Boolean).map(l => "  " + l);
-      if (imvS(x.laudo.por)) corpo.push("  Laudo: " + imvS(x.laudo.por));
-      return { ped, exame: imvS(x.exame), laudo: true, linhas: [`- ${imvS(x.exame) || "Exame de imagem"}${imvS(x.laudo.data) ? " (" + imvS(x.laudo.data) + ")" : ""}${mark} · laudo:`, ...corpo] };
+      const data = imvS(x.laudo.data), res = imgResumo(nome, x.laudo.texto) || imgJunta(String(x.laudo.texto).split("\n"));
+      const igual = ped ? imgs.find(y => y.laudo && y.ped === ped && y.res === res && y.data === data) : null;   // mesmo pedido, mesmo laudo
+      if (igual){ igual.exames.push(nome); igual.chaves.push(...chave); }
+      else imgs.push({ ped, exames: [nome], chaves: chave, laudo: true, data, res });
+      return;
     }
     const ds = [imvS(x.sol) && "solicitado " + imvS(x.sol), imvS(x.rea) && "realizado " + imvS(x.rea)].filter(Boolean).join("; ");
-    return { ped, exame: imvS(x.exame), laudo: false, linhas: ["- " + imvS(x.exame) + (imvS(x.status) ? " — " + imvS(x.status) : "") + (ds ? " (" + ds + ")" : "") + mark] };
+    imgs.push({ ped, exames: [nome], chaves: chave, laudo: false, linhas: ["- " + nome + (imvS(x.status) ? " — " + imvS(x.status) : "") + (ds ? " (" + ds + ")" : "") + (ped ? " · pedido " + ped : "")] });
   });
+  imgs.forEach(x => { if (!x.laudo) return; x.pre = "- " + x.exames.join(" + ") + (x.data ? " (" + x.data + ")" : "") + ":"; x.linhas = [x.pre + " " + x.res]; });
   if (!imgs.length) return;
   if (!ki){ c.sobras.push(...imgs.map(x => "Imagem " + x.linhas.join("\n"))); return; }
+  const nl = imgs.filter(x => x.laudo).length;
   c.rows.push({ rotulo: "Exames de imagem → " + (cti ? "Imagem" : "Exames complementares › Imagem"),
-    acrescenta: "Acrescenta à lista (a linha do mesmo pedido é atualizada; um laudo já trazido não volta a ser só a situação); o resto do campo fica como está",
-    resumo: imgs.map(x => x.linhas[0] + (x.laudo ? ` (+ ${x.linhas.length - 1} linha(s) do laudo)` : "")).join("\n"),
+    acrescenta: "Acrescenta à lista (a linha do mesmo exame é atualizada; um laudo já trazido não volta a ser só a situação); o resto do campo fica como está" +
+      (nl ? ". Laudo resumido por regras fixas: a conclusão/impressão do próprio laudo ou, sem ela, os achados (sem técnica, indicação e assinatura). Confira com o laudo no MV" : ""),
+    resumo: imgs.map(x => x.linhas[0]).join("\n"),
     vazio: () => true, aplicar(){ imvImgAplica(d, ki, imgs); } });
 }
 /* intercorrências/interconsultas do dia: enfermaria → aba Interconsultas (sem repetir); CTI → quadro "Do MV" */
@@ -8293,6 +8347,20 @@ function imvInterc(c, P){
    A mesma evolução pode chegar pelo extrator (chave "ev|id do registro") e pelo documento impresso ("evdoc|…"): a chave
    "evq|data e hora|autor" serve às duas portas, para não entrar duas vezes. */
 const imvEvq = x => /\d{2}:\d{2}/.test(imvS(x.data_hora)) && imvS(x.autor) ? "evq|" + imvS(x.data_hora) + "|" + normTxt(x.autor) : "";
+/* CTI (pedido do autor, 13/12/2026): em "Evolução da internação" entra só o que está no campo "Evolução diária" da evolução
+   do MV (antes entrava a evolução inteira, repetindo situação, contexto, antimicrobianos…). Vem de secoes.evolucao_diaria
+   (extrator 1.4 e documento impresso); sem as seções, do trecho do texto entre o rótulo "Evolução diária:" e o próximo
+   rótulo do formulário do MV. Sem esse campo (ex.: anamnese), "" e quem chama usa o texto inteiro, avisando na prévia. */
+const IMV_EV_FIM = /^(EXAME F[IÍ]SICO$|Sinais Vitais$|Descri[cç][aã]o do exame:|Exames complementares:|CONDUTA DO DIA$|PROTOCOLOS MULTIDISCIPLINARES$|AVALIA[CÇ][AÃ]O DO RISCO DE TEV|PLANEJAMENTO TERAP[EÊ]UTICO$)/i;
+function imvEvDia(ev){
+  const sc = ev.secoes && typeof ev.secoes === "object" ? ev.secoes : {};
+  if (imvS(sc.evolucao_diaria)) return imvS(sc.evolucao_diaria);
+  const ls = imvS(ev.texto).split("\n"), re = /^\s*Evolu[cç][aã]o di[aá]ria\s*:\s*/i, i = ls.findIndex(l => re.test(l));
+  if (i < 0) return "";
+  const out = [ls[i].replace(re, "")];
+  for (let k = i + 1; k < ls.length && !IMV_EV_FIM.test(ls[k].trim()); k++) out.push(ls[k]);
+  return out.join("\n").trim();
+}
 const imvEvOrd = x => { const m = /(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}:\d{2}))?/.exec(imvS(x.data_hora)); return m ? `${m[3]}${m[2]}${m[1]}${m[4] || ""}` : ""; };
 function imvEvol(c, evs, total, rot){
   const { d, cti } = c;
@@ -8302,10 +8370,14 @@ function imvEvol(c, evs, total, rot){
   const novas = evs.filter(x => !tem(x)).sort((x, y) => imvEvOrd(x) < imvEvOrd(y) ? -1 : imvEvOrd(x) > imvEvOrd(y) ? 1 : 0);
   const ks = l => l.reduce((r, x) => r.concat(x.chave, imvEvq(x) || []), []);
   if (!novas.length){ c.sobras.push(`${rot} (${evs.length}): já importada(s) nesta ficha.`); return; }
-  const resumo = novas.map(x => `${x.data_hora || "sem data"}${x.autor ? " – " + x.autor : ""}`).join("\n");
-  if (cti) c.rows.push({ rotulo: rot + " → Evolução da internação", acrescenta: "Acrescenta um registro por evolução; as já importadas ficam de fora", resumo, vazio: () => true,
+  const cab = x => `${x.data_hora || "sem data"}${x.autor ? " – " + x.autor : ""}`, resumo = novas.map(cab).join("\n");
+  // CTI: só o campo "Evolução diária" de cada evolução; sem esse campo, o texto inteiro (avisado na prévia)
+  const dia = novas.map(x => imvEvDia(x)), inteiras = dia.filter(t => !t).length;
+  if (cti) c.rows.push({ rotulo: rot + " → Evolução da internação", vazio: () => true,
+    acrescenta: "Acrescenta um registro por evolução, só com o campo “Evolução diária” do MV; as já importadas ficam de fora" + (inteiras ? `. ${inteiras} sem esse campo: entra(m) com o texto inteiro` : ""),
+    resumo: novas.map((x, i) => cab(x) + (dia[i] ? "" : " (texto inteiro: sem o campo “Evolução diária”)") + "\n" + (dia[i] || x.texto)).join("\n\n"),
     aplicar(){ let n = 0; for (let x = 1; x <= 40; x++) if (imvS(d[`evint_${x}`]) || d[`evint_${x}_d`]) n = x;
-      const ok = []; novas.forEach(x => { if (n >= 40) return; n++; d[`evint_${n}`] = x.texto; d[`evint_${n}_d`] = imvData(x.data); ok.push(x); });
+      const ok = []; novas.forEach((x, i) => { if (n >= 40) return; n++; d[`evint_${n}`] = dia[i] || x.texto; d[`evint_${n}_d`] = imvData(x.data); ok.push(x); });
       d.evint_n = String(Math.max(Number(d.evint_n) || 0, n)); imvChavesPoe(d, ks(ok)); } });
   else c.rows.push({ rotulo: rot + " → quadro “Do MV”", acrescenta: "Acrescenta ao quadro; as já importadas ficam de fora", resumo, vazio: () => true,
     aplicar(){ const t = novas.map(x => "[" + [x.data_hora, x.autor].filter(Boolean).join(" — ") + "]\n" + x.texto).join("\n\n\n");
@@ -11700,13 +11772,10 @@ function admCtiText(d){
   const ef = k => admUmaLinha(v(k));
   let vm = d.vm_sn === "Não" ? "Não" : "";
   if (d.vm_sn === "Sim") vm = admJ(["Sim", d.vent_modo && "Modo: " + d.vent_modo, ...(VENT[d.vent_modo] || []).map(f => { const x = valueText(f, d); return x && `${f.l}: ${x}`; })]);
-  const dieta = d.dieta_tipo === "Suspensa" ? "Dieta suspensa" + (v("dieta_mot") ? ` (${v("dieta_mot")})` : "")
-    : d.dieta_tipo === "VO" ? "Dieta VO" + (v("dieta_vo") ? `: ${v("dieta_vo")}` : "")
-    : d.dieta_tipo === "SNE" ? "Dieta por SNE" + (v("vazao") ? ` a ${v("vazao")} mL/h` : "") : "";
-  const gi = admJ([dieta, v("evac") && "Última evacuação: " + brDate(v("evac")), d.evac_aspecto && "Aspecto da evacuação: " + d.evac_aspecto, d.glic_ctrl && "Controle glicêmico: " + d.glic_ctrl, v("hgt") && "Glicemias capilares: " + v("hgt")]);
+  const glic = admJ([d.glic_ctrl, v("hgt") && "Glicemias capilares: " + v("hgt")]);
   bloco("Ao exame", [...admLinhas(v("cti_evol")), "» Dados vitais: " + vitais, "» Ectoscopia: " + ef("ef_geral"), "» Aparelho cardiovascular: " + ef("ef_acv"),
     "» Aparelho respiratório: " + ef("ef_ar"), "» Abdome: " + ef("ef_abd"), "» Extremidades: " + ef("ef_ext"), "» Neurológico: " + ef("ef_neuro"),
-    v("ef_outros") ? "» Outros: " + ef("ef_outros") : null, "» Ventilação mecânica: " + vm, "» Gastrointestinal / nutrição: " + gi]); out.push("");
+    v("ef_outros") ? "» Outros: " + ef("ef_outros") : null, "» Ventilação mecânica: " + vm, "» Controle glicêmico: " + glic]); out.push("");
   // exames complementares: nos laboratoriais, cada linha "(dd/mm) - …" do Biomega ganha "- " na frente
   const labs = admLinhas(v("ec_lab")).map(x => /^[-•*]/.test(x) ? x : "- " + x);
   bloco("Exames complementares", ["a) Laboratoriais:", ...labs, "", "b) Imagem:", ...String(v("imagem")).split("\n").map(x => x.trimEnd()).filter((x, i, a) => x || (i > 0 && a[i - 1])),
