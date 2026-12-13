@@ -2136,7 +2136,7 @@ if (!Element.prototype.replaceChildren) {
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-13a";
+const APP_VERSAO = "2026-12-13b";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -2151,16 +2151,26 @@ const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // cha
 const F = (k, l, t = "text", o = {}) => ({ k, l, t, ...o });
 const SN = ["sim", "não"];
 
-/* modos de suporte ventilatório e seus parâmetros (campo "cond": abrem ao escolher o modo).
-   Os parâmetros que já existiam usam as mesmas chaves (vc, fr, peep, fio2, ppico, pplato, cn_l),
-   para os cálculos de VC/peso predito, driving pressure e complacência continuarem funcionando.
-   Recomendações brasileiras de ventilação mecânica 2013 (AMIB/SBPT). */
+/* ventilação mecânica (pedido do autor, 13/12/2026): "Ventilação mecânica: Sim/Não"; com Sim, o modo e os seus parâmetros
+   (campo "cond" dentro de outro). Os parâmetros usam as chaves de sempre (vc, fr, peep, fio2, ppico, pplato).
+   Cálculos (campos "calc", só leitura):
+   - VC/peso predito (ARDS Network, N Engl J Med 2000;342:1301-8) e volume-minuto (VC × FR), nos três modos;
+   - no VCV: driving pressure = Pplatô − PEEP (Amato, N Engl J Med 2015;372:747-55); complacência estática =
+     VC ÷ (Pplatô − PEEP) e resistência das vias aéreas = (Ppico − Pplatô) ÷ fluxo em L/s, com fluxo constante e pausa
+     inspiratória (Recomendações brasileiras de ventilação mecânica 2013, Barbas, Rev Bras Ter Intensiva 2014;26:89-121;
+     Hess, Respir Care 2014;59:1773-94); potência mecânica pela equação simplificada de Gattinoni (Intensive Care Med
+     2016;42:1567-75): 0,098 × FR × VC (L) × (Ppico − ½ × driving pressure), em J/min.
+   Modos e parâmetros: Recomendações brasileiras de ventilação mecânica 2013 (AMIB/SBPT). */
+const VM_VCKG = () => F("vckg","VC/peso predito","calc",{w:"m",u:"mL/kg",fn:"vckg"});
+const VM_VMIN = () => F("vmin","Volume-minuto","calc",{w:"m",u:"L/min",fn:"vmin"});
 const VENT = {
-  AA:   [],
-  CNBF: [F("cn_l","Fluxo","num",{w:"s",u:"L/min"})],
-  VCV:  [F("vc","Volume corrente","num",{w:"s",u:"mL"}), F("fr","FR programada","num",{w:"s",u:"irpm"}), F("peep","PEEP","num",{w:"s",u:"cmH2O"}), F("fio2","FiO2","num",{w:"s",u:"%"}), F("vm_fluxo","Fluxo inspiratório","num",{w:"s",u:"L/min"}), F("ppico","Ppico","num",{w:"s",u:"cmH2O"}), F("pplato","Pplatô","num",{w:"s",u:"cmH2O"})],
-  PCV:  [F("vm_pins","Pressão inspiratória","num",{w:"s",u:"cmH2O"}), F("vm_tins","Tempo inspiratório","num",{w:"s",u:"s"}), F("fr","FR programada","num",{w:"s",u:"irpm"}), F("peep","PEEP","num",{w:"s",u:"cmH2O"}), F("fio2","FiO2","num",{w:"s",u:"%"}), F("vc","Volume corrente","num",{w:"s",u:"mL"})],
-  PSV:  [F("vm_ps","Pressão de suporte","num",{w:"s",u:"cmH2O"}), F("peep","PEEP","num",{w:"s",u:"cmH2O"}), F("fio2","FiO2","num",{w:"s",u:"%"}), F("vc","Volume corrente","num",{w:"s",u:"mL"}), F("vm_frp","FR do paciente","num",{w:"s",u:"irpm"})]
+  VCV:  [F("vc","Volume corrente","num",{w:"s",u:"mL"}), F("fr","FR programada","num",{w:"s",u:"irpm"}), F("peep","PEEP","num",{w:"s",u:"cmH2O"}), F("fio2","FiO2","num",{w:"s",u:"%"}), F("vm_fluxo","Fluxo inspiratório","num",{w:"s",u:"L/min"}), F("ppico","Ppico","num",{w:"s",u:"cmH2O"}), F("pplato","Pplatô","num",{w:"s",u:"cmH2O"}),
+         VM_VCKG(), VM_VMIN(), F("dp","Driving pressure","calc",{w:"m",u:"cmH2O",fn:"dp"}), F("cst","Complacência estática","calc",{w:"m",u:"mL/cmH2O",fn:"cst"}),
+         F("rva","Resistência das vias aéreas","calc",{w:"m",u:"cmH2O/L/s",fn:"rva"}), F("pmec","Potência mecânica","calc",{w:"m",u:"J/min",fn:"pmec"})],
+  PCV:  [F("vm_pins","Pressão inspiratória","num",{w:"s",u:"cmH2O"}), F("vm_tins","Tempo inspiratório","num",{w:"s",u:"s"}), F("fr","FR programada","num",{w:"s",u:"irpm"}), F("peep","PEEP","num",{w:"s",u:"cmH2O"}), F("fio2","FiO2","num",{w:"s",u:"%"}), F("vc","Volume corrente","num",{w:"s",u:"mL"}),
+         VM_VCKG(), VM_VMIN()],
+  PSV:  [F("vm_ps","Pressão de suporte","num",{w:"s",u:"cmH2O"}), F("peep","PEEP","num",{w:"s",u:"cmH2O"}), F("fio2","FiO2","num",{w:"s",u:"%"}), F("vc","Volume corrente","num",{w:"s",u:"mL"}), F("vm_frp","FR do paciente","num",{w:"s",u:"irpm"}),
+         VM_VCKG(), VM_VMIN()]
 };
 /* medicações em infusão contínua (pedidos do autor de 01/11 e 09/11/2026; diluições e doses conferidas pelo autor).
    Cada droga: quantidade (qtd, em qun) em volume total (vol, mL) = diluição padrão, que pode ser personalizada em cada item;
@@ -2287,6 +2297,21 @@ const NEURO_TXT = {
   "RASS": d => d.rass ? "RASS " + String(d.rass).replace("-", "−") + " (" + RASS_OPC[d.rass].split(" · ")[1].split(":")[0].toLowerCase() + ")" : "",
   "Glasgow": d => ["gcs_o", "gcs_v", "gcs_m"].some(k => d[k]) ? `Glasgow ${CALC.gcs(d) || "?"} (O${d.gcs_o || "?"} V${d.gcs_v || "?"} M${d.gcs_m || "?"})` : ""
 };
+/* exame físico em texto, com o exame normal padrão do autor (Porto, Semiologia Médica, 8ª ed., 2019; Bates, 13ª ed., 2021;
+   Glasgow por Teasdale e Jennett, 1974): os mesmos campos e chaves na enfermaria e, desde 13/12/2026, no CTI (cti = caixas menores) */
+const EF_ROWS = cti => [
+   [F("ef_geral","Ectoscopia","area",{rows:cti?2:3,std:{M:"Bom estado geral, lúcido e orientado em tempo e espaço, corado, hidratado, anictérico, acianótico, eupneico",F:"Bom estado geral, lúcida e orientada em tempo e espaço, corada, hidratada, anictérica, acianótica, eupneica"}})],
+   [F("ef_acv","Aparelho cardiovascular","area",{rows:2,std:"Ritmo cardíaco regular em 2 tempos, bulhas normofonéticas, sem sopros"})],
+   [F("ef_ar","Aparelho respiratório","area",{rows:2,std:"Sons respiratórios audíveis bilateralmente, sem alterações à ausculta"})],
+   [F("ef_abd","Abdome","area",{rows:cti?2:3,std:"Plano, flácido, indolor à palpação, ruídos hidroaéreos presentes, sem visceromegalias, sem sinais de irritação peritoneal"})],
+   [F("ef_ext","Extremidades","area",{rows:cti?2:3,std:"Bem perfundidas, pulsos periféricos palpáveis e simétricos, sem edema, panturrilhas livres, tempo de enchimento capilar menor que 3 segundos"})],
+   [F("ef_neuro","Neurológico","area",{rows:2,std:"Glasgow 15, pupilas isocóricas e fotorreagentes, sem déficits focais, sem sinais meníngeos"})],
+   [F("ef_outros","Outros (pele, dispositivos)","text",{w:"full"})]
+];
+/* evolução do dia do CTI (texto de base do autor, 13/12/2026; ele vai melhorar depois): "com / sem aminas" fica para o autor
+   apagar o que não vale; "eupneico em ar ambiente" só entra quando a ventilação mecânica não está marcada como Sim */
+const CTI_EVOL_STD = d => "Avalio paciente em leito de terapia intensiva, hemodinamicamente estável, com / sem aminas, " +
+  (d.vm_sn === "Sim" ? "" : (d.sexo === "F" ? "eupneica" : "eupneico") + " em ar ambiente, ") + "diurese preservada, evacuação habitual, sem demais comemorativos.";
 const CTI_PROB_SUBS = [["apr","Apresentação"],["etio","Etiologia"],["prop","Propedêutica"]];   // mesmas chaves da enfermaria
 
 /* estrutura montada pelo autor no editor (23/10/2026) */
@@ -2319,7 +2344,14 @@ const CTI = [
    [F("alergias_sn","Alergias","cond",{opts:["Sim","Não"],sub:{ "Sim": [F("alergias","Quais","text",{w:"full"})] }})],
    [F("social","Social","area",{rows:2})]
  ]}]},
- { id: "A", title: "AVALIAÇÃO POR SISTEMAS", groups: [
+ /* A (pedido do autor, 13/12/2026): saíram os blocos Dispositivos, Neurológico, Cardiovascular, Respiratório e Extremidades
+    (os dados antigos ficam guardados e a migração cti_v8 leva o que estava escrito para o exame físico em texto);
+    entram "Evolução do dia" (texto livre com o texto padrão) e "Exame físico" (como na enfermaria); a ventilação mecânica
+    fica à parte, com os cálculos */
+ { id: "A", title: "AVALIAÇÃO", groups: [
+  { title: "Evolução do dia", rows: [
+   [F("cti_evol","Evolução do dia","area",{rows:5,tl:"",std:CTI_EVOL_STD})]
+  ], hint: "Texto livre. O campo vazio recebe o texto padrão na ficha nova, depois de “Limpar avaliação e recomendações” e em ⋯ → Preencher com o texto padrão." },
   { title: "Dados vitais", rows: [
    [F("pa","PA","pair",{keys:["pas","pad"],sep:"/",u:"mmHg"}), F("pam","PAM","calc",{fn:"pam"}), F("fc","FC","num",{u:"bpm"}), F("fr_pac","FR","num",{u:"irpm"}), F("spo2","SpO2","num",{u:"%"}), F("tmax","Tmáx","num",{u:"°C"})]
   ]},
@@ -2329,45 +2361,20 @@ const CTI = [
    [F("bh24","Balanço hídrico","num",{w:"m",u:"mL"}), F("bh_acum","BH acumulado","num",{w:"m",u:"mL"})],
    [F("diurese","Diurese","num",{w:"s",u:"mL"}), F("dkgh","Diurese/kg/h","calc",{w:"m",u:"mL/kg/h",fn:"dkgh"})]
   ]},
+  { title: "Exame físico", rows: EF_ROWS(true),
+    hint: "Os campos vazios recebem o exame físico normal padrão (na ficha nova, depois de “Limpar avaliação e recomendações” ou em ⋯ → Preencher com o texto padrão). Altere só o que for diferente no paciente." },
   { title: "Medicações em infusão contínua", rows: [
    [F("inf","Medicações em infusão contínua","infusao",{n:15,tl:""})]
   ]},
-  { title: "Dispositivos", rows: [
-   [F("cvcs","CVC","repeat",{n:6,item:"Cateter",cols:[
-     F("sitio","Sítio","select",{w:"l",tl:"",opts:CVC_SITIOS}),
-     F("tipo","Tipo","select",{w:"m",tl:"",opts:["Duplo lúmen","Triplo lúmen","Cateter de hemodiálise","PICC"]}),
-     F("perm","Permanência","select",{w:"m",tl:"",opts:["Curta duração","Longa duração"]}),
-     F("dt","D","date",{w:"auto"})]})],
-   [F("pai_sitio","PAI","radio",{opts:PAI_SITIOS}), F("pai_dt","D","date",{w:"auto",tl:"PAI D"})],
-   [F("svd","SVD","radio",{opts:["Sim","Não"]}), F("svd_dt","D","date",{w:"auto",tl:"SVD D"})],
-   [F("drenos","Drenos","text",{w:"l"}), F("drenos_deb","Débito","num",{w:"s",u:"mL/12h",tl:"Débito dos drenos"})],
-   [F("disp_outros","Outros","text",{w:"full",tl:"Outros dispositivos"})]
-  ]},
-  { title: "Neurológico", rows: [
-   [F("neuro_escala","Escala","cond",{opts:["RASS","Glasgow"],sub:NEURO_ESCALAS,subtxt:NEURO_TXT})],
-   [F("pupilas","Pupilas","radio",{opts:["Miose","Isocóricas","Midríase","Anisocóricas"]})],
-   [F("cam","CAM-ICU","radio",{opts:["positivo","negativo","não avaliável"]})]
-  ]},
-  { title: "Cardiovascular", rows: [
-   [F("ritmo","Ritmo","text",{w:"m"}), F("tec","TEC","num",{u:"s"}), F("livedo","Livedo","text",{w:"s"})],
-   [F("cardio_ex","Hemodinâmica","area",{rows:2})],
-   [F("pocus","Fluidorresponsividade/POCUS","area",{rows:2})]
-  ]},
-  { title: "Respiratório", rows: [
-   [F("ausculta","Ausculta","area",{rows:2})],   // pedido do autor (16/11/2026), usado também no texto de admissão
-   [F("tot","TOT","cond",{opts:["SIM","NÃO"],sub:{ "SIM": [F("tot_data","Data","text",{w:"s"})] }})],
-   [F("tqt","TQT","cond",{opts:["SIM","NÃO"],sub:{ "SIM": [F("tqt_data","Data","text",{w:"s"})] }})],
-   [F("vent_modo","Suporte ventilatório","cond",{opts:["AA","CNBF","VCV","PCV","PSV"],sub:VENT})]
-  ]},
+  { title: "Ventilação mecânica", rows: [
+   [F("vm_sn","Ventilação mecânica","cond",{opts:["Sim","Não"],sub:{ "Sim": [F("vent_modo","Modo","cond",{opts:["VCV","PCV","PSV"],sub:VENT})] }})]
+  ], hint: "Os campos marcados “auto” são calculados com os parâmetros preenchidos (VC/peso predito usa a altura e o sexo da identificação). Driving pressure, complacência estática, resistência e potência mecânica só no VCV, com o Pplatô medido em pausa inspiratória." },
   { title: "Gastrointestinal / nutrição", rows: [
    [F("dieta_tipo","Dieta","cond",{opts:["Suspensa","VO","SNE"],sub:{ "Suspensa": [F("dieta_mot","Motivo","text",{w:"l"})], "VO": [F("dieta_vo","Tipo","text",{w:"l"})], "SNE": [F("vazao","Vazão","num",{w:"s",u:"mL/h"})] }})],
    [F("evac","Última evacuação","date",{w:"auto"}), F("evac_aspecto","Aspecto da evacuação","radio",{opts:["Diarreia","Melena","Consistente"]})],
    [F("glic_ctrl","Controle glicêmico","radio",{opts:["Adequado","Inadequado"]})],
    // pedido do autor (29/11/2026): as glicemias capilares do dia, que também vão para a linha do balanço hídrico
    [F("hgt","Glicemias capilares","text",{w:"full",ph:"Ex.: 142 / 180 / 210 mg/dL"})]
-  ]},
-  { title: "Extremidades", rows: [   // pedido do autor (16/11/2026), usado também no texto de admissão
-   [F("extrem","Extremidades","area",{rows:2,tl:""})]
   ]},
   { title: "Exames complementares", rows: [
    [F("ec_lab","Laboratoriais","area")],
@@ -2437,13 +2444,7 @@ const ENF = [
    [F("hgt","Glicemias capilares","text",{w:"full"})]
  ]}]},
  { id: "EF", letter: "EF", title: "EXAME FÍSICO", nav: "Exame físico", daily: true, groups: [ { rows: [
-   [F("ef_geral","Ectoscopia","area",{rows:3,std:{M:"Bom estado geral, lúcido e orientado em tempo e espaço, corado, hidratado, anictérico, acianótico, eupneico",F:"Bom estado geral, lúcida e orientada em tempo e espaço, corada, hidratada, anictérica, acianótica, eupneica"}})],
-   [F("ef_acv","Aparelho cardiovascular","area",{rows:2,std:"Ritmo cardíaco regular em 2 tempos, bulhas normofonéticas, sem sopros"})],
-   [F("ef_ar","Aparelho respiratório","area",{rows:2,std:"Sons respiratórios audíveis bilateralmente, sem alterações à ausculta"})],
-   [F("ef_abd","Abdome","area",{rows:3,std:"Plano, flácido, indolor à palpação, ruídos hidroaéreos presentes, sem visceromegalias, sem sinais de irritação peritoneal"})],
-   [F("ef_ext","Extremidades","area",{rows:3,std:"Bem perfundidas, pulsos periféricos palpáveis e simétricos, sem edema, panturrilhas livres, tempo de enchimento capilar menor que 3 segundos"})],
-   [F("ef_neuro","Neurológico","area",{rows:2,std:"Glasgow 15, pupilas isocóricas e fotorreagentes, sem déficits focais, sem sinais meníngeos"})],
-   [F("ef_outros","Outros (pele, dispositivos)","text",{w:"full"})]
+   ...EF_ROWS(false)
  ], hint: "Os campos vazios recebem o exame físico normal padrão (na Nova evolução do dia ou em ⋯ → Preencher com o texto padrão). Altere só o que for diferente no paciente." }]},
  { id: "EC", letter: "EC", title: "EXAMES COMPLEMENTARES", nav: "Exames", groups: [ { rows: [
    [F("ec_lab","Laboratoriais","area",{rows:4})],
@@ -2589,7 +2590,11 @@ const REFS_CTI = [
  "Teasdale G, Jennett B. Assessment of coma and impaired consciousness: a practical scale. <i>Lancet</i>. 1974;2(7872):81-4. (Glasgow total)",
  "The Acute Respiratory Distress Syndrome Network. Ventilation with lower tidal volumes as compared with traditional tidal volumes for acute lung injury and ARDS. <i>N Engl J Med</i>. 2000;342(18):1301-8. (Peso predito e VC em mL/kg)",
  "Amato MBP, et al. Driving pressure and survival in the acute respiratory distress syndrome. <i>N Engl J Med</i>. 2015;372(8):747-55. (Driving pressure)",
- "Barbas CSV, Ísola AM, Farias AMC, et al. Recomendações brasileiras de ventilação mecânica 2013. Parte I. <i>Rev Bras Ter Intensiva</i>. 2014;26(2):89-121. (Modos VCV, PCV e PSV e seus parâmetros)",
+ "Barbas CSV, Ísola AM, Farias AMC, et al. Recomendações brasileiras de ventilação mecânica 2013. Parte I. <i>Rev Bras Ter Intensiva</i>. 2014;26(2):89-121. (Modos VCV, PCV e PSV e seus parâmetros; complacência estática e resistência das vias aéreas)",
+ "Hess DR. Respiratory mechanics in mechanically ventilated patients. <i>Respir Care</i>. 2014;59(11):1773-94. (Complacência e resistência)",
+ "Gattinoni L, Tonetti T, Cressoni M, et al. Ventilator-related causes of lung injury: the mechanical power. <i>Intensive Care Med</i>. 2016;42(10):1567-75. (Potência mecânica, equação simplificada)",
+ "Porto CC, Porto AL. <i>Semiologia Médica</i>. 8ª ed. Guanabara Koogan; 2019. (Exame físico normal padrão)",
+ "Bickley LS, Szilagyi PG, Hoffman RM, Soriano RP. <i>Bates' Guide to Physical Examination and History Taking</i>. 13ª ed. Wolters Kluwer; 2021. (Exame físico normal padrão)",
  "Barbas CSV, Ísola AM, Farias AMC, et al. Recomendações brasileiras de ventilação mecânica 2013. Parte II. <i>Rev Bras Ter Intensiva</i>. 2014;26(3):215-39."
 ];
 const REFS_ENF = [
@@ -2726,6 +2731,33 @@ function normalizeStore(st){
     });
     if (n) d.inf_n = String(Math.min(n, 15));
     d.cti_v7 = 1;
+  }
+  // CTI, 13/12/2026 (pedido do autor): o exame por sistemas em campos estruturados e os dispositivos saíram do formulário;
+  // o exame físico agora é texto (ef_*, como na enfermaria) e a ventilação mecânica é Sim/Não (vm_sn) + modo (vent_modo).
+  // O que estava nos campos antigos entra no campo de texto novo quando este está vazio; as chaves antigas ficam guardadas.
+  for (const p of Object.values(st.patients)){
+    const d = p.data;
+    if (p.tpl !== "cti" || !d || d.cti_v8) continue;
+    const v = k => String(d[k] == null ? "" : d[k]).trim(), um = t => t.replace(/\s*\n+\s*/g, " | "), j = a => a.filter(Boolean).join(" | ");
+    const poe = (k, t) => { if (t && !v(k)) d[k] = t; };
+    const modo = v("vent_modo"), emVm = ["VCV", "PCV", "PSV"].includes(modo);
+    if (!v("vm_sn") && modo) d.vm_sn = emVm ? "Sim" : "Não";
+    if (modo && !emVm){ d.vent_ant = modo; delete d.vent_modo; }   // AA e CNBF não são mais opções do campo
+    const esc = d.neuro_escala && NEURO_TXT[d.neuro_escala] ? NEURO_TXT[d.neuro_escala](d) : "";
+    poe("ef_neuro", j([esc, v("pupilas") && "Pupilas " + v("pupilas").toLowerCase(), v("cam") && "CAM-ICU " + v("cam")]));
+    const sup = modo === "AA" ? "Em ar ambiente" : modo === "CNBF" ? "Suporte ventilatório com CNBF" + (v("cn_l") ? ` a ${v("cn_l")} L/min` : "") : "";
+    poe("ef_ar", j([um(v("ausculta")), d.tot === "SIM" && ("TOT" + (v("tot_data") ? ` (${v("tot_data")})` : "")), d.tqt === "SIM" && ("TQT" + (v("tqt_data") ? ` (${v("tqt_data")})` : "")), sup]));
+    const ritmo = v("ritmo") ? (/^ritmo/i.test(v("ritmo")) ? v("ritmo") : "Ritmo cardíaco " + v("ritmo")) : "";
+    poe("ef_acv", j([ritmo, um(v("cardio_ex")), v("tec") && `TEC: ${v("tec")} s`, v("livedo") && (/^livedo/i.test(v("livedo")) ? v("livedo") : "Livedo " + v("livedo")), v("pocus") && "Fluidorresponsividade/POCUS: " + um(v("pocus"))]));
+    poe("ef_ext", v("extrem"));
+    const dt = k => v(k) ? ` (${brDate(v(k))})` : "", disp = [];
+    for (let i = 1; i <= 6; i++){ const c = ["sitio", "tipo", "perm"].map(x => v(`cvcs_${i}_${x}`)).filter(Boolean).join(", "); if (c) disp.push("CVC: " + c + dt(`cvcs_${i}_dt`)); }
+    if (v("pai_sitio")) disp.push("PAI: " + v("pai_sitio") + dt("pai_dt"));
+    if (v("svd") === "Sim") disp.push("SVD" + dt("svd_dt"));
+    if (v("drenos")) disp.push("Drenos: " + v("drenos") + (v("drenos_deb") ? ` (débito ${v("drenos_deb")} mL/12h)` : ""));
+    if (v("disp_outros")) disp.push(v("disp_outros"));
+    poe("ef_outros", j(disp));
+    d.cti_v8 = 1;
   }
   // CTI, 18/11/2026: o passômetro passou a usar a lista de problemas (Motivo da admissão) e o Contexto (HMA) do ISBAR.
   // O que já estava escrito só no passômetro entra no ISBAR quando o campo do ISBAR está vazio (os textos antigos ficam guardados).
@@ -2871,16 +2903,18 @@ function eachField(model, cb){ model.forEach(sec => sec.groups.forEach(g => g.ro
    na "Nova evolução do dia" e em ⋯ → "Preencher com o padrão"; depois é editável como qualquer texto.
    std pode ser { M, F }: vale o sexo da ficha (sem sexo, M) */
 const hasStd = (t, d) => { let s = false; eachField(modelOf(t, d), f => { if (f.std) s = true; }); return s; };
-const stdOf = (f, sexo) => typeof f.std === "string" ? f.std : (sexo === "F" ? f.std.F : f.std.M);
+const stdOf = (f, d) => typeof f.std === "function" ? f.std(d || {}) : typeof f.std === "string" ? f.std : ((d || {}).sexo === "F" ? f.std.F : f.std.M);
 function fillStd(t, d){
   let n = 0;
-  eachField(modelOf(t, d), f => { if (f.std && String(d[f.k] == null ? "" : d[f.k]).trim() === ""){ d[f.k] = stdOf(f, d.sexo); n++; } });
+  eachField(modelOf(t, d), f => { if (f.std && String(d[f.k] == null ? "" : d[f.k]).trim() === ""){ d[f.k] = stdOf(f, d); n++; } });
   return n;
 }
 // ao mudar o sexo, troca o gênero dos textos padrão que ainda não foram editados
-function swapStdSexo(t, d, antes){
-  eachField(modelOf(t, d), f => { if (f.std && typeof f.std !== "string" && d[f.k] === stdOf(f, antes)) d[f.k] = stdOf(f, d.sexo); });
+// (o mesmo vale para a ventilação mecânica, de que depende o texto padrão da evolução do CTI); antes = { chave: valor anterior }
+function swapStd(t, d, antes){
+  eachField(modelOf(t, d), f => { if (f.std && typeof f.std !== "string" && d[f.k] === stdOf(f, { ...d, ...antes })) d[f.k] = stdOf(f, d); });
 }
+const swapStdSexo = (t, d, sexoAntes) => swapStd(t, d, { sexo: sexoAntes });
 
 /* =====================================================================
    CAMPOS CALCULADOS
@@ -2893,6 +2927,13 @@ const CALC = {
   // o Pplatô só é pedido no VCV: com outro modo marcado, um Pplatô antigo não entra no cálculo
   dp(d){ if (d.vent_modo && d.vent_modo !== "VCV") return ""; const pl = num(d.pplato), pe = num(d.peep); return (isFinite(pl) && isFinite(pe)) ? fmt(pl - pe, 0) : ""; },
   cst(d){ if (d.vent_modo && d.vent_modo !== "VCV") return ""; const vc = num(d.vc), dp = num(d.pplato) - num(d.peep); return (vc > 0 && dp > 0) ? fmt(vc/dp, 1) : ""; },
+  // volume-minuto: VC × FR (no PSV, a FR do paciente)
+  vmin(d){ const vc = num(d.vc), fr = num(d.vent_modo === "PSV" ? d.vm_frp : d.fr); return (vc > 0 && fr > 0) ? fmt(vc * fr / 1000, 1) : ""; },
+  // resistência das vias aéreas (VCV, fluxo constante): (Ppico − Pplatô) ÷ fluxo em L/s
+  rva(d){ if (d.vent_modo && d.vent_modo !== "VCV") return ""; const pk = num(d.ppico), pl = num(d.pplato), fl = num(d.vm_fluxo); return (fl > 0 && isFinite(pk) && isFinite(pl) && pk >= pl) ? fmt((pk - pl) / (fl / 60), 1) : ""; },
+  // potência mecânica (VCV), equação simplificada de Gattinoni 2016: 0,098 × FR × VC (L) × (Ppico − ½ × (Pplatô − PEEP)), em J/min
+  pmec(d){ if (d.vent_modo && d.vent_modo !== "VCV") return ""; const vc = num(d.vc), fr = num(d.fr), pk = num(d.ppico), dp = num(d.pplato) - num(d.peep);
+    return (vc > 0 && fr > 0 && pk > 0 && dp >= 0 && pk >= dp / 2) ? fmt(0.098 * fr * (vc / 1000) * (pk - dp / 2), 1) : ""; },
   pf(d){ const po = num(d.pao2); let fi = num(d.fio2); if (!(fi > 0)) fi = num(d.cnaf_fio2); if (!(po > 0 && fi > 0)) return ""; if (fi > 1) fi = fi/100; return fi <= 1 ? fmt(po/fi, 0) : ""; },
   dkgh(d){ const u = num(d.diurese), p = num(d.peso), h = d.bh_per === "12h" ? 12 : 24; return (u >= 0 && p > 0) ? fmt(u/p/h, 2) : ""; },
   ag(d){ const na = num(d.na), cl = num(d.cl), hc = num(d.hco3); return [na,cl,hc].every(isFinite) ? fmt(na - cl - hc, 1) : ""; },
@@ -3461,7 +3502,7 @@ function onInput(e){
   const inp = e.target; const k = inp && inp.dataset ? inp.dataset.k : null;
   if (!k || !cur()) return;
   const d = cur().data;
-  const before = JSON.stringify(d[k] == null ? null : d[k]), sexoAntes = d.sexo;
+  const before = JSON.stringify(d[k] == null ? null : d[k]), sexoAntes = d.sexo, vmAntes = d.vm_sn;
   if (inp.type === "checkbox"){
     const vals = [...document.querySelectorAll(`#form input[name="${k}"]:checked`)].map(x => x.value);
     if (vals.length) d[k] = vals; else delete d[k];
@@ -3478,6 +3519,7 @@ function onInput(e){
     fillForm();
   }
   if (k === "sexo"){ swapStdSexo(TPL[store.mode], d, sexoAntes); fillForm(); }
+  if (k === "vm_sn") swapStd(TPL[store.mode], d, { vm_sn: vmAntes });   // o fillForm vem logo abaixo (campo "cond")
   if (inp.dataset.condKey) fillForm();   // abre os campos da opção escolhida, já com os valores atuais
   if (renderedSig !== store.mode + "|" + sigOf(TPL[store.mode], d)){ fillStd(TPL[store.mode], d); fillForm(); }   // ex.: Admissão → Evolução
   refreshDerived();
@@ -3490,7 +3532,9 @@ function onRadioClick(e){
   const inp = e.target;
   if (inp.type !== "radio" || !cur()) return;
   if (inp.dataset.was === "1"){
-    inp.checked = false; delete cur().data[inp.dataset.k]; inp.dataset.was = "";
+    const kk = inp.dataset.k, antes = { [kk]: cur().data[kk] };
+    inp.checked = false; delete cur().data[kk]; inp.dataset.was = "";
+    if (kk === "sexo" || kk === "vm_sn") swapStd(TPL[store.mode], cur().data, antes);
     fillForm(); changed();
     return;
   }
@@ -3647,12 +3691,14 @@ function buildText(p = cur()){
           if (f.t === "cond"){
             const v = d[f.k]; if (!v) return;
             const parts = [lab ? `${lab}: ${v}` : v]; let longo = false;
-            (f.sub[v] || []).forEach(sf => {
-              const sv = valueText(sf, d); if (!sv) return;
+            const subs = (ff, vv) => (ff.sub[vv] || []).forEach(sf => {
               const sl = sf.tl != null ? sf.tl : sf.l;
+              if (sf.t === "cond"){ const w = d[sf.k]; if (!w) return; parts.push(sl ? `${sl}: ${w}` : w); longo = true; subs(sf, w); return; }
+              const sv = valueText(sf, d); if (!sv) return;
               parts.push(sl ? `${sl}: ${sv}` : sv);
               if (sf.t === "area") longo = true;
             });
+            subs(f, v);
             if (longo) gLines.push(parts.join(" | ")); else inline.push(parts.join(" | "));
             return;
           }
@@ -3810,7 +3856,7 @@ function onMenu(act){
     case "import": $("#importFile").click(); break;
     case "clear":
       if (p && TPL[p.tpl].limparAR){
-        if (!confirm(`Limpar a Avaliação (A) e as Recomendações (R) de “${ptLabel(p)}”?\n\nIdentificação, Situação e Background ficam como estão.`)) break;
+        if (!confirm(`Limpar a Avaliação (A) e as Recomendações (R) de “${ptLabel(p)}”?\n\nIdentificação, Situação e Background ficam como estão. A evolução do dia e o exame físico voltam ao texto padrão.`)) break;
         const apagar = new Set();
         eachField(modelOf(TPL[p.tpl], p.data).filter(sec => sec.id === "A" || sec.id === "R"), f => {
           keysOf(f).forEach(k => apagar.add(k));
@@ -3818,6 +3864,7 @@ function onMenu(act){
           if (f.t === "outline") for (let i = 1; i <= f.n; i++) apagar.add(`${f.k}_${i}_n`);
         });
         apagar.forEach(k => delete p.data[k]);
+        fillStd(TPL[p.tpl], p.data);   // evolução do dia e exame físico voltam ao texto padrão
         fillForm(); changed(); saveNow(); toast("Avaliação e recomendações limpas");
       }
       else if (p && confirm(`Limpar todos os campos de “${ptLabel(p)}”?`)){
@@ -5070,9 +5117,12 @@ const scS = (k, l, opts, o = {}) => ({ t: "s", k, l, opts, ...o });
 const scC = (k, l, pts, o = {}) => ({ t: "c", k, l, pts, ...o });
 const SEXO = [["M", "Masculino"], ["F", "Feminino"]];
 const SIMNAO = [["1", "Sim"], ["0", "Não"]];
-const gcsNum = d => { const g = CALC.gcs(d); return /^\d+$/.test(g) ? g : ""; };
-const mv = d => ["VCV", "PCV", "PSV"].includes(d.vent_modo) ? "1" : (d.vent_modo ? "0" : "");
-const o2 = d => d.vent_modo ? (d.vent_modo === "AA" ? "0" : "1") : "";
+// desde 13/12/2026 o exame do CTI é texto: o Glasgow vem do número escrito no exame neurológico ("Glasgow 15"; com "T" não preenche),
+// a ventilação mecânica do campo Sim/Não e a FiO2 só com a ventilação mecânica marcada
+const gcsNum = d => { const m = /glasgow\D{0,4}(\d{1,2})(?![\dTt])/i.exec(String(d.ef_neuro || "")), g = m ? Number(m[1]) : 0; return g >= 3 && g <= 15 ? String(g) : ""; };
+const mv = d => d.vm_sn === "Sim" ? "1" : d.vm_sn === "Não" ? "0" : "";
+const o2 = d => d.vm_sn === "Sim" ? "1" : "";
+const fio2F = d => d.vm_sn === "Sim" ? d.fio2 : "";
 // maiores doses das vasoativas da ficha (lista de infusões), em mcg/kg/min, pela vazão ao passar (ou ao receber)
 function scDva(d){
   const r = { noradrenalina: 0, adrenalina: 0, dopamina: 0, dobutamina: 0 };
@@ -5098,7 +5148,7 @@ const ptsTxt = n => n === 1 ? "1 ponto" : `${String(n).replace(".", ",")} pontos
 const SC = {
   sofa: { cat: "pcc", nome: "SOFA", desc: "Disfunção orgânica", jan: "24h",
     ref: "Vincent JL, et al. The SOFA (Sepsis-related Organ Failure Assessment) score to describe organ dysfunction/failure. Intensive Care Med. 1996;22:707-10.",
-    campos: [scN("pao2", "PaO2", "mmHg"), scN("fio2", "FiO2", "%", { from: d => d.fio2 }), scS("vm", "Em ventilação mecânica (invasiva ou não invasiva)", SIMNAO, { from: mv }),
+    campos: [scN("pao2", "PaO2", "mmHg"), scN("fio2", "FiO2", "%", { from: fio2F }), scS("vm", "Em ventilação mecânica (invasiva ou não invasiva)", SIMNAO, { from: mv }),
       scN("plaq", "Plaquetas", "mil/mm³"), scN("bili", "Bilirrubina total", "mg/dL"),
       scN("pam", "PAM", "mmHg", { from: d => CALC.pam(d) }),
       scS("vaso", "Vasoativos (doses em mcg/kg/min, por pelo menos 1 h)", [["0", "Nenhum"], ["2", "Dopamina ≤ 5 ou dobutamina (qualquer dose)"], ["3", "Dopamina > 5 ou adrenalina ≤ 0,1 ou noradrenalina ≤ 0,1"], ["4", "Dopamina > 15 ou adrenalina > 0,1 ou noradrenalina > 0,1"]], { from: scVasoPadrao }),
@@ -5120,7 +5170,7 @@ const SC = {
   apache: { cat: "pcc", nome: "APACHE II", desc: "Gravidade nas primeiras 24 h de CTI (piores valores)", jan: "adm24",
     ref: "Knaus WA, et al. APACHE II: a severity of disease classification system. Crit Care Med. 1985;13:818-29.",
     campos: [scN("temp", "Temperatura", "°C", { from: d => d.tmax }), scN("pam", "PAM", "mmHg", { from: d => CALC.pam(d) }), scN("fc", "FC", "bpm", { from: d => d.fc }), scN("fr", "FR", "irpm", { from: d => d.fr_pac }),
-      scN("fio2", "FiO2", "%", { from: d => d.fio2 }), scN("pao2", "PaO2", "mmHg"), scN("paco2", "PaCO2", "mmHg"), scN("ph", "pH arterial", ""), scN("hco3", "HCO3 sérico (só se não houver gasometria)", "mEq/L"),
+      scN("fio2", "FiO2", "%", { from: fio2F }), scN("pao2", "PaO2", "mmHg"), scN("paco2", "PaCO2", "mmHg"), scN("ph", "pH arterial", ""), scN("hco3", "HCO3 sérico (só se não houver gasometria)", "mEq/L"),
       scN("na", "Sódio", "mEq/L"), scN("k", "Potássio", "mEq/L"), scN("cr", "Creatinina", "mg/dL"), scS("ira", "Insuficiência renal aguda", SIMNAO),
       scN("ht", "Hematócrito", "%"), scN("leuco", "Leucócitos", "mil/mm³"), scN("gcs", "Glasgow", "", { from: gcsNum }), scN("idade", "Idade", "anos", { from: d => d.idade }),
       scS("cronica", "Insuficiência orgânica grave ou imunossupressão", [["0", "Não"], ["5", "Sim – não operado ou pós-operatório de urgência"], ["2", "Sim – pós-operatório eletivo"]])],
@@ -5154,7 +5204,7 @@ const SC = {
     ref: "Le Gall JR, Lemeshow S, Saulnier F. A new Simplified Acute Physiology Score (SAPS II) based on a European/North American multicenter study. JAMA. 1993;270:2957-63. doi:10.1001/jama.270.24.2957",
     campos: [scN("idade", "Idade", "anos", { from: d => d.idade }), scN("fc", "FC (pior)", "bpm", { from: d => d.fc }), scN("pas", "PA sistólica (pior)", "mmHg", { from: d => d.pas }),
       scN("temp", "Temperatura (maior)", "°C", { from: d => d.tmax }), scS("vm", "Em ventilação mecânica ou CPAP", SIMNAO, { from: mv }),
-      scN("pao2", "PaO2 (só em VM/CPAP)", "mmHg"), scN("fio2", "FiO2", "%", { from: d => d.fio2 }), scN("diu", "Diurese em 24 h", "mL", { from: d => d.bh_per === "12h" ? "" : d.diurese }),
+      scN("pao2", "PaO2 (só em VM/CPAP)", "mmHg"), scN("fio2", "FiO2", "%", { from: fio2F }), scN("diu", "Diurese em 24 h", "mL", { from: d => d.bh_per === "12h" ? "" : d.diurese }),
       scN("ureia", "Ureia", "mg/dL"), scN("leuco", "Leucócitos", "mil/mm³"), scN("k", "Potássio", "mEq/L"), scN("na", "Sódio", "mEq/L"), scN("hco3", "Bicarbonato", "mEq/L"),
       scN("bili", "Bilirrubina total", "mg/dL"), scN("gcs", "Glasgow (se sedado, o anterior à sedação)", "", { from: gcsNum }),
       scS("cron", "Doença crônica", [["0", "Nenhuma das abaixo"], ["9", "Câncer metastático"], ["10", "Neoplasia hematológica"], ["17", "AIDS"]]),
@@ -5206,7 +5256,7 @@ const SC = {
       scN("gcs", "Glasgow (menor)", "", { from: gcsNum }), scN("bili", "Bilirrubina total (maior)", "mg/dL"), scN("temp", "Temperatura (maior)", "°C", { from: d => d.tmax }),
       scN("cr", "Creatinina (maior)", "mg/dL"), scN("fc", "FC (maior)", "bpm", { from: d => d.fc }), scN("leuco", "Leucócitos (maior)", "mil/mm³"), scN("ph", "pH (menor)", ""),
       scN("plaq", "Plaquetas (menor)", "mil/mm³"), scN("pas", "PA sistólica (menor)", "mmHg", { from: d => d.pas }),
-      scS("vm", "Em suporte ventilatório / ventilação mecânica", SIMNAO, { from: mv }), scN("pao2", "PaO2", "mmHg"), scN("fio2", "FiO2", "%", { from: d => d.fio2 })],
+      scS("vm", "Em suporte ventilatório / ventilação mecânica", SIMNAO, { from: mv }), scN("pao2", "PaO2", "mmHg"), scN("fio2", "FiO2", "%", { from: fio2F })],
     calc(v, campos){
       const c = { "Base": 16 }, falta = [];
       const add = (nome, ok, fn) => { if (ok) c[nome] = fn(); else falta.push(nome.toLowerCase()); };
@@ -5268,7 +5318,7 @@ const SC = {
   gaso: { cat: "pcc", nome: "Gasometria arterial", desc: "Distúrbio primário, compensação, ânion gap, relação P/F",
     ref: "Berend K, de Vries AP, Gans RO. Physiological approach to assessment of acid-base disturbances. N Engl J Med. 2014;371:1434-45.",
     campos: [scN("ph", "pH", ""), scN("pco2", "PaCO2", "mmHg"), scN("hco3", "HCO3", "mEq/L"), scN("na", "Sódio", "mEq/L"), scN("cl", "Cloro", "mEq/L"), scN("alb", "Albumina", "g/dL"),
-      scN("pao2", "PaO2", "mmHg"), scN("fio2", "FiO2", "%", { from: d => d.fio2 }), scS("tempo", "Distúrbio respiratório", [["agudo", "Agudo"], ["cronico", "Crônico"]], { def: "agudo" })],
+      scN("pao2", "PaO2", "mmHg"), scN("fio2", "FiO2", "%", { from: fio2F }), scS("tempo", "Distúrbio respiratório", [["agudo", "Agudo"], ["cronico", "Crônico"]], { def: "agudo" })],
     calc(v){
       const out = [];
       if (isFinite(v.ph) && isFinite(v.pco2) && isFinite(v.hco3)){
@@ -5302,7 +5352,7 @@ const SC = {
     calc(v, campos){ const s = somaC(v, campos); return { r: ptsTxt(s), int: s >= 2 ? "TVP provável (≥ 2)." : "TVP improvável (< 2)." }; } },
   perc: { cat: "pcc", nome: "PERC", desc: "Exclusão de TEP em baixa probabilidade",
     ref: "Kline JA, et al. Clinical criteria to prevent unnecessary diagnostic testing in emergency department patients with suspected pulmonary embolism. J Thromb Haemost. 2004;2:1247-55.",
-    campos: [scC("idade", "Idade ≥ 50 anos", 1, { from: d => num(d.idade) >= 50 }), scC("fc", "FC ≥ 100 bpm", 1, { from: d => num(d.fc) >= 100 }), scC("sat", "SpO2 < 95% em ar ambiente", 1, { from: d => num(d.spo2) < 95 && d.vent_modo === "AA" }), scC("hemop", "Hemoptise", 1), scC("estro", "Uso de estrogênio", 1), scC("prev", "TVP ou TEP prévios", 1), scC("edema", "Edema unilateral de membro inferior", 1), scC("cir", "Cirurgia ou trauma com internação nas últimas 4 semanas", 1)],
+    campos: [scC("idade", "Idade ≥ 50 anos", 1, { from: d => num(d.idade) >= 50 }), scC("fc", "FC ≥ 100 bpm", 1, { from: d => num(d.fc) >= 100 }), scC("sat", "SpO2 < 95% em ar ambiente", 1), scC("hemop", "Hemoptise", 1), scC("estro", "Uso de estrogênio", 1), scC("prev", "TVP ou TEP prévios", 1), scC("edema", "Edema unilateral de membro inferior", 1), scC("cir", "Cirurgia ou trauma com internação nas últimas 4 semanas", 1)],
     calc(v, campos){ const s = somaC(v, campos); return { r: s ? `${s} critério(s) presente(s)` : "Nenhum critério", int: s ? "PERC positivo: o TEP não pode ser excluído só pela clínica." : "PERC negativo: em paciente de baixa probabilidade clínica, dispensa investigação adicional." }; } },
   years: { cat: "pcc", nome: "YEARS", desc: "Algoritmo de TEP com D-dímero ajustado",
     ref: "van der Hulle T, et al. Simplified diagnostic management of suspected pulmonary embolism (the YEARS study). Lancet. 2017;390:289-97.",
@@ -7090,36 +7140,10 @@ function mvParse(txt, p){
       else if (cc === "spo2") put("spo2", (q[2].match(/\d+/) || [""])[0], "SpO2"); else if (/^(tmax|tax)$/.test(cc)) put(ach("tmax", "tax"), (q[2].match(/\d+(?:[.,]\d)?/) || [""])[0], "Temperatura");
       else if (/glicemias/.test(cc)) put("hgt", q[2], "Glicemias capilares"); else if (cc === "o2") put("o2", q[2], "Suporte de O2"); else if (/^dor/.test(cc)) put("dor_evn", q[2], "Dor (EVN)"); });
       return; }
-    if (!cti){   // enfermaria: cada sistema no seu campo de texto
-      const alvo = /^ectoscopia|^geral/.test(c) ? "ef_geral" : /^cardio/.test(c) ? "ef_acv" : /^respir/.test(c) ? "ef_ar" : /^abdome|^gastro/.test(c) ? "ef_abd" : /^extrem/.test(c) ? "ef_ext" : /^neuro/.test(c) ? "ef_neuro" : /^outros|^pele/.test(c) ? "ef_outros" : null;
-      if (alvo) add(alvo, v, fk[alvo] ? fk[alvo].l : m[1].trim()); else sobra("Exame", t); return; }
-    // CTI: campos estruturados quando o texto é claro; o resto no texto livre do sistema ou à parte
-    if (/^neuro/.test(c)){ const resto = [];
-      seg.forEach(x => { let q;
-        if ((q = /glasgow\s*\d*T?\s*\(\s*O\s*(\d)\s*V\s*(\d|T)\s*M\s*(\d)\s*\)/i.exec(x))){ put("neuro_escala", "Glasgow", "Escala neurológica"); put("gcs_o", q[1], "Glasgow O"); put("gcs_v", q[2].toUpperCase(), "Glasgow V"); put("gcs_m", q[3], "Glasgow M"); }
-        else if ((q = /^RASS\s*([+−-]?\s*\d)/i.exec(x))){ put("neuro_escala", "RASS", "Escala neurológica"); put("rass", q[1].replace(/\s/g, "").replace("−", "-").replace(/^(\d)/, m0 => m0 === "0" ? "0" : "+" + m0), "RASS"); }
-        else if ((q = /^pupilas\s+(\S+)/i.exec(x)) && ["Miose", "Isocóricas", "Midríase", "Anisocóricas"].find(o => normTxt(o) === normTxt(q[1]))) put("pupilas", ["Miose", "Isocóricas", "Midríase", "Anisocóricas"].find(o => normTxt(o) === normTxt(q[1])), "Pupilas");
-        else if ((q = /^CAM-ICU\s+(.+)/i.exec(x))) put("cam", q[1].toLowerCase(), "CAM-ICU");
-        else resto.push(x); });
-      if (resto.length) sobra("Neurológico", resto.join(" | ")); return; }
-    if (/^respir/.test(c)){ const resto = [];
-      seg.forEach(x => { let q;
-        if (/^em ar ambiente$/i.test(x)) put("vent_modo", "AA", "Suporte ventilatório");
-        else if ((q = /^suporte ventilat[oó]rio com CNBF(?: a ([\d,.]+) L\/min)?/i.exec(x))){ put("vent_modo", "CNBF", "Suporte ventilatório"); if (q[1]) put("cn_l", q[1], "Fluxo do CNBF"); }
-        else if ((q = /^TOT(?: \((.+)\))?$/.exec(x))){ put("tot", "SIM", "TOT"); if (q[1]) put("tot_data", q[1], "TOT – data"); }
-        else if ((q = /^TQT(?: \((.+)\))?$/.exec(x))){ put("tqt", "SIM", "TQT"); if (q[1]) put("tqt_data", q[1], "TQT – data"); }
-        else resto.push(x); });
-      if (resto.length) put("ausculta", resto.join(" | "), "Ausculta"); return; }
-    if (/^cardio/.test(c)){ const resto = [];
-      seg.forEach(x => { let q;
-        if (/^ritmo/i.test(x)) put("ritmo", x, "Ritmo");
-        else if ((q = /^TEC:\s*([\d,.]+)\s*s?$/i.exec(x))) put("tec", q[1], "TEC");
-        else if ((q = /^livedo\s+(.+)/i.exec(x))) put("livedo", q[1], "Livedo");
-        else if ((q = /^fluidorresponsividade\/POCUS:\s*(.+)/i.exec(x))) put("pocus", q[1], "POCUS");
-        else resto.push(x); });
-      if (resto.length) put("cardio_ex", resto.join(" | "), "Hemodinâmica"); return; }
-    if (/^extrem/.test(c)){ put("extrem", v, "Extremidades"); return; }
-    sobra(m[1].trim(), v);   // gastrointestinal e outros: o CTI usa campos de seleção (dieta etc.)
+    // cada sistema no seu campo de texto (enfermaria e, desde 13/12/2026, CTI); no CTI, "Gastrointestinal / nutrição"
+    // (dieta, evacuação, glicemias: campos de seleção) e a ventilação mecânica ficam à parte, para copiar à mão
+    const alvo = /^ectoscopia|^geral/.test(c) ? "ef_geral" : /^cardio/.test(c) ? "ef_acv" : /^respir/.test(c) ? "ef_ar" : (/^abdome/.test(c) || (!cti && /^gastro/.test(c))) ? "ef_abd" : /^extrem/.test(c) ? "ef_ext" : /^neuro/.test(c) ? "ef_neuro" : /^outros|^pele/.test(c) ? "ef_outros" : null;
+    if (alvo) add(alvo, v, fk[alvo] ? fk[alvo].l : m[1].trim()); else if (cti) sobra(m[1].trim(), v); else sobra("Exame", t);
   });
   // 9) exames complementares: a) laboratoriais, b) imagem, c) culturas/outros
   const ecs = {}; let sub = null;
@@ -11673,23 +11697,16 @@ function admCtiText(d){
   // exame
   const pa = v("pas") && v("pad") ? `PA: ${v("pas")}/${v("pad")} mmHg` : "";
   const vitais = admJ([pa, CALC.pam(d) && "PAM: " + CALC.pam(d), v("fc") && `FC: ${v("fc")} bpm`, v("fr_pac") && `FR: ${v("fr_pac")} irpm`, v("spo2") && `SpO2: ${v("spo2")} %`, v("tmax") && `Tmáx: ${v("tmax")}°C`]);
-  const esc = d.neuro_escala && NEURO_TXT[d.neuro_escala] ? NEURO_TXT[d.neuro_escala](d) : "";
-  const neuro = admJ([esc, d.pupilas && "Pupilas " + String(d.pupilas).toLowerCase(), d.cam && "CAM-ICU " + d.cam]);
-  const modo = d.vent_modo;
-  let vent = "";
-  if (modo === "AA") vent = "Em ar ambiente";
-  else if (modo === "CNBF") vent = "Suporte ventilatório com CNBF" + (v("cn_l") ? ` a ${v("cn_l")} L/min` : "");
-  else if (modo && VENT[modo]) vent = admJ(["Suporte ventilatório com " + modo, ...VENT[modo].map(f => v(f.k) && `${f.l}: ${v(f.k)}${f.u ? " " + f.u : ""}`)]);
-  const resp = admJ([admUmaLinha(v("ausculta")), d.tot === "SIM" && ("TOT" + (v("tot_data") ? ` (${v("tot_data")})` : "")), d.tqt === "SIM" && ("TQT" + (v("tqt_data") ? ` (${v("tqt_data")})` : "")), vent]);
-  const ritmo = v("ritmo") ? (/^ritmo/i.test(v("ritmo")) ? v("ritmo") : "Ritmo cardíaco " + v("ritmo")) : "";
-  const cardio = admJ([ritmo, admUmaLinha(v("cardio_ex")), v("tec") && `TEC: ${v("tec")} s`, v("livedo") && (/^livedo/i.test(v("livedo")) ? v("livedo") : "Livedo " + v("livedo")),
-    v("pocus") && "Fluidorresponsividade/POCUS: " + admUmaLinha(v("pocus"))]);
+  const ef = k => admUmaLinha(v(k));
+  let vm = d.vm_sn === "Não" ? "Não" : "";
+  if (d.vm_sn === "Sim") vm = admJ(["Sim", d.vent_modo && "Modo: " + d.vent_modo, ...(VENT[d.vent_modo] || []).map(f => { const x = valueText(f, d); return x && `${f.l}: ${x}`; })]);
   const dieta = d.dieta_tipo === "Suspensa" ? "Dieta suspensa" + (v("dieta_mot") ? ` (${v("dieta_mot")})` : "")
     : d.dieta_tipo === "VO" ? "Dieta VO" + (v("dieta_vo") ? `: ${v("dieta_vo")}` : "")
     : d.dieta_tipo === "SNE" ? "Dieta por SNE" + (v("vazao") ? ` a ${v("vazao")} mL/h` : "") : "";
   const gi = admJ([dieta, v("evac") && "Última evacuação: " + brDate(v("evac")), d.evac_aspecto && "Aspecto da evacuação: " + d.evac_aspecto, d.glic_ctrl && "Controle glicêmico: " + d.glic_ctrl, v("hgt") && "Glicemias capilares: " + v("hgt")]);
-  bloco("Ao exame", ["» Dados vitais: " + vitais, "» Neurológico: " + neuro, "» Respiratório: " + resp, "» Cardiovascular: " + cardio,
-    "» Gastrointestinal / nutrição: " + gi, "» Extremidades: " + admUmaLinha(v("extrem"))]); out.push("");
+  bloco("Ao exame", [...admLinhas(v("cti_evol")), "» Dados vitais: " + vitais, "» Ectoscopia: " + ef("ef_geral"), "» Aparelho cardiovascular: " + ef("ef_acv"),
+    "» Aparelho respiratório: " + ef("ef_ar"), "» Abdome: " + ef("ef_abd"), "» Extremidades: " + ef("ef_ext"), "» Neurológico: " + ef("ef_neuro"),
+    v("ef_outros") ? "» Outros: " + ef("ef_outros") : null, "» Ventilação mecânica: " + vm, "» Gastrointestinal / nutrição: " + gi]); out.push("");
   // exames complementares: nos laboratoriais, cada linha "(dd/mm) - …" do Biomega ganha "- " na frente
   const labs = admLinhas(v("ec_lab")).map(x => /^[-•*]/.test(x) ? x : "- " + x);
   bloco("Exames complementares", ["a) Laboratoriais:", ...labs, "", "b) Imagem:", ...String(v("imagem")).split("\n").map(x => x.trimEnd()).filter((x, i, a) => x || (i > 0 && a[i - 1])),
@@ -11765,7 +11782,7 @@ function saDaFicha(p){
   const cli = [];
   if (atb) cli.push("Antimicrobianos: " + atb);
   if (infs.length) cli.push("Medicações em infusão contínua: " + infs.join(", "));
-  if (p.tpl === "cti" && v("vent_modo") && v("vent_modo") !== "AA") cli.push("Suporte ventilatório: " + v("vent_modo"));
+  if (p.tpl === "cti" && v("vm_sn") === "Sim") cli.push("Ventilação mecânica" + (v("vent_modo") ? ": " + v("vent_modo") : ""));
   o.sa_trat_cli = cli.join("\n");
   // procedimentos e dispositivos (CTI)
   const pr = [], dt = k => v(k) ? " (" + brDate(v(k)) + ")" : "";
