@@ -1247,6 +1247,22 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .fd-pag.nv .fd-ativ b{color:#1F3A5F}
 .fd-ass{flex:none;margin-top:auto;align-self:flex-end;width:60mm;border-top:.3mm solid #888;text-align:center;font-size:8pt;color:#555;padding-top:.8mm}
 /* folha diária do CTI no modelo do autor (08/12/2026) */
+/* sem o bloco A, a R fica com o espaço que sobra (pedido de 14/12/2026: blocos que saem da folha) */
+.fd-pag.nv.sem-a .fd-r{flex:1 1 auto}
+/* quadros da folha diária dentro da folha geral do MV: um embaixo do outro, sem altura fixa */
+.fd-pag.fd-solto{display:block;height:auto;overflow:visible}
+.fd-pag.fd-solto > *{margin-top:2mm}
+.fd-pag.fd-solto .fd-pb{break-inside:avoid;page-break-inside:avoid}
+.fd-pag.fd-solto .fd-a,.fd-pag.fd-solto .fd-r{min-height:0}
+.fd-pag.fd-solto .fd-eqx{min-height:26mm}
+.fd-pag.fd-solto .fd-eqx .fd-pt{min-height:20mm}
+.fd-pag.fd-solto .fd-ativ{break-inside:avoid;page-break-inside:avoid}
+.fd-pag.fd-solto .fd-ass{margin:9mm 0 0 auto}
+/* a folha geral é sempre "papel" claro (também no modo escuro): os quadros da folha diária dentro dela usam as cores claras */
+.mg-pac .fd-sheet.fd-solto{max-width:none;margin:8px 0 0;box-shadow:none;font-size:16px;color:#1B2A41;color-scheme:light;
+  --bg:#EEF2F6;--card:#FFFFFF;--ink:#1B2A41;--muted:#5B6B7F;--line:#D9E0E8;--accent:#1F3A5F;--accent-ink:#FFFFFF;--band:#E3ECF5;--field:#FFFFFF;
+  --coral:#E4705C;--teal:#2F6E73;--steel:#9DB2CB;--calc-bg:#EEF3F7;--focus:#2F6E73}
+.mg-pac .fd-sheet.fd-solto .sub{font-size:.8rem;margin:0}
 .fd-pag.cti{font-size:8pt}
 .fd-pag.cti .fd-i{flex:0 0 auto}
 .fd-pag.cti .fd-s{flex:0 1 auto;min-height:30mm;max-height:95mm}
@@ -1333,6 +1349,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   #fdPrint .ex-noprint{display:none!important}
   body[data-view="fd"]{padding:0;margin:0;width:auto;min-width:0}
   #fdPrint .fd-pag{page:folhadia}
+  #fdPrint .mg-pac .fd-pag{page:folhamv}
   #fdPrint .ex-pac{page:exames;margin:0}
   #fdPrint,#fdPrint *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body[data-view="ps"]{padding:0;margin:0;width:auto;min-width:0}
@@ -2136,7 +2153,7 @@ if (!Element.prototype.replaceChildren) {
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-13c";
+const APP_VERSAO = "2026-12-14a";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -8983,14 +9000,17 @@ function mvBhEl(d){
   /* período de vários dias: uma linha por dia; os itens (ganhos e perdas) são os do último dia */
   const ds = Array.isArray(B.ds) ? B.ds.filter(x => x && typeof x === "object") : [];
   if (ds.length > 1){ const em = imvS(B.data) ? " em " + imvS(B.data).slice(0, 5) : "";
-    return el("div", {}, el("table", { class: "mg-sv mg-bht" },
+    return el("div", {}, el("div", { class: "mg-svw" }, el("table", { class: "mg-sv mg-bht" },   // mg-svw: no celular a tabela rola para o lado, sem alargar a página
       el("thead", {}, el("tr", {}, el("th", { class: "s", text: "Dia" }), ...["Ganhos", "Perdas", "Saldo do dia", "Saldo da internação"].map(t => el("th", { text: t })))),
-      el("tbody", {}, ...ds.map(x => el("tr", {}, el("th", { class: "s", text: imvS(x.data) }), ...[x.g, x.p, x.sd, x.si].map(v => el("td", { text: ml(v) })))))),
+      el("tbody", {}, ...ds.map(x => el("tr", {}, el("th", { class: "s", text: imvS(x.data) }), ...[x.g, x.p, x.sd, x.si].map(v => el("td", { text: ml(v) }))))))),
       lst("Ganhos" + em, B.gs), lst("Perdas" + em, B.ps)); }
   return el("div", {}, el("div", { class: "mg-bh" }, q("Ganhos", B.g), q("Perdas", B.p), q("Saldo do dia", B.sd), q("Saldo da internação", B.si)), lst("Ganhos", B.gs), lst("Perdas", B.ps));
 }
 const MG_KEYS = ["mv_sv", "mv_bh", "mv_presc", "mv_interc", "mv_evol"];
 const mgTem = p => !!p && (p.tpl === "cti" || p.tpl === "enf") && MG_KEYS.some(k => imvS(p.data && p.data[k]));
+// na tela da Folha diária, com a avaliação marcada na folha geral, a folha sai também para quem não tem dados do MV
+const mgVale = p => mgTem(p) || (!!p && (p.tpl === "cti" || p.tpl === "enf") && mgMais().length > 0);
+const mgIdDe = p => Object.keys(store.patients).find(k => store.patients[k] === p) || "";
 const mgMarca = () => { const m = el("span", { class: "mg-marca" }); m.innerHTML = FD_LOGO + "<span>Anamnesia</span>"; return m; };
 function mgOl(d, k, max){
   const out = [];
@@ -9004,12 +9024,27 @@ function mgOl(d, k, max){
 const MG_SECS = [["ctx", "Contexto e planos do dia"], ["sv", "Sinais vitais"], ["bh", "Balanço hídrico"], ["rx", "Prescrição"],
   ["itc", "Intercorrências e interconsultas"], ["ev", "Evoluções médicas do MV"], ["img", "Exames de imagem"]];
 const mgOff = () => { const o = store.settings && store.settings.mgOff; return Array.isArray(o) ? o.filter(k => MG_SECS.some(x => x[0] === k)) : []; };
-const mgOn = () => { const off = mgOff(), o = {}; MG_SECS.forEach(([k]) => { o[k] = off.indexOf(k) < 0; }); return o; };
-const mgSecChecks = () => { const on = mgOn();
+/* blocos da folha diária dentro da folha geral (pedido do autor, 14/12/2026: juntar as duas numa folha só): a avaliação
+   do médico (os mesmos quadros da folha diária do módulo), a recomendação e as atividades concluídas. Vêm desmarcados;
+   as marcadas ficam em store.settings.mgMais. O que é digitado neles segue a regra da folha diária (fdEd, só na memória) */
+const MG_MAIS = [["av", "Avaliação (quadros para preencher)"], ["rec", "Recomendação · condutas do dia"], ["ativ", "Atividades concluídas e assinatura"]];
+const mgMais = () => { const o = store.settings && store.settings.mgMais; return Array.isArray(o) ? o.filter(k => MG_MAIS.some(x => x[0] === k)) : []; };
+const mgOn = () => { const off = mgOff(), m = mgMais(), o = {}; MG_SECS.forEach(([k]) => { o[k] = off.indexOf(k) < 0; });
+  MG_MAIS.forEach(([k]) => { o[k] = m.indexOf(k) >= 0; }); return o; };
+const mgSecChecks = () => { const on = mgOn(), cx = ([k, t]) => el("label", { class: "opt" }, el("input", { type: "checkbox", "data-mgsec": k, checked: on[k] ? true : null }), el("span", { text: t }));
   return el("div", { class: "mg-secs" }, el("small", { text: "Seções da folha geral do MV (a identificação sai sempre):" }),
-    el("div", { class: "opts" }, ...MG_SECS.map(([k, t]) => el("label", { class: "opt" }, el("input", { type: "checkbox", "data-mgsec": k, checked: on[k] ? true : null }), el("span", { text: t }))))); };
+    el("div", { class: "opts" }, ...MG_SECS.map(cx)),
+    el("small", { text: "Da folha diária, para juntar tudo numa folha só (o que for digitado nestes quadros não fica guardado):" }),
+    el("div", { class: "opts" }, ...MG_MAIS.map(cx))); };
 document.addEventListener("change", e => {
   const t = e.target; if (!t || !t.dataset || !t.dataset.mgsec) return;
+  if (MG_MAIS.some(x => x[0] === t.dataset.mgsec)){
+    const m = mgMais().filter(k => k !== t.dataset.mgsec); if (t.checked) m.push(t.dataset.mgsec);
+    store.settings = store.settings || {}; store.settings.mgMais = m; saveSoon();
+    if ($("#mgDlg").open) mgDlgRender();
+    if (view === "fd") renderFd();
+    return;
+  }
   let off = mgOff().filter(k => k !== t.dataset.mgsec); if (!t.checked) off.push(t.dataset.mgsec);
   if (off.length >= MG_SECS.length){ t.checked = true; toast("Deixe pelo menos uma seção na folha geral."); return; }
   store.settings = store.settings || {}; store.settings.mgOff = off; saveSoon();
@@ -9071,7 +9106,7 @@ function mgEdGrava(pid, k, txt){   // texto igual ao de origem = sem edição
 }
 const mgObsTxt = d => { const ks = Object.keys(mgEds(d));
   return "Folha de apoio gerada pelo Anamnesia em " + new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) +
-    ", com os dados importados do MV e o que está na ficha." + (ks.length ? " Texto editado pelo médico nesta folha: " + ks.map(k => MG_ED[k].toLowerCase()).join(", ") + "." : "") + " Não substitui o prontuário."; };
+    (MG_KEYS.some(k => imvS(d[k])) ? ", com os dados importados do MV e o que está na ficha." : ", com o que está na ficha.") + (ks.length ? " Texto editado pelo médico nesta folha: " + ks.map(k => MG_ED[k].toLowerCase()).join(", ") + "." : "") + " Não substitui o prontuário."; };
 const mgRxExtra = (M, edit) => edit ? [M.ref && "do dia " + M.ref, "texto editado nesta folha"].filter(Boolean).join(" · ")
   : M.R ? [M.R.ref && "do dia " + M.R.ref, "dieta e medicamentos: " + M.X.n + (M.X.n === 1 ? " item" : " itens"), M.X.canc ? M.X.canc + " cancelado(s) ou suspenso(s), riscados" : ""].filter(Boolean).join(" · ") : "";
 const mgEdmTxt = velho => velho ? "Editado nesta folha · a origem (ficha ou MV) mudou depois da edição" : "Editado nesta folha";
@@ -9146,13 +9181,19 @@ function mgSecao(p, maxcol, pid){
     t => E.itc ? [el("div", { class: "mg-itc" }, el("pre", { class: "mg-pre", text: t }))] : M.itcs.map(x => el("div", { class: "mg-itc" }, x.h ? el("b", { text: x.h }) : null, el("pre", { class: "mg-pre", text: x.t }))));
   const pre = t => [el("pre", { class: "mg-pre", text: t })];
   const temEv = !!(M.b.ev || (E.ev && E.ev.t)), temImg = !!(pid || M.b.img || (E.img && E.img.t));
+  /* avaliação, recomendação e atividades da folha diária, na mesma folha (MG_MAIS): na tela, os quadros para digitar;
+     no papel, os mesmos quadros da folha diária, um embaixo do outro. Paciente sem dados do MV: as seções do MV não saem */
+  const temMv = mgTem(p), idp = pid || mgIdDe(p), fdOnM = { a: on.av, r: on.rec, at: on.ativ };
+  const mais = idp && (on.av || on.rec || on.ativ) ? [H("Avaliação do dia", "folha diária · " + (pid ? "o que for digitado aqui não fica guardado" : brDate(todayISO()))),
+    pid ? fdFolhaTela(idp, fdOnM, true) : fdPagina(idp, fdOnM, true)] : [];
   return el("section", { class: "mg-pac" },
-    el("div", { class: "mg-cab" }, el("span", {}, el("b", { text: "Folha geral · dados do MV" }), mgMarca()), el("span", { text: ref ? "Dados de " + (S && S.ini ? S.ini + " a " : "") + ref : "Emitida em " + brDate(todayISO()) })),
-    ident, ...(on.ctx ? plano : []), ...(on.sv ? sv : []), ...(on.bh ? bh : []),
-    ...(on.rx ? [el("div", { class: "mg-h" }, el("span", { text: "Prescrição vigente" }), el("small", { "data-mgrxx": "1", text: mgRxExtra(M, !!E.rx) })), ...rx] : []),
-    ...(on.itc ? [H("Intercorrências e interconsultas", !cti && ref ? "do dia " + ref + " (aba Interconsultas)" : ""), ...itc] : []),
+    el("div", { class: "mg-cab" }, el("span", {}, el("b", { text: !temMv ? "Folha geral · ficha e avaliação" : mais.length ? "Folha geral · dados do MV e avaliação" : "Folha geral · dados do MV" }), mgMarca()), el("span", { text: ref ? "Dados de " + (S && S.ini ? S.ini + " a " : "") + ref : "Emitida em " + brDate(todayISO()) })),
+    ident, ...(on.ctx ? plano : []), ...(on.sv && temMv ? sv : []), ...(on.bh && temMv ? bh : []),
+    ...(on.rx && temMv ? [el("div", { class: "mg-h" }, el("span", { text: "Prescrição vigente" }), el("small", { "data-mgrxx": "1", text: mgRxExtra(M, !!E.rx) })), ...rx] : []),
+    ...(on.itc && temMv ? [H("Intercorrências e interconsultas", !cti && ref ? "do dia " + ref + " (aba Interconsultas)" : ""), ...itc] : []),
     ...(on.ev && temEv ? [H("Evoluções médicas do MV"), ...campo("ev", "", pre)] : []),
     ...(on.img && temImg ? [H("Exames de imagem", "campo Imagem da ficha"), ...campo("img", "", pre)] : []),
+    ...mais,
     el("p", { class: "mg-obs", text: mgObsTxt(d) }));
 }
 /* imprime só a folha geral (de qualquer tela): body[data-imp="mg"] esconde o resto no papel */
@@ -9178,7 +9219,7 @@ function mgDlgRender(){
   const ids = mgDlgIds.filter(id => mgTem(store.patients[id])), n = ids.length;
   if (ids.indexOf(mgDlgEd) < 0) mgDlgEd = n === 1 ? ids[0] : "";
   $("#mgDlgBody").replaceChildren(
-    el("p", { class: "sub", text: "Escolha o que entra na folha e, se quiser, edite os textos na própria folha (lista de problemas, contexto, condutas e pendências, planos do dia, prescrição, interconsultas e exames de imagem), sem abrir o prontuário. O que for editado fica guardado na ficha só para esta folha: o prontuário e os dados do MV não mudam." }),
+    el("p", { class: "sub", text: "Escolha o que entra na folha e, se quiser, edite os textos na própria folha (lista de problemas, contexto, condutas e pendências, planos do dia, prescrição, interconsultas e exames de imagem), sem abrir o prontuário. O que for editado fica guardado na ficha só para esta folha: o prontuário e os dados do MV não mudam. A avaliação, a recomendação e as atividades da folha diária também podem entrar aqui, para sair tudo numa folha só." }),
     el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "O que entra na folha" })), mgSecChecks()),
     n > 1 ? el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "Um paciente por vez" })),
       el("ul", { class: "mg-dl" }, ...ids.map(id => el("li", { class: id === mgDlgEd ? "at" : "" }, el("span", { text: ptLabel(store.patients[id]) }),
@@ -11450,6 +11491,11 @@ function fdAutoCti(id){
   const dk = String(t("diu")).trim() ? CALC.dkgh({ diurese: t("diu"), peso: d.peso, bh_per: t("bhp") === "12" ? "12h" : "24h" }) : "";
   return { pam, dk };
 }
+/* blocos da folha diária que o autor pode tirar (pedido de 14/12/2026: o bloco desmarcado não sai nem em branco, e o espaço
+   vai para os outros). Lembrado no aparelho: store.settings.fdOff = blocos desmarcados */
+const FD_BLS = [["i", "Identificação"], ["s", "Situação"], ["b", "Background"], ["a", "Avaliação"], ["r", "Recomendação"], ["at", "Atividades concluídas e assinatura"]];
+const fdOff = () => { const o = store.settings && store.settings.fdOff; return Array.isArray(o) ? o.filter(k => FD_BLS.some(x => x[0] === k)) : []; };
+const fdBlOn = () => { const off = fdOff(), o = {}; FD_BLS.forEach(([k]) => { o[k] = off.indexOf(k) < 0; }); return o; };
 const FD_BL = [["i", "I", "Identificação"], ["s", "S", "Situação · lista de problemas"], ["b", "B", "Background · contexto da internação e histórico prévio"],
   ["a", "A", "Avaliação"], ["r", "R", "Recomendação · condutas do dia (após discussão com a preceptoria/horizontal)"]];
 function renderFd(){
@@ -11462,16 +11508,22 @@ function renderFd(){
       ...l.map(([id, p]) => el("label", { class: "opt fd-pac" }, el("input", { type: "checkbox", "data-fdpid": id, checked: fdSel.has(id) ? true : null }), el("span", { text: ptLabel(p) })))); };
   const chk = (k, txt) => el("label", { class: "opt" }, el("input", { type: "checkbox", "data-fdopt": k, checked: fdOpt[k] ? true : null }), el("span", { text: txt }));
   const sel = [...fdSel].filter(id => store.patients[id]).sort((a, b) => pacs.findIndex(x => x[0] === a) - pacs.findIndex(x => x[0] === b));
+  const blOn = fdBlOn(), puxa = ["i", "s", "b"].filter(k => blOn[k]), junta = mgMais().length > 0;
   box.replaceChildren(
     el("div", { class: "fd-top" },
-      el("p", { class: "sub", text: "Uma folha A4 por paciente: Identificação, Situação e Background puxados da ficha (pode editar aqui); Avaliação e Recomendação para digitar ou escrever à mão no papel ou no tablet. O que for digitado aqui não fica guardado." }),
+      el("p", { class: "sub", text: "Uma folha A4 por paciente: Identificação, Situação e Background puxados da ficha (pode editar aqui); Avaliação e Recomendação para digitar ou escrever à mão no papel ou no tablet. Cada bloco pode sair da folha, e a avaliação pode ir junto com os dados do MV, numa folha só (em “O que imprimir”). O que for digitado aqui não fica guardado." }),
       pacs.length ? el("div", { class: "fd-gs" }, grupo("cti", "CTI"), grupo("enf", "Enfermaria")) : el("p", { class: "sub", text: "Nenhum paciente do CTI ou da enfermaria." }),
       el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "O que imprimir" })),
         el("div", { class: "opts" }, chk("fd", "Folha diária (avaliação do paciente)"), chk("mg", "Folha geral do MV (dados importados: sinais vitais, balanço, prescrição, interconsultas, imagem)")),
         fdOpt.mg ? mgSecChecks() : null,
-        fdOpt.mg ? el("p", { class: "sub", text: "Os textos da folha geral (problemas, contexto, condutas e pendências, planos do dia, prescrição, interconsultas e imagem) podem ser editados na própria folha, aqui embaixo; a edição fica guardada na ficha só para esta folha. " + (fdOpt.fd ? "A folha geral sai junto, logo depois da folha diária de cada paciente, e só para quem tem dados importados do MV (" : "A folha geral sai só para quem tem dados importados do MV (") + sel.filter(id => mgTem(store.patients[id])).length + " de " + sel.length + " marcados)." }) : null),
-      el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "Folha diária: puxar da ficha" })), el("div", { class: "opts" }, chk("i", "Identificação"), chk("s", "Situação"), chk("b", "Background")),
-        el("button", { class: "btn", type: "button", "data-fdacao": "recarrega", text: "Desfazer as edições (voltar ao que está na ficha)" })),
+        fdOpt.mg ? el("p", { class: "sub", text: "Os textos da folha geral (problemas, contexto, condutas e pendências, planos do dia, prescrição, interconsultas e imagem) podem ser editados na própria folha, aqui embaixo; a edição fica guardada na ficha só para esta folha. " + (fdOpt.fd ? "A folha geral sai junto, logo depois da folha diária de cada paciente" : "A folha geral sai") + (junta ? " (com a avaliação marcada, para todos os marcados; as seções do MV só para quem tem dados importados: " : ", e só para quem tem dados importados do MV (") + sel.filter(id => mgTem(store.patients[id])).length + " de " + sel.length + " marcados)." }) : null,
+        fdOpt.mg && fdOpt.fd && junta ? el("p", { class: "sub fd-av", text: "A avaliação está marcada na folha geral e a folha diária também está marcada: para sair uma folha só por paciente, desmarque “Folha diária (avaliação do paciente)”." }) : null),
+      fdOpt.fd ? el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "Folha diária: blocos da folha" })),
+        el("div", { class: "opts" }, ...FD_BLS.map(([k, t]) => el("label", { class: "opt" }, el("input", { type: "checkbox", "data-fdbl": k, checked: blOn[k] ? true : null }), el("span", { text: t })))),
+        el("p", { class: "sub", text: "Bloco desmarcado não aparece na folha, nem em branco: o espaço vai para os outros blocos." })) : null,
+      fdOpt.fd && puxa.length ? el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "Folha diária: puxar da ficha" })),
+        el("div", { class: "opts" }, ...puxa.map(k => chk(k, k === "i" ? "Identificação" : k === "s" ? "Situação" : "Background"))),
+        el("button", { class: "btn", type: "button", "data-fdacao": "recarrega", text: "Desfazer as edições (voltar ao que está na ficha)" })) : null,
       el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "Exames laboratoriais" })),
         el("div", { class: "opts" }, chk("ex", "Incluir uma folha de exames depois de cada paciente (A4 deitada)")),
         fdOpt.ex ? el("div", { class: "fd-exo" },
@@ -11486,14 +11538,14 @@ function renderFd(){
     ...sel.flatMap(id => [sel.length > 1 && (fdOpt.fd || fdOpt.mg || fdOpt.ex) ? el("div", { class: "fd-um" }, el("b", { text: ptLabel(store.patients[id]) }),
         el("button", { class: "btn", type: "button", "data-fdum": id, disabled: fdOcupado ? true : null, text: "Imprimir só este paciente" })) : null,
       fdOpt.fd ? fdFolhaTela(id) : null,
-      fdOpt.mg ? (mgTem(store.patients[id]) ? mgSecao(store.patients[id], 12, id) : el("p", { class: "sub fd-av", text: ptLabel(store.patients[id]) + ": sem dados importados do MV (não sai a folha geral)." })) : null].filter(Boolean)));
+      fdOpt.mg ? (mgVale(store.patients[id]) ? mgSecao(store.patients[id], 12, id) : el("p", { class: "sub fd-av", text: ptLabel(store.patients[id]) + ": sem dados importados do MV (não sai a folha geral)." })) : null].filter(Boolean)));
   mgEdAjusta(box);
 }
 // folha de um paciente na tela (editável)
-function fdFolhaTela(id){
+function fdFolhaTela(id, on, solto){
   const p = store.patients[id], d = p.data || {}, cti = p.tpl === "cti";
-  if (!cti) return fdFolhaTelaEnf(id);
-  return fdFolhaTelaCti(id);
+  if (!cti) return fdFolhaTelaEnf(id, on || fdBlOn(), solto);
+  return fdFolhaTelaCti(id, on || fdBlOn(), solto);
   const area = (k, rows, cls) => el("textarea", { class: "fd-ta" + (cls ? " " + cls : ""), rows: String(rows), "data-fdk": id + ":" + k, "aria-label": k }, fdTxt(id, k));
   const vit = FD_VIT[p.tpl].map((l, n) => el("label", { class: "fd-v" }, el("span", { text: l }), el("input", { type: "text", "data-fdk": `${id}:v${n}`, value: fdTxt(id, "v" + n) })));
   return el("article", { class: "fd-sheet" },
@@ -11502,29 +11554,29 @@ function fdFolhaTela(id){
       k === "a" ? el("div", { class: "fd-vits" }, ...vit) : null,
       area(k, k === "a" ? 8 : k === "r" ? 7 : k === "i" ? 2 : k === "b" ? 6 : 4, k === "a" || k === "r" ? "fd-pauta" : ""))));
 }
-function fdFolhaTelaEnf(id){
+function fdFolhaTelaEnf(id, on, solto){
   const p = store.patients[id];
   const area = (k, rows, cls, rot) => el("textarea", { class: "fd-ta" + (cls ? " " + cls : ""), rows: String(rows), "data-fdk": id + ":" + k, "aria-label": rot || k }, fdTxt(id, k));
   const inp = (k, rot) => el("input", { type: "text", "data-fdk": `${id}:${k}`, value: fdTxt(id, k), "aria-label": rot });
   const sn = (k, v) => el("label", { class: "fd-sn" }, el("input", { type: "checkbox", "data-fdsn": `${id}:${k}`, value: v, checked: fdTxt(id, k) === v ? true : null }), el("span", { text: v === "S" ? "Sim" : "Não" }));
   const tit = (k, L, t) => el("div", { class: "fd-st" }, el("span", { class: "fd-l", text: L }), el("span", { text: t }));
   const bl = (k, L, t, ...kids) => el("div", { class: "fd-sb" }, tit(k, L, t), ...kids);
-  return el("article", { class: "fd-sheet enf" },
-    el("div", { class: "fd-sh" }, el("b", { text: ptLabel(p) }), el("span", { text: "Enfermaria · " + brDate(todayISO()) })),
-    bl("i", "I", "Identificação", area("i", 2)),
-    bl("s", "S", "Situação · lista de problemas", area("s", 4)),
-    bl("b", "B", "Background · contexto da internação e histórico prévio", area("b", 6)),
-    bl("a", "A", "Avaliação",
+  return el("article", { class: "fd-sheet enf" + (solto ? " fd-solto" : ""), "data-fdpid": id },
+    solto ? null : el("div", { class: "fd-sh" }, el("b", { text: ptLabel(p) }), el("span", { text: "Enfermaria · " + brDate(todayISO()) })),
+    !on.i ? null : bl("i", "I", "Identificação", area("i", 2)),
+    !on.s ? null : bl("s", "S", "Situação · lista de problemas", area("s", 4)),
+    !on.b ? null : bl("b", "B", "Background · contexto da internação e histórico prévio", area("b", 6)),
+    !on.a ? null : bl("a", "A", "Avaliação",
       el("div", { class: "fd-vits enf" }, ...FD_ENF_V.map(([l, u], n) => el("label", { class: "fd-v" }, el("span", { text: l + (u ? " (" + u + ")" : "") }), inp("v" + n, l)))),
       el("div", { class: "fd-v fd-glic" }, el("span", { text: "Glicemia (4 aferições / 24h)" }),
         el("div", { class: "fd-g4" }, ...[0, 1, 2, 3].map(n => el("label", {}, el("span", { text: (n + 1) + "ª" }), inp("g" + n, "Glicemia " + (n + 1)))))),
       el("div", { class: "fd-qs" }, ...FD_ENF_Q.map((q, n) => el("div", { class: "fd-q" }, el("span", { text: q }), sn("q" + n, "S"), sn("q" + n, "N")))),
       el("label", { class: "fd-v" }, el("span", { text: "Queixas e demandas espontâneas" }), area("a", 3, "fd-pauta", "Queixas e demandas espontâneas"))),
-    bl("r", "R", "Recomendação · condutas do dia", el("p", { class: "sub", text: "Uma conduta por linha: cada linha vira um tópico (•) na folha, em duas colunas." }), area("r", 6, "fd-pauta", "Condutas do dia")),
-    el("div", { class: "fd-ativ" }, el("b", { text: "✓ Atividades concluídas:" }),
+    !on.r ? null : bl("r", "R", "Recomendação · condutas do dia", el("p", { class: "sub", text: "Uma conduta por linha: cada linha vira um tópico (•) na folha, em duas colunas." }), area("r", 6, "fd-pauta", "Condutas do dia")),
+    !on.at ? null : el("div", { class: "fd-ativ" }, el("b", { text: "✓ Atividades concluídas:" }),
       ...FD_ENF_AT.map((t, n) => el("label", { class: "fd-sn" }, el("input", { type: "checkbox", "data-fdsn": `${id}:c${n}`, value: "1", checked: fdTxt(id, "c" + n) === "1" ? true : null }), el("span", { text: t })))));
 }
-function fdFolhaTelaCti(id){
+function fdFolhaTelaCti(id, on, solto){
   const p = store.patients[id];
   const area = (k, rows, rot, cls) => el("textarea", { class: "fd-ta" + (cls ? " " + cls : ""), rows: String(rows), "data-fdk": id + ":" + k, "aria-label": rot }, fdTxt(id, k));
   const inp = (k, rot, un, cls) => el("label", { class: "fd-v" + (cls ? " " + cls : "") }, el("span", { text: rot + (un ? " (" + un + ")" : "") }), el("input", { type: "text", "data-fdk": `${id}:${k}`, value: fdTxt(id, k), "aria-label": rot }));
@@ -11535,15 +11587,15 @@ function fdFolhaTelaCti(id){
   const tit = (L, t) => el("div", { class: "fd-st" }, el("span", { class: "fd-l", text: L }), el("span", { text: t }));
   const g = (...kids) => el("div", { class: "fd-vits cti" }, ...kids);
   const sn = [["S", "Sim"], ["N", "Não"]];
-  const box = el("article", { class: "fd-sheet cti", "data-fdpid": id },
-    el("div", { class: "fd-sh" }, el("b", { text: ptLabel(p) }), el("span", { text: "CTI · " + brDate(todayISO()) })),
-    el("div", { class: "fd-sb" }, tit("I", "Identificação"), g(inp("ib", "Box"), inp("in", "Nome", "", "fd-w2"), inp("ii", "Idade"), inp("ip", "Peso predito", "kg"), inp("ia", "Data da admissão"), inp("ic", "Admissão CTI"))),
-    el("div", { class: "fd-sb" }, tit("S", "Situação · Lista de problemas, contexto e antibióticos"),
+  const box = el("article", { class: "fd-sheet cti" + (solto ? " fd-solto" : ""), "data-fdpid": id },
+    solto ? null : el("div", { class: "fd-sh" }, el("b", { text: ptLabel(p) }), el("span", { text: "CTI · " + brDate(todayISO()) })),
+    !on.i ? null : el("div", { class: "fd-sb" }, tit("I", "Identificação"), g(inp("ib", "Box"), inp("in", "Nome", "", "fd-w2"), inp("ii", "Idade"), inp("ip", "Peso predito", "kg"), inp("ia", "Data da admissão"), inp("ic", "Admissão CTI"))),
+    !on.s ? null : el("div", { class: "fd-sb" }, tit("S", "Situação · Lista de problemas, contexto e antibióticos"),
       el("label", { class: "fd-v" }, el("span", { text: "Lista de problemas (uma linha por problema)" }), area("sp", 4, "Lista de problemas")),
       el("label", { class: "fd-v" }, el("span", { text: "Contexto da internação" }), area("sc", 4, "Contexto da internação")),
       el("label", { class: "fd-v" }, el("span", { text: "Antibióticos em uso" }), area("sa", 2, "Antibióticos em uso"))),
-    el("div", { class: "fd-sb" }, tit("B", "Background · Evoluções diárias durante a internação no CTI"), area("be", 5, "Evoluções diárias")),
-    el("div", { class: "fd-sb" }, tit("A", "Avaliação · CTI"),
+    !on.b ? null : el("div", { class: "fd-sb" }, tit("B", "Background · Evoluções diárias durante a internação no CTI"), area("be", 5, "Evoluções diárias")),
+    !on.a ? null : el("div", { class: "fd-sb" }, tit("A", "Avaliação · CTI"),
       sub("Dados vitais"), g(inp("pas", "PAS", "mmHg"), inp("pad", "PAD", "mmHg"), auto("pam", "PAM"), inp("fc", "FC", "bpm"), inp("fr", "FR", "irpm"), inp("spo2", "SpO2", "%"), inp("tmax", "Tmáx", "°C")),
       sub("Balanço hídrico"), op("bhp", "Período", [["12", "12 h (plantão noturno)"], ["24", "24 h (plantão diurno)"]]),
       g(inp("gan", "Ganhos", "mL"), inp("per", "Perdas", "mL"), inp("bh", "Balanço hídrico", "mL"), inp("bha", "BH acumulado", "mL"), inp("diu", "Diurese", "mL"), auto("dk", "Diurese (mL/kg/h)")),
@@ -11555,8 +11607,8 @@ function fdFolhaTelaCti(id){
       sub("Drogas vasoativas (DVA em uso)"), g(...[1, 2, 3].flatMap(n => [inp("dva" + n, "DVA " + n, "", "fd-w2"), inp("dva" + n + "i", "Infusão", "mL/h")])),
       sub("Dieta e invasões"), op("via", "Nutrição / dieta: via", [["SNE", "SNE"], ["SNG", "SNG"], ["VO", "VO"], ["NPT", "NPT"]]),
       g(inp("form", "Fórmula e meta", "", "fd-w2"), inp("inv", "Invasões / acessos (CVC, CDL, PAI, SVD etc.)", "", "fd-w2"))),
-    el("div", { class: "fd-sb" }, tit("R", "Recomendação · condutas do dia"), el("p", { class: "sub", text: "Uma conduta por linha: cada linha vira um tópico (•) na folha, em duas colunas." }), area("r", 6, "Condutas do dia", "fd-pauta")),
-    el("div", { class: "fd-ativ" }, el("b", { text: "✓ Atividades concluídas:" }),
+    !on.r ? null : el("div", { class: "fd-sb" }, tit("R", "Recomendação · condutas do dia"), el("p", { class: "sub", text: "Uma conduta por linha: cada linha vira um tópico (•) na folha, em duas colunas." }), area("r", 6, "Condutas do dia", "fd-pauta")),
+    !on.at ? null : el("div", { class: "fd-ativ" }, el("b", { text: "✓ Atividades concluídas:" }),
       ...FD_ENF_AT.map((t, n) => el("label", { class: "fd-sn" }, el("input", { type: "checkbox", "data-fdsn": `${id}:c${n}`, value: "1", checked: fdTxt(id, "c" + n) === "1" ? true : null }), el("span", { text: t })))));
   fdAutoMostra(box, id);
   return box;
@@ -11565,17 +11617,32 @@ function fdAutoMostra(box, id){
   const a = fdAutoCti(id);
   box.querySelectorAll("[data-fdauto]").forEach(o => { const k = o.dataset.fdauto.split(":").pop(); o.textContent = a[k] || "—"; });
 }
-$("#fd").addEventListener("input", e => { const k = e.target.dataset && e.target.dataset.fdk; if (k){ fdEd.set(k, e.target.value);
-  const sh = e.target.closest(".fd-sheet.cti"); if (sh) fdAutoMostra(sh, sh.dataset.fdpid); } });
+/* o que é digitado nos quadros (folha diária e avaliação dentro da folha geral, na tela da Folha diária e na janela da
+   folha geral): só na memória (fdEd); o mesmo campo desenhado em duas folhas da tela fica igual nas duas */
+const fdAutoTodos = (raiz, k) => raiz.querySelectorAll(".fd-sheet.cti").forEach(sh => { if (k.indexOf(sh.dataset.fdpid + ":") === 0) fdAutoMostra(sh, sh.dataset.fdpid); });
+function fdDigita(e){
+  const t = e.target, k = t.dataset && t.dataset.fdk; if (!k) return;
+  fdEd.set(k, t.value);
+  e.currentTarget.querySelectorAll("[data-fdk]").forEach(o => { if (o !== t && o.dataset.fdk === k) o.value = t.value; });
+  fdAutoTodos(e.currentTarget, k);
+}
+function fdMarcaSn(e){   // Sim/Não (um só por pergunta) e atividades concluídas
+  const t = e.target, k = t.dataset && t.dataset.fdsn; if (!k) return false;
+  fdEd.set(k, t.checked ? t.value : "");
+  e.currentTarget.querySelectorAll("input[data-fdsn]").forEach(o => { if (o !== t && o.dataset.fdsn === k) o.checked = t.checked && o.value === t.value; });
+  fdAutoTodos(e.currentTarget, k);
+  return true;
+}
+$("#fd").addEventListener("input", fdDigita);
+$("#mgDlgBody").addEventListener("input", fdDigita);
+$("#mgDlgBody").addEventListener("change", fdMarcaSn);
 $("#fd").addEventListener("change", e => {
   const t = e.target;
-  if (t.dataset.fdsn){   // Sim/Não (um só por pergunta) e atividades concluídas
-    fdEd.set(t.dataset.fdsn, t.checked ? t.value : "");
-    if (t.checked) t.closest(".fd-q, .fd-ativ").querySelectorAll(`input[data-fdsn="${CSS.escape(t.dataset.fdsn)}"]`).forEach(o => { if (o !== t) o.checked = false; });
-    const sh = t.closest(".fd-sheet.cti"); if (sh) fdAutoMostra(sh, sh.dataset.fdpid);
-    return;
-  }
+  if (fdMarcaSn(e)) return;
   if (t.dataset.fdpid){ if (t.checked) fdSel.add(t.dataset.fdpid); else fdSel.delete(t.dataset.fdpid); renderFd(); }
+  else if (t.dataset.fdbl){ const off = fdOff().filter(k => k !== t.dataset.fdbl); if (!t.checked) off.push(t.dataset.fdbl);
+    if (off.length >= FD_BLS.length){ t.checked = true; toast("Deixe pelo menos um bloco na folha diária, ou desmarque a folha diária em “O que imprimir”."); return; }
+    store.settings = store.settings || {}; store.settings.fdOff = off; saveSoon(); renderFd(); }
   else if (t.dataset.fdopt){ fdOpt[t.dataset.fdopt] = t.checked; renderFd(); }
   else if (t.id === "fdDias"){ fdOpt.dias = Number(t.value) || 7; }
 });
@@ -11609,16 +11676,21 @@ function fdCabe(e, min, max){
   for (let f = max; f >= min; f -= .25){ e.style.setProperty("--fs", f + "pt"); if (e.scrollHeight <= e.clientHeight + 1) return; }
   e.classList.add("corta");
 }
+/* folha de papel de um paciente: on = blocos que entram; solto = só os quadros, sem cabeçalho e sem altura fixa,
+   para irem dentro da folha geral (um embaixo do outro, podendo passar para a folha seguinte) */
+function fdPagina(id, on, solto){
+  const p = store.patients[id], hoje = brDate(todayISO());
+  const txt = k => String(fdTxt(id, k) || "").trim();
+  const bl = (k, L, t, extra) => el("div", { class: "fd-pb fd-" + k }, el("div", { class: "fd-ph" }, el("span", { class: "fd-l", text: L }), el("span", { text: t })), extra || null,
+    el("div", { class: "fd-pt fd-pauta", text: txt(k) }));
+  return p.tpl === "cti" ? fdPagCti(id, txt, bl, hoje, on, solto) : fdPagEnf(id, txt, bl, hoje, on, solto);
+}
 function fdMontaPrint(so){   // so = id de um paciente ("Imprimir só este paciente"); sem ele, todos os marcados
-  const out = $("#fdPrint"), ids = fdPacs().map(([id]) => id).filter(id => so ? id === so : fdSel.has(id)), hoje = brDate(todayISO());
-  const jan = exFolhaJan(), res = exFolhaResumo(jan), em = new Date(), semEx = [];
+  const out = $("#fdPrint"), ids = fdPacs().map(([id]) => id).filter(id => so ? id === so : fdSel.has(id));
+  const jan = exFolhaJan(), res = exFolhaResumo(jan), em = new Date(), semEx = [], blOn = fdBlOn();
   out.replaceChildren(...ids.flatMap(id => {
-    const p = store.patients[id], cti = p.tpl === "cti";
-    const txt = k => String(fdTxt(id, k) || "").trim();
-    const bl = (k, L, t, extra) => el("div", { class: "fd-pb fd-" + k }, el("div", { class: "fd-ph" }, el("span", { class: "fd-l", text: L }), el("span", { text: t })), extra || null,
-      el("div", { class: "fd-pt fd-pauta", text: txt(k) }));
-    const folha = cti ? fdPagCti(id, txt, bl, hoje) : fdPagEnf(id, txt, bl, hoje);
-    const fs = [fdOpt.fd ? folha : null, fdOpt.mg && mgTem(p) ? mgSecao(p, 12) : null].filter(Boolean);
+    const p = store.patients[id];
+    const fs = [fdOpt.fd ? fdPagina(id, blOn) : null, fdOpt.mg && mgVale(p) ? mgSecao(p, 12) : null].filter(Boolean);
     if (!fdOpt.ex) return fs;
     const x = fdExCache.get(id + ":" + fdOpt.dias + ":" + String(p.data.bio_pront || "").replace(/\D/g, ""));
     if (!x || !x.u){ semEx.push(ptLabel(p) + (x && x.erro ? " (" + x.erro.replace(/\.$/, "") + ")" : "")); return fs; }   // sem exames: não gasta folha
@@ -11626,15 +11698,15 @@ function fdMontaPrint(so){   // so = id de um paciente ("Imprimir só este pacie
   }));
   // medir com a largura da folha (A4 em pé, margens de 8 mm) e ajustar a letra de cada quadro
   out.classList.add("fd-medir");
-  out.querySelectorAll(".fd-pt").forEach(e => { if (e.textContent && !e.closest(".fd-pag.cti .fd-s, .fd-pag.cti .fd-be")) fdCabe(e, 6.5, e.closest(".fd-a,.fd-r") ? 11 : 9); });
+  out.querySelectorAll(".fd-pt").forEach(e => { if (e.textContent && !e.closest(".fd-solto") && !e.closest(".fd-pag.cti .fd-s, .fd-pag.cti .fd-be")) fdCabe(e, 6.5, e.closest(".fd-a,.fd-r") ? 11 : 9); });
   // CTI: S e B diminuem a letra juntos (a mesma nos dois), até os dois caberem
-  out.querySelectorAll(".fd-pag.cti").forEach(f => {
+  out.querySelectorAll(".fd-pag.cti:not(.fd-solto)").forEach(f => {
     const es = [...f.querySelectorAll(".fd-s .fd-pt, .fd-be .fd-pt")], cabe = () => es.every(e => e.scrollHeight <= e.clientHeight + 1);
     let fs = 9; for (; fs >= 6.5; fs -= .25){ es.forEach(e => e.style.setProperty("--fs", fs + "pt")); if (cabe()) break; }
     if (fs < 6.5) es.forEach(e => { if (e.scrollHeight > e.clientHeight + 1) e.classList.add("corta"); });
   });
-  // CTI: a R ocupa o que sobrou da folha, com linhas de 6 mm
-  out.querySelectorAll(".fd-pag.cti .fd-rl").forEach(ul => { const px = 6 * 96 / 25.4, n = Math.max(5, Number(ul.dataset.min) || 0, Math.floor(ul.clientHeight / px));
+  // CTI (e a enfermaria sem o bloco A): a R ocupa o que sobrou da folha, com linhas de 6 mm
+  out.querySelectorAll(".fd-pag.cti:not(.fd-solto) .fd-rl, .fd-pag.sem-a:not(.fd-solto) .fd-rl").forEach(ul => { const px = 6 * 96 / 25.4, n = Math.max(5, Number(ul.dataset.min) || 0, Math.floor(ul.clientHeight / px));
     const tx = [...ul.children].map(li => li.textContent).filter(Boolean);
     ul.style.gridTemplateRows = `repeat(${n},1fr)`; ul.replaceChildren(...Array.from({ length: n * 2 }, (_, i) => el("li", { text: tx[i] || "" }))); });
   out.classList.remove("fd-medir");
@@ -11642,7 +11714,7 @@ function fdMontaPrint(so){   // so = id de um paciente ("Imprimir só este pacie
 }
 // CTI no modelo do autor (08/12/2026): I com os campos da ficha; S com problemas, contexto e antibióticos; B com as evoluções diárias;
 // A com dados vitais, balanço hídrico, ventilação, neurológico/sedoanalgesia, DVA, dieta e invasões; R em tópicos; atividades e assinatura
-function fdPagCti(id, txt, bl, hoje){
+function fdPagCti(id, txt, bl, hoje, on, solto){
   const ph = (L, t) => el("div", { class: "fd-ph" }, el("span", { class: "fd-l", text: L }), el("span", { text: t }));
   const ln = (v, w, cls) => el("span", { class: "fd-ln" + (cls ? " " + cls : ""), style: w ? `min-width:${w}mm` : null, text: v || "" });
   const lb = l => l ? el("span", { class: "fd-cl", text: l + ":" }) : null, un = u => u ? el("span", { class: "fd-un", text: u }) : null;
@@ -11680,9 +11752,10 @@ function fdPagCti(id, txt, bl, hoje){
     sub("Dieta e invasões"),
     row(op("Nutrição / dieta: via", t("via"), [["SNE", "SNE"], ["SNG", "SNG"], ["VO", "VO"], ["NPT", "NPT"]]), el("span", { class: "fd-un", text: "|" }), c("Fórmula e meta", t("form"), "", 0, "grow")),
     row(c("Invasões / acessos (CVC, CDL, PAI, SVD etc.)", t("inv"), "", 0, "grow")));
-  return el("section", { class: "fd-pag nv cti" },
-    el("div", { class: "fd-pcab" }, el("span", { class: "fd-pct" }, el("b", { text: "Folha diária · CTI" }), fdMarca()), el("span", { text: hoje })),
-    I, S, bl("be", "B", "Background · Evoluções diárias durante a internação no CTI"), A, fdRec(txt, 5), ...fdAtiv(txt));
+  return el(solto ? "div" : "section", { class: "fd-pag nv cti" + (solto ? " fd-solto" : "") + (on.a ? "" : " sem-a") },
+    solto ? null : el("div", { class: "fd-pcab" }, el("span", { class: "fd-pct" }, el("b", { text: "Folha diária · CTI" }), fdMarca()), el("span", { text: hoje })),
+    on.i ? I : null, on.s ? S : null, on.b ? bl("be", "B", "Background · Evoluções diárias durante a internação no CTI") : null, on.a ? A : null,
+    on.r ? fdRec(txt, 5) : null, ...(on.at ? fdAtiv(txt) : []));
 }
 const fdMarca = () => { const m = el("span", { class: "fd-marca" }); m.innerHTML = FD_LOGO + "<span>Anamnesia</span>"; return m; };
 // R em tópicos, duas colunas (min linhas por coluna)
@@ -11696,7 +11769,7 @@ const fdAtiv = txt => { const cb = (on, t) => el("span", { class: "fd-cbw" }, el
   return [el("div", { class: "fd-ativ" }, el("b", { text: "✓ Atividades concluídas:" }), ...FD_ENF_AT.map((t, n) => cb(txt("c" + n) === "1", t))),
     el("div", { class: "fd-ass" }, el("span", { text: "Assinatura / Carimbo" }))]; };
 // enfermaria no modelo do autor (07/12/2026)
-function fdPagEnf(id, txt, bl, hoje){
+function fdPagEnf(id, txt, bl, hoje, on, solto){
   const cb = (on, t) => el("span", { class: "fd-cbw" }, el("span", { class: "fd-cb" + (on ? " on" : ""), text: on ? "✓" : "" }), t);
   const campo = (l, v, u) => el("div", { class: "fd-ec" }, el("span", { text: l + ":" }), el("span", { class: "fd-lin", text: v }), u ? el("span", { text: u }) : null);
   const ph = (L, t) => el("div", { class: "fd-ph" }, el("span", { class: "fd-l", text: L }), el("span", { text: t }));
@@ -11708,10 +11781,10 @@ function fdPagEnf(id, txt, bl, hoje){
         el("div", { class: "fd-eg4" }, ...[0, 1, 2, 3].map(n => el("span", {}, el("small", { text: (n + 1) + "ª:" }), el("span", { class: "fd-lin", text: txt("g" + n) })))))),
     el("div", { class: "fd-eq" }, ...FD_ENF_Q.map((q, n) => el("div", {}, "• " + q + " ", cb(txt("q" + n) === "S", "Sim"), cb(txt("q" + n) === "N", "Não")))),
     el("div", { class: "fd-eqx" }, el("div", { class: "fd-eqt", text: "Queixas e demandas espontâneas:" }), el("div", { class: "fd-pt fd-pauta", text: txt("a") })));
-  return el("section", { class: "fd-pag nv enf" },
-    el("div", { class: "fd-pcab" }, el("span", { class: "fd-pct" }, el("b", { text: "Folha diária · Enfermaria" }), fdMarca()), el("span", { text: hoje })),
-    bl("i", "I", "Identificação"), bl("s", "S", "Situação · lista de problemas"), bl("b", "B", "Background · contexto da internação e histórico prévio"),
-    a, fdRec(txt, 6), ...fdAtiv(txt));
+  return el(solto ? "div" : "section", { class: "fd-pag nv enf" + (solto ? " fd-solto" : "") + (on.a ? "" : " sem-a") },
+    solto ? null : el("div", { class: "fd-pcab" }, el("span", { class: "fd-pct" }, el("b", { text: "Folha diária · Enfermaria" }), fdMarca()), el("span", { text: hoje })),
+    on.i ? bl("i", "I", "Identificação") : null, on.s ? bl("s", "S", "Situação · lista de problemas") : null, on.b ? bl("b", "B", "Background · contexto da internação e histórico prévio") : null,
+    on.a ? a : null, on.r ? fdRec(txt, 6) : null, ...(on.at ? fdAtiv(txt) : []));
 }
 async function fdGerar(so){
   const ids = fdPacs().map(([id]) => id).filter(id => so ? id === so && fdSel.has(id) : fdSel.has(id)); if (!ids.length) return;
