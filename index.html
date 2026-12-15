@@ -2153,7 +2153,7 @@ if (!Element.prototype.replaceChildren) {
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-14a";
+const APP_VERSAO = "2026-12-15a";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -8251,52 +8251,280 @@ function imvBH(c, B){
   } else c.sobras.push("Balanço hídrico (" + (imvS(B.perTxt) || "período não informado") + "): " + campos.filter(([, k]) => imvS(B[k])).map(([, k, r]) => r + " " + mostra(k)).join(" | "));
   (B.extra || []).forEach(l => c.sobras.push(l));
 }
-/* LAUDO RESUMIDO (pedido do autor, 13/12/2026: os laudos chegavam inteiros e ficavam extensos). Regras fixas, sem IA e sem
-   interpretar: o laudo de imagem costuma ter indicação, técnica, achados e conclusão/impressão (ESR, Good practice for
-   radiological reporting, Insights Imaging 2011;2:93-6, doi:10.1007/s13244-011-0066-7). O resumo é a conclusão do próprio laudo ("Impressão", "Conclusão",
-   "Opinião", "Hipótese diagnóstica", "Diagnóstico"…); se o laudo não tiver conclusão, ficam os achados, sem o título, a
-   técnica, a indicação, o contraste e as linhas de assinatura. Nada é reescrito: só se escolhem trechos do laudo, numa linha.
-   No ecocardiograma, a fração de ejeção escrita no laudo (valor em %) vai na frente quando a conclusão não a traz.
-   As regras foram escritas pela estrutura habitual dos laudos e testadas com laudos fictícios (o ambiente não tem laudos reais). */
+/* LAUDO RESUMIDO (pedido do autor, 13/12/2026; reescrito em 15/12/2026: o resumo ainda saía longo e mal formatado; o autor quer
+   o que está alterado e os parâmetros do ecocardiograma, da cintilografia e da manometria). Regras fixas, sem IA:
+   1. Linhas: o laudo chega com as linhas do PDF (quebradas na largura da página, às vezes em maiúsculas e sem linha em branco);
+      linha que continua a anterior é colada (a anterior não termina frase e é uma linha cheia, ou a seguinte começa em
+      minúscula), títulos de seção são reconhecidos também no meio da linha, e o texto é separado em frases.
+   2. Seções (ESR, Good practice for radiological reporting, Insights Imaging 2011;2:93-6, doi:10.1007/s13244-011-0066-7):
+      técnica, indicação, contraste e assinatura saem; a conclusão/impressão do próprio laudo é o resumo. Sem conclusão (ou
+      com "vide descrição"), ficam só as frases dos achados que descrevem alteração.
+   3. Frase "normal" (sai): só quando TODAS as palavras estão nas listas de anatomia, atributos e normalidade (IMG_L), ou
+      dentro de uma negação de achado patológico ("sem derrame", "não há nódulos"). Qualquer palavra fora das listas mantém a
+      frase: na dúvida, fica. Negação de coisa normal ("não se observa fluxo", "ausência de captação"), comparação com exame
+      anterior e frase com medida sem dizer que a dimensão é normal também ficam. Nada é interpretado por valor de
+      referência e nada é reescrito: só se escolhem frases do laudo. Se todas as frases forem normais e não houver
+      conclusão, sai o texto fixo "Sem alterações descritas no laudo.".
+   4. Parâmetros, só os que estiverem escritos no laudo, na frente do resumo:
+      - ecocardiograma (lista curta "FEVE 38% (Simpson); DDVE 58 mm; …"): fração de ejeção e método, diâmetros do VE, septo,
+        parede posterior, massa e índice de massa, átrio esquerdo, aorta, VD, TAPSE, PSAP, E/A, E/e', veia cava inferior e
+        strain longitudinal global (Lang, J Am Soc Echocardiogr 2015;28:1-39, doi:10.1016/j.echo.2014.10.003; Nagueh, J Am
+        Soc Echocardiogr 2016;29:277-314, doi:10.1016/j.echo.2016.01.011; Rudski, J Am Soc Echocardiogr 2010;23:685-713,
+        doi:10.1016/j.echo.2010.05.010; conteúdo do laudo: Galderisi, Eur Heart J Cardiovasc Imaging 2017;18:1301-10,
+        doi:10.1093/ehjci/jex244); as linhas de medidas do ecocardiograma não se repetem no resumo;
+      - cintilografia (frases do laudo com o valor): fração de ejeção e volumes, escores somados (SSS, SRS, SDS), TID, função
+        renal relativa, T1/2, captação, retenção e esvaziamento (Tilkemeier, ASNC, J Nucl Cardiol 2017;24:2064-128,
+        doi:10.1007/s12350-017-1057-y; Taylor, SNMMI/EANM, Semin Nucl Med 2018;48:377-90, doi:10.1053/j.semnuclmed.2018.02.010);
+      - manometria (linhas do laudo com o valor): pressões e relaxamento dos esfíncteres, IRP, DCI, latência distal,
+        peristalse, comprimento, reflexo inibitório retoanal e sensibilidade retal (Yadlapati, Classificação de Chicago 4.0,
+        Neurogastroenterol Motil 2021;33:e14058, doi:10.1111/nmo.14058; Carrington, Classificação de Londres,
+        Neurogastroenterol Motil 2020;32:e13679, doi:10.1111/nmo.13679).
+   As regras foram escritas pela estrutura habitual dos laudos e testadas só com laudos fictícios (o ambiente não tem laudos
+   reais): quando um resumo sair ruim, pedir o laudo anonimizado e ajustar as listas. */
+const imgSA = s => String(s == null ? "" : s).normalize("NFC").replace(/[À-ſ]/g, c => c.normalize("NFD").charAt(0));   // sem acentos, mesmo comprimento
 const IMG_SEC = [
-  ["c", /^(impress[aã]o(?: diagn[oó]stica)?|conclus(?:[aã]o|[oõ]es)|opini[aã]o|hip[oó]teses? diagn[oó]sticas?|s[ií]ntese|coment[aá]rios?(?: finais)?|diagn[oó]stico)\s*(?::|[-–]\s|\.?$)\s*(.*)$/i],
-  ["x", /^(t[eé]cnica(?: do exame| utilizada)?|m[eé]todo|metodologia|protocolo|indica[cç][aã]o(?: cl[ií]nica)?|dados cl[ií]nicos|informa[cç](?:[aã]o|[oõ]es) cl[ií]nicas?|hist[oó]ria cl[ií]nica|motivo(?: do exame)?|justificativa|(?:meio de )?contraste|dose(?: de radia[cç][aã]o)?|equipamento|qualidade (?:t[eé]cnica|do exame)|exames? comparativos?|compara[cç][aã]o)\s*(?::|[-–]\s|\.?$)\s*(.*)$/i],
-  ["a", /^(an[aá]lise|achados|relat[oó]rio|descri[cç][aã]o|laudo|resultados?|interpreta[cç][aã]o|aspectos observados|observa[cç](?:[aã]o|[oõ]es)|nota)\s*(?::|[-–]\s|\.?$)\s*(.*)$/i]
+  ["c", /^(impressao(?: diagnostica)?|conclus(?:ao|oes)(?: diagnosticas?)?|opiniao|hipoteses? diagnosticas?|h\.?d\.?|sintese|comentarios? finais|diagnostico(?: ecocardiografico| manometrico| cintilografico| final)?|resumo)\s*(?::|[-–]\s|\.?$)\s*/i],
+  ["x", /^(tecnica(?: do exame| de exame| utilizada)?|metodo|metodologia|protocolo|indicac(?:ao|oes)(?: clinicas?)?|dados clinicos|informac(?:ao|oes) clinicas?|historia clinica|resumo clinico|motivo(?: do exame)?|justificativa|(?:meio de )?contraste|dose(?: de radiacao)?|radiofarmaco|atividade administrada|equipamento|aparelho|qualidade (?:tecnica|do exame)|exames? comparativos?|comparac(?:ao|oes)|preparo)\s*(?::|[-–]\s|\.?$)\s*/i],
+  ["a", /^(analise|achados|relatorio|descric(?:ao|oes)|laudo|resultados?|interpretacao|aspectos observados|observac(?:ao|oes)|nota|comentarios?)\s*(?::|[-–]\s|\.?$)\s*/i]
 ];
-const IMG_TIT = /^(tomografia|angiotomografia|ressonancia|angiorressonancia|radiografia|ultrassonografia|ultra-?som|ecocardiograma|ecodopplercardiograma|eco ?doppler|doppler|cintilografia|mamografia|densitometria|rx|tc|rm|rnm|usg|us)\b/;
+const IMG_MEIO = /[.;!?)]\s+(?=(?:impressao(?: diagnostica)?|conclus(?:ao|oes)|opiniao|hipoteses? diagnosticas?|tecnica|metodo|indicacao(?: clinica)?|dados clinicos|analise|achados|relatorio|descricao)\s*:)/gi;
+const IMG_TIT = /^(tomografia|angiotomografia|ressonancia|angiorressonancia|radiografia|ultrassonografia|ultra-?som|ecocardiograma|ecodopplercardiograma|eco ?doppler|doppler|cintilografia|manometria|mamografia|densitometria|rx|tc|rm|rnm|usg|us)\b/;
 const IMG_FORA = /^(dr\.?a?\.?\s|dra\.?\s|m[eé]dic[oa]\b.*\bcrm\b|crm\b|rqe\b|laudo (assinado|liberado|digitado|emitido|conferido)|assinad[oa] (digital|eletr[oô]nic)|assinatura (digital|eletr[oô]nica)|radiologista\b|m[eé]dico respons[aá]vel|respons[aá]vel t[eé]cnico|data d[oe] (laudo|libera[cç][aã]o)|p[aá]gina \d|atenciosamente|em caso de d[uú]vida|este (exame|laudo) (n[aã]o|deve|foi)|a correla[cç][aã]o cl[ií]nica)/i;
 const IMG_VIDE = /^(vide|ver|conforme|v\.)\s+(a\s+|o\s+)?(descri|relat|laudo|acima|texto|an[aá]lise|achados)/i;
-// junta as linhas numa só: linha que continua a frase (começa com minúscula) é colada; as outras viram trechos separados por ";"
+const IMG_ITEM = /^(?:[-•*·»]+|\d{1,2}\s?[.)-]|[a-z]\))\s+/;
+const IMG_ABR = /^(?:aprox|esq|dir|vol|diam|ref|obs|dr|dra|sr|sra|ant|post|sup|inf|lat|prox|dist|bilat|cf|ex|fig|nr|num|tel|art|vs|v|a|aa|vv|n|nn|vr|min|max)$/;
+// frase de técnica que ficou fora da seção "Técnica" (só pelo começo da frase, e sem verbo de achado)
+const IMG_TEC = /^(?:(?:exame|estudo|procedimento) (?:realizado|efetuado|obtido|adquirido|executado)|realizad[oa]s?\b|for(?:am|a) (?:realizad|obtid|adquirid|administrad|utilizad|injetad)|foi (?:realizad|obtid|adquirid|administrad|utilizad|injetad)|nao (?:foi|foram|houve) (?:utilizad|administrad|injetad|uso|necessari)|aquisic(?:ao|oes)|cortes (?:axiais|tomograficos|multiplanares)|imagens (?:obtidas|adquiridas)|sequencias (?:ponderadas|multiplanares|pesadas)|reformatac(?:ao|oes)|reconstruc(?:ao|oes)|(?:sem|com) (?:[oa] )?(?:(?:uso|administracao|injecao|utilizacao|infusao) )?(?:d[oe] )?(?:meio de )?contraste|utilizad[oa]s?\b|administrad[oa]s?\b)/;
+const IMG_TEC_NAO = /observ|evidenci|identific|nota-se|notam-se|demonstr|caracteriz|mostr|revel|limitad|prejudicad|inadequad/;
+// comparação com exame anterior e estado pós-operatório: a frase fica mesmo que só tenha palavras "normais"
+const IMG_COMP = /\b(?:em relacao a|comparad|comparativ|previ[oa]s?\b|exames? anterior|estudos? anterior|anteriormente|evolutiv|controle|estave(?:l|is)\b|inalterad|persist|ja (?:conhecid|descrit)|pos[- ]?(?:operatori|cirurgic)|status pos|sequela)/;
+const IMG_DIMN = /\b(?:dimens(?:ao|oes)|tamanho|volumes?|calibres?|diametros?|espessuras?|comprimento|medidas?|biometria)\b[^.;]{0,60}?\b(?:norma(?:l|is)|normalidade|preservad[oa]s?|habitua(?:l|is)|conservad[oa]s?|usua(?:l|is))\b/;
+const IMG_NEG = /\bnao (?:ha|existem?|se (?:observ|identific|evidenci|caracteriz|visualiz|not|detect|verific|demonstr|registr)[a-z]*|for(?:am|a|i) (?:observ|identific|evidenci|caracteriz|visualiz|detect|verific|demonstr|registr)[a-z]*|(?:observ|identific|evidenci|caracteriz|visualiz|detect)[a-z]*)\b|\bausencia de\b|\binexistencia de\b|\bsem\b/g;
+const imgLx = t => new RegExp("^(?:" + t.replace(/\s+/g, "|") + ")$");
+const IMG_L = {
+  // anatomia, lateralidade e posição
+  anat: imgLx(`pulmao pulmoes pulmonar(?:es)? parenquimas? parenquima(?:l|is) parenquimatos[oa]s? pleuras? pleura(?:l|is) mediastin\\w* coracao cardiac[oa]s? cardiotoracico pericardi\\w* miocardi\\w* endocardi\\w*
+    aorta aortic[oa]s? arterias? arteria(?:l|is) veias? venos[oa]s? vascular(?:es)? vasos? traqueia traqueal bronquios? bronquic[oa]s? hilos? hilar(?:es)? diafragma\\w* hemidiafragma\\w* cupulas? seios?
+    costofrenic[oa]s? cardiofrenic[oa]s? costelas? costa(?:l|is) arcos? arcabouco osse[oa]s? ossos? estruturas? partes moles caixa gradil torac\\w* torax hemitorax abdome abdomen abdomina(?:l|is) pelve pelvic[oa]s?
+    figado hepatic[oa]s? baco esplenic[oa]s? pancreas pancreatic[oa]s? vesicula biliar(?:es)? vias? coledoco ductos? rim rins rena(?:l|is) ureter(?:es)? uretera(?:l|is) bexiga vesica(?:l|is) prostata prostatic[oa]s?
+    utero uterin[oa]s? ovarios? ovarian[oa]s? anexos? anexia(?:l|is) endometri\\w* adrena(?:l|is) suprarrena(?:l|is) estomago gastric[oa]s? duodeno duodena(?:l|is) intestin\\w* alcas? colon colons colic[oa]s?
+    reto reta(?:l|is) retoanal anorreta(?:l|is) sigmoide apendice ceco ceca(?:l|is) mesenteri\\w* peritone\\w* retroperitone\\w* cavidades? paredes? linfonodos? linfonoda(?:l|is) cadeias? tireoide tireoidian[oa]s?
+    lobos? lobar(?:es)? istmo glandulas? cranio cranian[oa]s? intracranian[oa]s? encefal\\w* cerebr\\w* cerebel\\w* tronco ventriculos? ventricular(?:es)? sulcos? cisternas? fissuras? giros? substancia branca cinzenta
+    nucleos? base talamos? capsulas? corpos? caloso hipofise sela selar orbitas? orbitari[oa]s? paranasa(?:l|is) mastoides? calota linha medi[oa]s? median[oa]s? coluna vertebras? vertebra(?:l|is) discos? disca(?:l|is)
+    intervertebra(?:l|is) cana(?:l|is) medula medular(?:es)? forames? foramens foramina(?:l|is) articulac(?:ao|oes) articular(?:es)? espacos? superficies? cortica(?:l|is) cortex musculos? muscular(?:es)? musculatura
+    tendao tendoes tendine[oa]s? ligamentos? meniscos? cartilagens? femur femora(?:l|is) tibia tibia(?:l|is) fibula umero ulna joelhos? quadril quadris ombros? tornozelos? punhos? maos? pes? bacia sacro iliac[oa]s?
+    pubis esterno claviculas? escapulas? mamas? mamari[oa]s? pele subcutane[oa]s? tecidos? gordura planos? regiao regioes segmentos? porcao porcoes terco hemisferios? valvas? valvar(?:es)? valvulas? mitra(?:l|is)
+    tricuspide folhetos? cuspides? atrios? atria(?:l|is) septos? septa(?:l|is) interventricular interatrial apice apica(?:l|is) raiz ascendente descendente cava porta porta(?:l|is) celiaco carotidas? jugular(?:es)?
+    subclavias? popliteas? safenas? sistema coletor(?:es)? pielocalici(?:al|ais|nal|nais) calices esofago esofagic[oa]s? esfincter(?:es)? esfincterian[oa]s? cardia ana(?:l|is) puborretal campos? lojas? fossas?
+    pediculos? axia(?:l|is) intra extra supra infra camaras? cavitari[oa]s? intracavitari[oa]s? coronarias? coronarian[oa]s? orgaos? visceras? areacardiaca
+    direit[oa]s? esquerd[oa]s? bilatera(?:l|is) bilateralmente superior(?:es)? inferior(?:es)? anterior(?:es)? posterior(?:es)? latera(?:l|is) media(?:l|is) proxima(?:l|is) dista(?:l|is) centra(?:l|is)
+    periferic[oa]s? intern[oa]s? extern[oa]s? principa(?:l|is) ambos ambas`),
+  // atributos descritos, palavras do exame e unidades
+  attr: imgLx(`dimensao dimensoes contornos? forma formato morfologia morfologic[oa]s? aspectos? volumes? calibres? espessuras? tamanho topografia posicao situacao localizacao trajetos? densidade atenuacao coeficientes?
+    ecogenicidade ecotextura textura intensidade sinal transparencia aeracao expansibilidade expansao mobilidade abertura fechamento coaptacao funcao funciona(?:l|is) sistolic[oa]s? diastolic[oa]s? globa(?:l|is)
+    segmentar(?:es)? contratilidade contratil fluxos? perfusao captacao distribuicao concentracao eliminacao excrecao drenagem relaxamento pressao pressoes tonus peristalse peristaltismo motilidade ritmo frequencia
+    padrao arquitetura alinhamento altura amplitude margens? bordas? relacao relacoes diferenciacao corticomedular opacificacao enchimento replecao distensibilidade conteudo luz lume diametros? comprimento largura
+    medidas? eixos? indices? velocidades? gradientes? fracao ejecao curvas? tempo fases? variacao respiratori[oa]s? vascularizacao pulsatilidade complacencia sensibilidade capacidade biometria pneumatizacao
+    mineralizacao difusao cinetica desempenho analise avaliacao estudo exame metodo doppler color colorido pulsado continuo mapeamento modo bidimensional restante demais achados radiofarmaco radiotracador tracador
+    medindo mede medem cerca aproximadamente estimad[oa]s? calculad[oa]s? indexad[oa]s? valor(?:es)? referencia vr final pico maxim[oa]s? minim[oa]s? total simpson teichholz teicholz biplanar cubo ondas?
+    mm cm ml mmhg g m2 kg s ms seg bpm hu uh l dl x ae ad ve vd ddve ddfve dsve dsfve siv pp ppve fe feve psap psvd tapse vci imve gls slg`),
+  norm: imgLx(`norma(?:l|is) normalidade normalmente normo\\w+ preservad[oa]s? conservad[oa]s? habitua(?:l|is) habitualmente usua(?:l|is) anatomic[oa]s? integr[oa]s? livres? permeave(?:l|is) pervi[oa]s? simetric[oa]s?
+    regular(?:es)? homogene[oa]s? centrad[oa]s? topic[oa]s? fisiologic[oa]s? adequad[oa]s? satisfatori[oa]s? competentes? bo[am]s? bons limites alinhad[oa]s? fin[oa]s? lis[oa]s? nitid[oa]s? uniformes? expandid[oa]s?`),
+  stop: imgLx(`a o as os um uma uns umas de do da dos das em no na nos nas ao aos por pelo pela pelos pelas para e ou que se com seu sua seus suas este esta estes estas esse essa esses essas entre sobre sob ate
+    todo toda todos todas tanto quanto como bem tambem dentro cujo cuja onde`),
+  // verbos de descrição: neutros fora da negação; dentro dela, encerram a negação
+  verb: imgLx(`apresenta apresentam apresentando mostra mostram exibe exibem exibindo tem possui possuem encontra encontram encontrase encontramse observa observam observase observamse notase notamse identifica
+    identificam identificase identificamse visualiza visualizam visualizase visualizad[oa]s? observad[oa]s? identificad[oa]s? caracterizad[oa]s? caracterizase evidenciase evidenciamse esta estao sao foi foram
+    mantem permanece permanecem demonstra demonstram`),
+  mod: imgLx(`significativ[oa]s? evidentes? aparentes? foca(?:l|is) agud[oa]s? definid[oa]s? grosseir[oa]s? detectave(?:l|is) visive(?:l|is) apreciave(?:l|is) relevantes? dign[oa]s? outr[oa]s? sinais`),
+  // só dentro da negação, sem contar como achado ("sem áreas de…", "sem sinais de…", "sem realce anômalo")
+  modn: imgLx(`nota qualquer quaisquer evidencias? indicios? areas? imagem imagens focos? formac(?:ao|oes) realces? impregnac(?:ao|oes) efeito`),
+  // achados patológicos: só valem dentro da negação (fora dela, a frase descreve uma alteração e fica)
+  path: imgLx(`alterac(?:ao|oes) anormalidades? anomalias? anomal[oa]s? patologic[oa]s? suspeit[oa]s? particularidades lesao lesoes lesiona(?:l|is) derrames? consolidac(?:ao|oes) opacidades? nodulos? nodular(?:es)?
+    micronodulos? massas? tumor(?:es)? tumorac(?:ao|oes) neoplas\\w* metast\\w* cistos? cistic[oa]s? calcificac(?:ao|oes) calculos? litiase dilatac(?:ao|oes) ectasias? espessamentos? estenoses? oclus(?:ao|oes)
+    obstruc(?:ao|oes) obstrutiv[oa]s? trombos? tromboses? tromboembolismo embolia tep tvp falhas? fraturas? luxac(?:ao|oes) hemorragi\\w* sangramentos? hematomas? isquemi\\w* infartos? edema colec(?:ao|oes) abscessos?
+    liquido ascite pneumotorax pneumoperitonio pneumomediastino atelectasias? enfisema bronquiectasias? infiltrados? vidro fosco linfonodomegalias? linfadenomegalias? adenomegalias? linfadenopatias?
+    visceromegalias? hepatomegalia esplenomegalia hepatoesplenomegalia cardiomegalia organomegalias? hidronefrose hidrocefalia hernias? herniac(?:ao|oes) diverticul\\w* polipos? vegetac(?:ao|oes) perfurac(?:ao|oes)
+    estreitamentos? compress(?:ao|oes) compressiv[oa]s? desvios? apagamento obliterac(?:ao|oes) colapsos? aneurismas? aneurismatic[oa]s? dissecc?(?:ao|oes) ateromatose placas? shunts? refluxos? regurgitac(?:ao|oes)
+    insuficiencia disfunc(?:ao|oes) hipocinesia acinesia discinesia hipertrofia sobrecarga congestao restricao hipersinal hipossinal hipodens\\w* hiperdens\\w* hipoatenua\\w* hiperatenua\\w* hipoeco\\w* hipereco\\w*
+    debris septac(?:ao|oes) loculac(?:ao|oes) gas pneumatose processos? expansiv[oa]s? inflamatori[oa]s? infeccios[oa]s? destruic(?:ao|oes) erosao erosoes litic[oa]s? blastic[oa]s? escleros\\w* degenerativ[oa]s?
+    osteofitos? protrus(?:ao|oes) abaulamentos? extrus(?:ao|oes) deformidades? malformac(?:ao|oes) assimetrias? irregularidades? heterogeneidade densificac(?:ao|oes) borramento espiculac(?:ao|oes) retrac(?:ao|oes)
+    distorc(?:ao|oes) microcalcificac(?:ao|oes) fistulas? extravasamento rupturas? roturas? lacerac(?:ao|oes) contus(?:ao|oes) estranhos? distens(?:ao|oes) niveis hidroaereos acumulos? depositos? defeitos? fibrose
+    hipoperfusao hipocaptac\\w* hipercaptac\\w* aumento aumentad[oa]s? reducao reduzid[oa]s? doencas? recidiva residua(?:l|is) hipertensao hipertonia hipotonia dissinergia complicac(?:ao|oes) comprometimento
+    invasao infiltrac(?:ao|oes) envolvimento acometimento`)
+};
+const IMG_LIGA = /\s(?:e|ou|de|do|da|dos|das|com|sem|em|no|na|nos|nas|ao|aos|à|às|a|o|os|as|que|por|para|pelo|pela|um|uma|entre|sobre)$/i;   // a linha termina numa palavra de ligação
+// a linha b continua a linha a? (cheia = linha que vai até perto da margem do PDF)
+function imgCont(a, b, cheia){
+  if (!a || /[.;!?]$/.test(a) || IMG_ITEM.test(b)) return false;
+  if (/[,:]$/.test(a) || /^[a-zà-ú(]/.test(b)) return true;
+  return cheia(a) || IMG_LIGA.test(a);
+}
+// o laudo em trechos [{ s: seção, t: texto }]: "c" conclusão, "a" achados com título, "s" sem título, "x" técnica/indicação
+function imgUnidades(exame, texto){
+  let ls = [];
+  String(texto || "").replace(/\r/g, "").split("\n").forEach(l0 => {
+    const l = l0.replace(/\s+/g, " ").trim(); if (!l){ ls.push(""); return; }
+    const sa = imgSA(l); let i = 0, m; IMG_MEIO.lastIndex = 0;
+    while ((m = IMG_MEIO.exec(sa))){ ls.push(l.slice(i, m.index + 1).trim()); i = m.index + 1; }   // título de seção no meio da linha
+    ls.push(l.slice(i).trim());
+  });
+  while (ls.length && !ls[0]) ls.shift();
+  while (ls.length && !ls[ls.length - 1]) ls.pop();
+  /* linhas quebradas na largura da página (PDF): duas ou mais linhas perto da maior; num laudo com um parágrafo por linha, a
+     linha mais longa não é "cheia" */
+  const W = ls.reduce((a, l) => Math.max(a, l.length), 0), quebrado = W >= 60 && ls.filter(l => l.length >= W * .85).length >= 2;
+  const cheia = l => quebrado && l.length >= W * .72, temBranco = ls.includes("");
+  const us = [], ex = normTxt(imvS(exame)); let at = "s", u = null, ult = "", n = 0, xSo = false, xTem = false;
+  ls.forEach(l => {
+    if (!l){ u = null; if (at === "x") at = "s"; return; }            // linha em branco fecha técnica/indicação
+    if (IMG_FORA.test(l)){ u = null; return; }
+    n++;
+    const sa = imgSA(l), nl = sa.toLowerCase();
+    if (n <= 2 && !u && at === "s" && !/[:.]$/.test(l) && l.length <= 100 && (IMG_TIT.test(nl) || (ex && nl === ex))) return;   // título do exame
+    const h = IMG_SEC.map(([k, re]) => [k, re.exec(sa)]).find(([, m]) => m);
+    if (h){
+      const r = l.slice(h[1][0].length).trim();
+      at = h[0]; u = null; ult = ""; xSo = !temBranco || !!r; xTem = false;   // sem linhas em branco (PDF) ou com o texto na linha do título: a técnica é um parágrafo só
+      if (r){ u = { s: at, t: r }; us.push(u); ult = l; xTem = true; }
+      return;
+    }
+    if (u && imgCont(ult, l, cheia)){ u.t += " " + l; ult = l; return; }
+    if (at === "x"){ if (xSo && xTem) at = "s"; else xTem = true; }
+    u = { s: at, t: l }; us.push(u); ult = l;
+  });
+  return us;
+}
+function imgFrases(t){
+  const out = [], re = /([.;!?])\s+(?=\S)/g; let i = 0, m;
+  while ((m = re.exec(t))){
+    const antes = t.slice(i, m.index), prox = t.charAt(m.index + m[0].length);
+    if (m[1] === "."){
+      if (/^\d{1,2}$/.test(antes.trim())) continue;                                   // "2." de lista numerada
+      if (!/[A-ZÀ-Ú\d"'(\[-]/.test(prox)) continue;                                   // depois do ponto vem minúscula: abreviação
+      const w = /([A-Za-zÀ-ú]+)$/.exec(antes);
+      if (w && IMG_ABR.test(imgSA(w[1]).toLowerCase())) continue;
+    }
+    out.push(t.slice(i, m.index + 1)); i = m.index + m[0].length;
+  }
+  out.push(t.slice(i));
+  return out.map(f => f.replace(IMG_ITEM, "").trim()).filter(f => /[A-Za-zÀ-ú0-9]/.test(f));
+}
+/* tipo da frase: "n" só descreve normalidade (sai); "v" sem achado (subtítulo); "m" medida sem outra informação;
+   "a" as demais (ficam). Só é "n" quando todas as palavras são conhecidas; palavra fora das listas = "a". */
+function imgTipoFrase(f){
+  const s0 = imgSA(f).toLowerCase();
+  if (IMG_COMP.test(s0)) return "a";
+  const dig = /\d/.test(s0);
+  const toks = s0.replace(/area cardiaca/g, "areacardiaca").replace(/([a-z])-se\b/g, "$1se").replace(IMG_NEG, " §n ").replace(/[^a-z0-9§]+/g, " ").trim().split(" ").filter(Boolean);
+  let neg = false, path = false, temN = false, pal = 0;
+  const L = IMG_L, neutra = t => L.anat.test(t) || L.attr.test(t) || L.stop.test(t) || L.mod.test(t);
+  for (let i = 0; i <= toks.length; i++){
+    const t = toks[i], fim = i === toks.length;
+    if (fim || t === "§n"){ if (neg){ if (!path) return "a"; temN = true; } neg = !fim; path = false; continue; }
+    if (/^\d/.test(t)) continue;
+    pal++;
+    if (neg){
+      if (L.path.test(t)){ path = true; continue; }
+      if (neutra(t) && t !== "com" || L.modn.test(t)) continue;
+      if (!path) return "a";                                   // a negação acabou sem achado patológico: "não se observa fluxo…"
+      temN = true; neg = false; path = false;                  // "com", verbo ou palavra de normalidade encerram a negação
+    }
+    if (L.norm.test(t)){ temN = true; continue; }
+    if (!(neutra(t) || L.verb.test(t))) return "a";
+  }
+  if (!temN) return dig ? "m" : (!/[.;!?]$/.test(f.trim()) && pal <= 5 ? "v" : "a");
+  return dig && !IMG_DIMN.test(s0) ? "m" : "n";
+}
+// ecocardiograma: [nome, rótulo no laudo (sem acentos), unidades aceitas]
+const IMG_ECO = [
+  ["DDVE", "diametro diastolico(?: final)?(?: d[oe] (?:ve|ventriculo esquerdo))?|\\bdd(?:f)?ve\\b|(?:ventriculo esquerdo|\\bve)\\s*(?:-|em|\\(|:)?\\s*diast(?:ole|olico)?\\b\\)?", "mm|cm"],
+  ["DSVE", "diametro sistolico(?: final)?(?: d[oe] (?:ve|ventriculo esquerdo))?|\\bds(?:f)?ve\\b|(?:ventriculo esquerdo|\\bve)\\s*(?:-|em|\\(|:)?\\s*sist(?:ole|olico)?\\b\\)?", "mm|cm"],
+  ["Septo", "septo(?: interventricular)?|\\bsiv\\b", "mm|cm"],
+  ["PP", "parede posterior(?: d[oe] (?:ve|ventriculo esquerdo))?|\\bpp(?:ve)?\\b", "mm|cm"],
+  ["IMVE", "indice de massa(?: ventricular(?: esquerda)?| d[oe] (?:ve|ventriculo esquerdo))?|\\bimve\\b|massa(?: ventricular(?: esquerda)?| d[oe] (?:ve|ventriculo esquerdo))? index\\w*", "g\\/m[2²]"],
+  ["Massa VE", "massa(?: ventricular(?: esquerda)?| d[oe] (?:ve|ventriculo esquerdo))?", "g|g\\/m[2²]"],
+  ["AE", "(?:volume (?:indexado )?d[oe] )?(?:atrio esquerdo|\\bae\\b)(?: indexado)?", "mm|cm|ml|ml\\/m[2²]"],
+  ["Raiz da aorta", "raiz (?:da )?aort(?:a|ica)|aorta \\(?raiz\\)?|seios? de valsalva", "mm|cm"],
+  ["Aorta ascendente", "aorta ascendente", "mm|cm"],
+  ["Aorta", "aorta", "mm|cm"],
+  ["TAPSE", "\\btapse\\b", "mm|cm"],
+  ["PSAP", "\\bpsap\\b|pressao sistolica (?:(?:d[ae]|em|na) )?arteria pulmonar|pressao sistolica (?:d[oe] )?(?:vd|ventriculo direito)|\\bpsvd\\b", "mm ?hg"],
+  ["VD", "ventriculo direito|\\bvd\\b", "mm|cm"],
+  ["E/A", "(?:relacao )?\\be\\/a\\b", ""],
+  ["E/e'", "(?:relacao )?\\be\\/e['’´`]?", ""],
+  ["VCI", "veia cava inferior|\\bvci\\b", "mm|cm"],
+  ["Strain longitudinal global", "strain(?: longitudinal)?(?: global)?(?: longitudinal)?|\\bgls\\b|\\bslg\\b", "%"]
+].map(([n, r, un]) => [n, new RegExp("(^|[^\\/\\w])(" + r + ")([^\\d\\n.;,\\/]{0,45}?)([<>]?\\s?\\d{1,3}(?:[.,]\\d{1,2})?)(\\s?(?:mm ?hg|ml\\/m[2²]|g\\/m[2²]|cm\\/s|m\\/s|mm|cm|ml|g|%)(?![a-z\\/]))?", "gi"), new RegExp("^(?:" + un + ")$", "i")]);
+function imgParEco(T){
+  const S = imgSA(T), usados = new Set(), out = [], fe = []; let m;
+  const reFe = /(?:fracao de ejecao|\bfe(?:ve)?\b)([^\d%\n.;]{0,70}?)(\d{1,2}(?:[.,]\d)?(?:\s?(?:-|–|a)\s?\d{1,2})?)\s*%/gi;
+  while ((m = reFe.exec(S))){
+    const fim = m.index + m[0].length, met = /(simpson|teich?holz|biplanar|cubo|visual|3d)/i.exec(m[1]) || /^\s*\(?(?:pelo metodo de |metodo de |por )?(simpson|teich?holz|biplanar|cubo|visual|3d)/i.exec(S.slice(fim, fim + 40));
+    usados.add(m.index + m[0].length - m[0].replace(/^[\s\S]*?(?=\d)/, "").length);
+    const nm = met ? met[1].toLowerCase().replace(/^teich?holz$/, "teichholz") : "", t = m[2].replace(/\s+/g, "") + "%" + (nm ? " (" + (nm === "3d" ? "3D" : nm.charAt(0).toUpperCase() + nm.slice(1)) + ")" : "");
+    if (!fe.includes(t)) fe.push(t);
+  }
+  if (fe.length) out.push("FEVE " + fe.slice(0, 3).join(", "));
+  IMG_ECO.forEach(([nome, re, un]) => {
+    const vs = []; re.lastIndex = 0;
+    while ((m = re.exec(S))){
+      const pos = m.index + m[1].length + m[2].length + m[3].length + (m[4].length - m[4].replace(/^[<>]?\s?/, "").length);   // início do número
+      const unid = m[5] ? T.substr(m.index + m[0].length - m[5].length, m[5].length).trim() : "";
+      if (usados.has(pos) || (unid && !un.test(imgSA(unid)))) continue;
+      usados.add(pos);
+      const v = (nome === "Strain longitudinal global" && /[-−]\s?$/.test(m[3]) ? "-" : "") + m[4].replace(/\s+/g, "") + (unid ? (unid === "%" ? "" : " ") + unid : "");
+      if (!vs.includes(v) && vs.length < 2) vs.push(v);
+    }
+    if (vs.length) out.push(nome + " " + vs.join(", "));
+  });
+  return out.join("; ");
+}
+// cintilografia e manometria: a frase (ou linha) do laudo que traz um parâmetro com valor fica como está
+const IMG_KEY = {
+  cint: /fracao de ejecao|\bfe(?:ve)?\b|volume (?:diastolico|sistolico)|\bvdf\b|\bvsf\b|escores?|funcao (?:renal |tubular |glomerular )?(?:relativa|diferencial|percentual)|rim (?:direito|esquerdo)|\bt ?1\/2|t½|tempo (?:de )?(?:meia|medio|maximo|esvaziamento|transito)|\btmax\b|\bcaptac(?:ao|oes)\b|retenc|esvaziamento|filtracao glomerular|\btfg\b|clearance|depuracao|indices?|relacao|percentua(?:l|is)|extensao|carga isquemica|miocardio|\bsss\b|\bsrs\b|\bsds\b|\btid\b/,
+  mano: /press(?:ao|oes)|\birp\b|\bdci\b|latencia|comprimento|extensao|amplitude|relaxamento|peristal|\bondas?\b|contrac(?:ao|oes)|degluti|sensibilidade|sensacao|desejo|urgencia|volume|capacidade|complacencia|reflexo|\brira\b|esfincter|\be[ei]i\b|\bese\b|\bees\b|\bjeg\b|canal anal|zona de alta pressao|expuls|balao|borda (?:superior|inferior)|localiza|integral|vigor/
+};
+function imgEhPar(tipo, f){
+  const s = imgSA(f).toLowerCase();
+  if (IMG_TEC.test(s) || !IMG_KEY[tipo].test(s)) return false;
+  if (tipo === "cint") return /\d+(?:[.,]\d+)?\s*(?:%|ml\b|min\b|minutos?\b|ml\/min)/.test(s) || /\b(?:sss|srs|sds|tid)\b[^.;]{0,15}\d/.test(s);
+  return /\d/.test(s.replace(/\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b/g, "")) || /\b(?:presente|ausente|complet[oa]|incomplet[oa]|parcia(?:l|is))s?\b/.test(s);
+}
+function imgJuntaFr(fs){ return fs.map((f, i) => i < fs.length - 1 && !/[.;:!?]$/.test(f) ? f + ";" : f).join(" ").replace(/\s+/g, " ").trim(); }
+// junta as linhas numa só (reserva, quando o resumo não acha nada): linha que continua a frase é colada; as outras viram trechos separados por ";"
 function imgJunta(ls){
   const ps = [];
   ls.map(l => l.replace(/^(?:[-•*·»]+|\d{1,2}[.)])\s+/, "").trim()).filter(Boolean).forEach(l => {
     const a = ps[ps.length - 1];
     if (a && !/[.;:!?]$/.test(a) && /^[a-zà-ú(]/.test(l)) ps[ps.length - 1] = a + " " + l; else ps.push(l);
   });
-  return ps.map((p, i) => i < ps.length - 1 && !/[.;:!?]$/.test(p) ? p + ";" : p).join(" ").replace(/\s+/g, " ").trim();
+  return imgJuntaFr(ps);
 }
 function imgResumo(exame, texto){
-  const bruto = String(texto || "").replace(/\r/g, "").split("\n").map(l => l.replace(/\s+/g, " ").trim());
-  const sec = { c: [], a: [], s: [] }; let at = "s", colado = false, n = 0;
-  bruto.forEach(l => {
-    if (!l){ if (at === "x") at = "s"; return; }            // linha em branco fecha técnica/indicação
-    if (IMG_FORA.test(l)) return;
-    n++;
-    if (n <= 2 && at === "s" && !/[:.]$/.test(l) && l.length <= 100 && (IMG_TIT.test(normTxt(l)) || (imvS(exame) && normTxt(l) === normTxt(exame)))) return;   // título do exame
-    const h = IMG_SEC.map(([k, re]) => [k, re.exec(l)]).find(([, m]) => m);
-    if (h){ at = h[0]; colado = !!h[1][2]; if (at !== "x" && h[1][2]) sec[at].push(h[1][2]); return; }
-    if (at === "x"){ if (colado && !/^[a-zà-ú(]/.test(l)){ at = "s"; sec.s.push(l); } return; }   // "Técnica: texto" numa linha: a seguinte já é achado
-    sec[at].push(l);
-  });
-  const conc = imgJunta(sec.c), ach = imgJunta(sec.s.concat(sec.a));
-  let r = conc && !IMG_VIDE.test(conc) ? conc : ach || conc;
-  if (/eco(doppler)?cardiogra|eco ?doppler ?cardio/.test(normTxt(imvS(exame) + " " + bruto.slice(0, 3).join(" "))) && !/(eje[cç][aã]o|\bFEVE?\b)[^.;]*\d\s*%/i.test(r)){
-    const fe = [];
-    bruto.forEach(l => { const m = /(?:fra[cç][aã]o de eje[cç][aã]o|\bFEVE?\b)[^\d%]{0,80}?(\d{1,2}(?:[.,]\d)?)\s*%/i.exec(l); if (!m) return;
-      const met = /(simpson|teich?holz|biplanar|cubo|visual)/i.exec(l), t = "FEVE " + m[1] + "%" + (met ? " (" + met[1].charAt(0).toUpperCase() + met[1].slice(1).toLowerCase() + ")" : ""); if (!fe.includes(t)) fe.push(t); });
-    if (fe.length) r = fe.join(", ") + (r ? ". " + r : "");
+  const us = imgUnidades(exame, texto), nome = normTxt(imvS(exame) + " " + String(texto || "").split("\n").slice(0, 3).join(" "));
+  const tipo = /eco(?:doppler)?cardiogra|eco ?doppler ?cardio|\becott\b|\becote\b/.test(nome) ? "eco" : /cintil|cintigraf|\bspect\b|renograma/.test(nome) ? "cint" : /manometri/.test(nome) ? "mano" : "";
+  const fr = ok => us.filter(u => ok(u.s)).reduce((a, u) => a.concat(imgFrases(u.t)), []);
+  let C = fr(s => s === "c"); const F = fr(s => s === "s" || s === "a");
+  if (C.length && C.every(f => IMG_VIDE.test(f) || f.length < 4)) C = [];
+  // parâmetros
+  let par = ""; const usados = new Set();
+  if (tipo && tipo !== "eco"){ const ps = F.filter(f => imgEhPar(tipo, f)); ps.forEach(f => usados.add(f)); par = ps.map(f => f.replace(/[.;\s]+$/, "")).join("; "); }
+  // conclusão do laudo ou, sem ela, as frases que descrevem alteração
+  let corpo;
+  if (C.length){
+    const k = C.filter(f => !/:$/.test(f)).map(f => [f, imgTipoFrase(f)]), alt = k.filter(([, t]) => t === "a" || t === "m");
+    corpo = (alt.length ? alt : k).map(([f]) => f);
+    if (!corpo.length) corpo = C;
+  } else {
+    const k = F.filter(f => !usados.has(f) && !/:$/.test(f)).map(f => { const s = imgSA(f).toLowerCase(); return [f, IMG_TEC.test(s) && !IMG_TEC_NAO.test(s) ? "t" : imgTipoFrase(f)]; });
+    corpo = k.filter(([, t]) => t === "a" || (t === "m" && tipo !== "eco")).map(([f]) => f);
+    if (tipo === "eco") par = imgParEco(F.filter(f => !corpo.includes(f)).join("\n"));
+    if (!corpo.length && !par && k.some(([, t]) => t === "n")) corpo = ["Sem alterações descritas no laudo."];
   }
-  return r;
+  if (tipo === "eco" && C.length) par = imgParEco(F.concat(C).filter(f => !corpo.includes(f)).join("\n"));   // valor que já está numa frase do resumo não se repete
+  const c = imgJuntaFr(corpo);
+  return par && c ? par + ". " + c : par || c || imgJuntaFr(fr(s => s !== "x"));
 }
 /* exames de imagem no campo Imagem: sem laudo, uma linha de situação por exame ("… · pedido N"); com laudo, uma linha
    "- EXAME (data): resumo" (exames do mesmo pedido com o mesmo laudo viram uma linha só, "EXAME A + EXAME B").
@@ -8339,7 +8567,7 @@ function imvImagens(c, lista){
   const nl = imgs.filter(x => x.laudo).length;
   c.rows.push({ rotulo: "Exames de imagem → " + (cti ? "Imagem" : "Exames complementares › Imagem"),
     acrescenta: "Acrescenta à lista (a linha do mesmo exame é atualizada; um laudo já trazido não volta a ser só a situação); o resto do campo fica como está" +
-      (nl ? ". Laudo resumido por regras fixas: a conclusão/impressão do próprio laudo ou, sem ela, os achados (sem técnica, indicação e assinatura). Confira com o laudo no MV" : ""),
+      (nl ? ". Laudo resumido por regras fixas: a conclusão/impressão do próprio laudo ou, sem ela, só as frases que descrevem alteração; no ecocardiograma, na cintilografia e na manometria, os parâmetros escritos no laudo vão na frente. Confira com o laudo no MV" : ""),
     resumo: imgs.map(x => x.linhas[0]).join("\n"),
     vazio: () => true, aplicar(){ imvImgAplica(d, ki, imgs); } });
 }
