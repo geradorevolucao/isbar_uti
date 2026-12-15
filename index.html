@@ -2153,7 +2153,7 @@ if (!Element.prototype.replaceChildren) {
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-15a";
+const APP_VERSAO = "2026-12-15b";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -8266,7 +8266,9 @@ function imvBH(c, B){
       referência e nada é reescrito: só se escolhem frases do laudo. Se todas as frases forem normais e não houver
       conclusão, sai o texto fixo "Sem alterações descritas no laudo.".
    4. Parâmetros, só os que estiverem escritos no laudo, na frente do resumo:
-      - ecocardiograma (lista curta "FEVE 38% (Simpson); DDVE 58 mm; …"): fração de ejeção e método, diâmetros do VE, septo,
+      - ecocardiograma (lista curta "FEVE 38% (Teichholz); DDVE 58 mm; …"): fração de ejeção e método (a de Simpson só quando
+        é a única do laudo; com conclusão, entram também as frases dos achados com alteração segmentar, trombo, vegetação,
+        alteração valvar, derrame pericárdico, shunt ou massa, IMG_ECO_ACH: pedidos do autor, 15/12/2026), diâmetros do VE, septo,
         parede posterior, massa e índice de massa, átrio esquerdo, aorta, VD, TAPSE, PSAP, E/A, E/e', veia cava inferior e
         strain longitudinal global (Lang, J Am Soc Echocardiogr 2015;28:1-39, doi:10.1016/j.echo.2014.10.003; Nagueh, J Am
         Soc Echocardiogr 2016;29:277-314, doi:10.1016/j.echo.2016.01.011; Rudski, J Am Soc Echocardiogr 2010;23:685-713,
@@ -8314,7 +8316,7 @@ const IMG_L = {
     intervertebra(?:l|is) cana(?:l|is) medula medular(?:es)? forames? foramens foramina(?:l|is) articulac(?:ao|oes) articular(?:es)? espacos? superficies? cortica(?:l|is) cortex musculos? muscular(?:es)? musculatura
     tendao tendoes tendine[oa]s? ligamentos? meniscos? cartilagens? femur femora(?:l|is) tibia tibia(?:l|is) fibula umero ulna joelhos? quadril quadris ombros? tornozelos? punhos? maos? pes? bacia sacro iliac[oa]s?
     pubis esterno claviculas? escapulas? mamas? mamari[oa]s? pele subcutane[oa]s? tecidos? gordura planos? regiao regioes segmentos? porcao porcoes terco hemisferios? valvas? valvar(?:es)? valvulas? mitra(?:l|is)
-    tricuspide folhetos? cuspides? atrios? atria(?:l|is) septos? septa(?:l|is) interventricular interatrial apice apica(?:l|is) raiz ascendente descendente cava porta porta(?:l|is) celiaco carotidas? jugular(?:es)?
+    tricuspide trivalvular(?:es)? folhetos? cuspides? atrios? atria(?:l|is) septos? septa(?:l|is) interventricular interatrial apice apica(?:l|is) raiz ascendente descendente cava porta porta(?:l|is) celiaco carotidas? jugular(?:es)?
     subclavias? popliteas? safenas? sistema coletor(?:es)? pielocalici(?:al|ais|nal|nais) calices esofago esofagic[oa]s? esfincter(?:es)? esfincterian[oa]s? cardia ana(?:l|is) puborretal campos? lojas? fossas?
     pediculos? axia(?:l|is) intra extra supra infra camaras? cavitari[oa]s? intracavitari[oa]s? coronarias? coronarian[oa]s? orgaos? visceras? areacardiaca
     direit[oa]s? esquerd[oa]s? bilatera(?:l|is) bilateralmente superior(?:es)? inferior(?:es)? anterior(?:es)? posterior(?:es)? latera(?:l|is) media(?:l|is) proxima(?:l|is) dista(?:l|is) centra(?:l|is)
@@ -8463,9 +8465,10 @@ function imgParEco(T){
     const fim = m.index + m[0].length, met = /(simpson|teich?holz|biplanar|cubo|visual|3d)/i.exec(m[1]) || /^\s*\(?(?:pelo metodo de |metodo de |por )?(simpson|teich?holz|biplanar|cubo|visual|3d)/i.exec(S.slice(fim, fim + 40));
     usados.add(m.index + m[0].length - m[0].replace(/^[\s\S]*?(?=\d)/, "").length);
     const nm = met ? met[1].toLowerCase().replace(/^teich?holz$/, "teichholz") : "", t = m[2].replace(/\s+/g, "") + "%" + (nm ? " (" + (nm === "3d" ? "3D" : nm.charAt(0).toUpperCase() + nm.slice(1)) + ")" : "");
-    if (!fe.includes(t)) fe.push(t);
+    if (!fe.some(x => x.t === t)) fe.push({ t, simp: /^(?:simpson|biplanar)$/.test(nm) });
   }
-  if (fe.length) out.push("FEVE " + fe.slice(0, 3).join(", "));
+  const feOut = fe.some(x => !x.simp) ? fe.filter(x => !x.simp) : fe;   // a FEVE de Simpson só fica quando é a única do laudo (pedido do autor)
+  if (feOut.length) out.push("FEVE " + feOut.slice(0, 3).map(x => x.t).join(", "));
   IMG_ECO.forEach(([nome, re, un]) => {
     const vs = []; re.lastIndex = 0;
     while ((m = re.exec(S))){
@@ -8491,6 +8494,18 @@ function imgEhPar(tipo, f){
   if (tipo === "cint") return /\d+(?:[.,]\d+)?\s*(?:%|ml\b|min\b|minutos?\b|ml\/min)/.test(s) || /\b(?:sss|srs|sds|tid)\b[^.;]{0,15}\d/.test(s);
   return /\d/.test(s.replace(/\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b/g, "")) || /\b(?:presente|ausente|complet[oa]|incomplet[oa]|parcia(?:l|is))s?\b/.test(s);
 }
+/* ecocardiograma com conclusão: as frases dos achados que descrevem alteração segmentar da contratilidade, trombo, vegetação,
+   alteração valvar, derrame pericárdico, shunt ou massa também entram (pedido do autor, 15/12/2026), se a conclusão já não
+   disser o mesmo */
+const IMG_ECO_ACH = /segmentar|acine[st]|hipocine[st]|discine[st]|aneurism|trombo|vegetac|endocardite|abscesso|insuficiencia (?:mitral|aortica|tricuspide|pulmonar|valv)|estenose|refluxo|regurgit|prolapso|espessad|espessamento|calcific|fibrocalc|protese|bicuspide|flail|rotura|ruptura|perfurac|dupla lesao|escape|leak|derrame pericardico|tamponamento|shunt|comunicacao inter|forame oval|\bcia\b|\bciv\b|\bfop\b|massas? (?:intracavit|intracard|aderid|move|ecogenic|pedicul)|mixoma|tumor/;
+const IMG_NEGT = new RegExp("(?:" + IMG_NEG.source + ")[^,;]*?(?=,|;|\\scom\\s|\\smas\\s|$)", "g");   // a negação até a vírgula, "com", "mas" ou o fim
+function imgEcoAchados(F, concl){
+  const pal = f => imgSA(f).toLowerCase().replace(/[^a-z]+/g, " ").split(" ").filter(w => w.length >= 4).map(w => w.slice(0, 6));
+  const tem = new Set(concl.reduce((a, f) => a.concat(pal(f)), []));
+  return F.filter(f => { const s = imgSA(f).toLowerCase();
+    if (/:$/.test(f) || !IMG_ECO_ACH.test(s.replace(IMG_NEGT, " ")) || (IMG_TEC.test(s) && !IMG_TEC_NAO.test(s)) || imgTipoFrase(f) !== "a") return false;   // "sem vegetações" não conta
+    const ws = pal(f); return ws.some(w => !tem.has(w)); });
+}
 function imgJuntaFr(fs){ return fs.map((f, i) => i < fs.length - 1 && !/[.;:!?]$/.test(f) ? f + ";" : f).join(" ").replace(/\s+/g, " ").trim(); }
 // junta as linhas numa só (reserva, quando o resumo não acha nada): linha que continua a frase é colada; as outras viram trechos separados por ";"
 function imgJunta(ls){
@@ -8503,7 +8518,7 @@ function imgJunta(ls){
 }
 function imgResumo(exame, texto){
   const us = imgUnidades(exame, texto), nome = normTxt(imvS(exame) + " " + String(texto || "").split("\n").slice(0, 3).join(" "));
-  const tipo = /eco(?:doppler)?cardiogra|eco ?doppler ?cardio|\becott\b|\becote\b/.test(nome) ? "eco" : /cintil|cintigraf|\bspect\b|renograma/.test(nome) ? "cint" : /manometri/.test(nome) ? "mano" : "";
+  const tipo = /eco(?:doppler)?cardiogra|eco ?doppler ?cardio|\becott\b|\becote\b|\beco\b.{0,20}trans(?:tor|esof)/.test(nome) ? "eco" : /cintil|cintigraf|\bspect\b|renograma/.test(nome) ? "cint" : /manometri/.test(nome) ? "mano" : "";
   const fr = ok => us.filter(u => ok(u.s)).reduce((a, u) => a.concat(imgFrases(u.t)), []);
   let C = fr(s => s === "c"); const F = fr(s => s === "s" || s === "a");
   if (C.length && C.every(f => IMG_VIDE.test(f) || f.length < 4)) C = [];
@@ -8516,6 +8531,7 @@ function imgResumo(exame, texto){
     const k = C.filter(f => !/:$/.test(f)).map(f => [f, imgTipoFrase(f)]), alt = k.filter(([, t]) => t === "a" || t === "m");
     corpo = (alt.length ? alt : k).map(([f]) => f);
     if (!corpo.length) corpo = C;
+    if (tipo === "eco") corpo = imgEcoAchados(F, corpo).filter(f => !corpo.includes(f)).concat(corpo);
   } else {
     const k = F.filter(f => !usados.has(f) && !/:$/.test(f)).map(f => { const s = imgSA(f).toLowerCase(); return [f, IMG_TEC.test(s) && !IMG_TEC_NAO.test(s) ? "t" : imgTipoFrase(f)]; });
     corpo = k.filter(([, t]) => t === "a" || (t === "m" && tipo !== "eco")).map(([f]) => f);
@@ -8547,9 +8563,14 @@ function imvImgAplica(d, ki, imgs){
   d[ki] = ls.join("\n");
   if (novas.length) imvChavesPoe(d, novas);
 }
+// radiografia: na Santa Casa não é laudada (autor, 15/12/2026); sem laudo, não entra no campo Imagem
+const imgEhRx = nome => /(?:^|[^a-z])(?:rx|r-x|raios?[- ]?x|radiografias?|radiogramas?)(?![a-z])/.test(normTxt(nome));
 function imvImagens(c, lista){
   const { d, cti, ach } = c, ki = ach("imagem", "ec_img", "ext_img"), imgs = [];
-  (lista || []).filter(x => imvS(x.exame) || (x.laudo && imvS(x.laudo.texto))).forEach(x => {
+  const todos = (lista || []).filter(x => imvS(x.exame) || (x.laudo && imvS(x.laudo.texto)));
+  const rx = todos.filter(x => imgEhRx(x.exame) && !(x.laudo && imvS(x.laudo.texto)));
+  if (rx.length) c.sobras.push(`Radiografias sem laudo (${rx.length}): ficam fora do campo Imagem (não são laudadas).`);
+  todos.filter(x => !rx.includes(x)).forEach(x => {
     const ped = imvS(x.ped), nome = imvS(x.exame) || "Exame de imagem", chave = ped ? ["img|" + ped + "|" + normTxt(nome)] : [];
     if (x.laudo && imvS(x.laudo.texto)){
       const data = imvS(x.laudo.data), res = imgResumo(nome, x.laudo.texto) || imgJunta(String(x.laudo.texto).split("\n"));
@@ -8814,7 +8835,7 @@ function imvExtrator(P, j, p){
   if (!falhou(P.exames_imagem, "Exames de imagem") && Array.isArray(P.exames_imagem))
     imvImagens(c, P.exames_imagem.map(x => {
       const L = x.laudo && typeof x.laudo === "object" && imvS(x.laudo.laudo) ? x.laudo : null;
-      if (!L && imvS(x.laudo_obs)) c.sobras.push(`Laudo de ${imvS(x.exame) || "exame de imagem"}${imvS(x.pedido) ? " (pedido " + imvS(x.pedido) + ")" : ""} não veio: ${imvS(x.laudo_obs)}. Para trazer o texto, abra o PDF do laudo aqui em “Abrir arquivo”, ou cole o texto do laudo.`);
+      if (!L && imvS(x.laudo_obs) && !imgEhRx(x.exame)) c.sobras.push(`Laudo de ${imvS(x.exame) || "exame de imagem"}${imvS(x.pedido) ? " (pedido " + imvS(x.pedido) + ")" : ""} não veio: ${imvS(x.laudo_obs)}. Para trazer o texto, abra o PDF do laudo aqui em “Abrir arquivo”, ou cole o texto do laudo.`);
       return { ped: x.pedido, exame: x.exame, status: x.situacao, sol: imvDia(x.solicitado), rea: imvDia(x.realizado),
         laudo: L ? { data: imvS(L.data_procedimento) || imvDia(x.realizado), texto: L.laudo, por: [imvS(L.laudador), imvS(L.crm) && "CRM " + imvS(L.crm)].filter(Boolean).join(", ") } : null };
     }));
