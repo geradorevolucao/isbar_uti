@@ -2153,7 +2153,7 @@ if (!Element.prototype.replaceChildren) {
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-15b";
+const APP_VERSAO = "2026-12-17a";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -8564,6 +8564,16 @@ function imvImgAplica(d, ki, imgs){
   if (novas.length) imvChavesPoe(d, novas);
 }
 // radiografia: na Santa Casa não é laudada (autor, 15/12/2026); sem laudo, não entra no campo Imagem
+/* Laudos que o extrator não trouxe (17/12/2026): aviso à vista na prévia, com o motivo que o extrator informou e o que
+   fazer. A leitura dos laudos é feita pelo extrator, na página do MV ("Conectar laudos"); o site só recebe o resultado. */
+function imvLaudoAviso(m){
+  const ks = Object.keys(m); if (!ks.length) return "";
+  const n = ks.reduce((a, k) => a + m[k], 0), tem = re => ks.some(k => re.test(normTxt(k)));
+  let t = `Laudos de imagem que não vieram: ${n}. Motivo informado pelo extrator: ` + ks.map(k => (ks.length > 1 ? m[k] + " × " : "") + k).join(" | ") + ".";
+  if (tem(/conectar laudos/)) t += " O que fazer: no painel do extrator, no MV, clique em “Conectar laudos”, cole o código no Console da aba que abrir (F12 → Console → Ctrl+V → Enter), deixe essa aba aberta, espere “Laudos lidos” no painel e copie o resultado de novo antes de importar aqui.";
+  if (tem(/fora do periodo/)) t += " Para ler os laudos de toda a internação, desmarque “laudos só do período” no extrator.";
+  return t;
+}
 const imgEhRx = nome => /(?:^|[^a-z])(?:rx|r-x|raios?[- ]?x|radiografias?|radiogramas?)(?![a-z])/.test(normTxt(nome));
 function imvImagens(c, lista){
   const { d, cti, ach } = c, ki = ach("imagem", "ec_img", "ext_img"), imgs = [];
@@ -8832,13 +8842,16 @@ function imvExtrator(P, j, p){
   (Array.isArray(P.anotacoes_enfermagem) ? P.anotacoes_enfermagem : []).forEach(e => { if (e && !imvS(e.texto) && imvS(e.texto_obs)) erro("Anotação de enfermagem" + (imvS(e.registrado) ? " de " + imvS(e.registrado) : "") + ": " + imvS(e.texto_obs)); });
   imvNotas(c, [...(okEnf && imvFn("mvEvolucoesEnfermagem") ? window.mvEvolucoesEnfermagem(P) : []), ...(okAnot && imvFn("mvAnotacoesEnfermagem") ? window.mvAnotacoesEnfermagem(P) : [])], "mv_enf", "Evoluções e anotações de enfermagem");
   if (!falhou(P.outras_evolucoes, "Evoluções de outros profissionais") && imvFn("mvOutrasEvolucoes")) imvNotas(c, window.mvOutrasEvolucoes(P), "mv_outras_evol", "Evoluções de outros profissionais");
+  const semL = {};   // laudos que o extrator não trouxe, por motivo (radiografias ficam de fora)
   if (!falhou(P.exames_imagem, "Exames de imagem") && Array.isArray(P.exames_imagem))
     imvImagens(c, P.exames_imagem.map(x => {
       const L = x.laudo && typeof x.laudo === "object" && imvS(x.laudo.laudo) ? x.laudo : null;
+      if (!L && imvS(x.laudo_obs) && !imgEhRx(x.exame)){ const m = imvS(x.laudo_obs); semL[m] = (semL[m] || 0) + 1; }
       if (!L && imvS(x.laudo_obs) && !imgEhRx(x.exame)) c.sobras.push(`Laudo de ${imvS(x.exame) || "exame de imagem"}${imvS(x.pedido) ? " (pedido " + imvS(x.pedido) + ")" : ""} não veio: ${imvS(x.laudo_obs)}. Para trazer o texto, abra o PDF do laudo aqui em “Abrir arquivo”, ou cole o texto do laudo.`);
       return { ped: x.pedido, exame: x.exame, status: x.situacao, sol: imvDia(x.solicitado), rea: imvDia(x.realizado),
         laudo: L ? { data: imvS(L.data_procedimento) || imvDia(x.realizado), texto: L.laudo, por: [imvS(L.laudador), imvS(L.crm) && "CRM " + imvS(L.crm)].filter(Boolean).join(", ") } : null };
     }));
+  c.laudos = imvLaudoAviso(semL);
   return c;
 }
 /* contagens do paciente na prévia (mvResumo do autor) */
@@ -8938,6 +8951,7 @@ function imvSecao(it, i){
     r && r.nota ? el("p", { class: "imv-aviso", text: r.nota }) : null,
     r && r.erros.length ? el("p", { class: "imv-aviso", text: "Partes que o MV não devolveu: " + r.erros.join(" | ") }) : null,
     r && r.avisos.length ? el("p", { class: "imv-aviso", text: "Avisos do extrator: " + r.avisos.join(" | ") }) : null,
+    r && r.laudos ? el("p", { class: "imv-aviso", text: r.laudos }) : null,
     !it.erro && !r ? el("p", { class: "imv-nada", text: multi ? "Não será importado. Escolha a ficha para ver o que entra." : "Escolha a ficha que recebe os dados." }) : null,
     r && r.iguais.length ? el("p", { class: "imv-nada", text: "Já está na ficha, sem mudança: " + r.iguais.join("; ") + "." }) : null,
     r ? (r.rows.length ? el("ul", { class: "mv-rows" }, ...r.rows.map((x, j) => { const vazio = x.vazio();
@@ -9119,7 +9133,7 @@ $("#imvApply").addEventListener("click", () => {
     marc.forEach(r => r.aplicar());
     changed(id); fichas.add(id); nb += marc.length;
     fim.push([quem, "→ " + ptLabel(it.p) + (novo ? " (ficha nova " + (it.p.tpl === "cti" ? "no CTI" : "na enfermaria") + ")" : "") + ": " + marc.map(r => r.rotulo).join("; ") +
-      (fora.length ? ". Ficou de fora (não marcado): " + fora.map(r => r.rotulo).join("; ") : "") + (it.r.erros.length ? ". O MV não devolveu: " + it.r.erros.join(" | ") : "") + (it.r.avisos.length ? ". Avisos do extrator: " + it.r.avisos.join(" | ") : ""), true]);
+      (fora.length ? ". Ficou de fora (não marcado): " + fora.map(r => r.rotulo).join("; ") : "") + (it.r.erros.length ? ". O MV não devolveu: " + it.r.erros.join(" | ") : "") + (it.r.avisos.length ? ". Avisos do extrator: " + it.r.avisos.join(" | ") : "") + (it.r.laudos ? ". " + it.r.laudos : ""), true]);
   });
   if (!nb){ $("#imvMsg").textContent = "Marque ao menos um bloco."; return; }
   saveNow();
