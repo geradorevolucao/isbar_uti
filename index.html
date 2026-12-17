@@ -2153,7 +2153,7 @@ if (!Element.prototype.replaceChildren) {
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-17a";
+const APP_VERSAO = "2026-12-17b";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -6895,7 +6895,11 @@ const MV_TIT = [
   [/^exames complementares\s*:?\s*$/i, "ec"],
   [/^conduta do dia\s*:?\s*$/i, "cdia"],
   [/^(?:condutas?(?:,[^:]*)?|plano)\s*:?\s*$/i, "cond"],
+  // campo do formulário do MV "História pregressa / Medicamentos em uso:" (17/12/2026): é onde ficam as comorbidades e as medicações em uso
+  [/^hist[oó]ria pregressa\s*\/\s*medicamentos em uso\s*:?\s*(.*)$/i, "ant"],
   [/^(?:antibi[oó]ticos|hist[oó]ria pregressa.*|subst[aâ]ncias al[eé]rgicas|sinais vitais|evolu[cç][aã]o m[eé]dica)\s*:?\s*$/i, "skip"]];
+// rótulos dos antecedentes reconhecidos no meio da linha ("HAS, DM2. MUC: losartana…"): a linha é dividida antes deles
+const MV_ANT_ROT = /\s+(?=(?:[-•»#]\s*)?(?:muc|medica[cç][oõ]es(?: de uso [a-zíî]+| em uso)?|medicamentos(?: de uso [a-zíî]+| em uso)?|comorbidades|hpp|alergias?)\s*:)/i;
 // blocos do formulário do MV que não são texto do autor (Pádua, protocolos, risco de TEV/Caprini, planejamento terapêutico):
 // ignorados até o próximo título do texto
 const MV_LIXO = /^(?:\*?\s*pontua[cç][aã]o (?:de )?(?:p[aá]dua|caprini)|protocolos multidisciplinares|avalia[cç][aã]o do risco|planejamento terap[eê]utico)/i;
@@ -7109,25 +7113,35 @@ function mvParse(txt, p){
   atbLista("atbs", secs.atbs); atbLista("atbp", secs.atbp);
   // 6) antecedentes (linhas "» Rótulo: valor")
   const habK = ach("social", adm ? "hse" : "habitos", "habitos", "hse"), habR = cti ? "Social" : adm ? "HSE" : "Hábitos";
-  mvJunta(secs.ant || []).forEach(({ t }) => {
-    const m = /^[-•»]?\s*([^:]{1,40}):\s*(.*)$/.exec(t);
-    if (!m){ const x = t.replace(/^[-•»]\s*/, ""), n = normTxt(x);
-      if (/alergi/.test(n)){ if (cti){ if (/^(nega|nao)/.test(n)) put("alergias_sn", "Não", "Alergias"); else { put("alergias_sn", "Sim", "Alergias"); put("alergias", x, "Alergias – quais"); } } else put("alergias", /^nega/.test(n) ? "Nega" : x, "Alergias"); }
-      else if (/etilis|tabag|drogas/.test(n)) add(habK, x, habR);
-      else if (/interna[cç]|cirurgi/.test(n) && tem("cirurgias")) add("cirurgias", x, "Cirurgias/internações prévias");
-      else sobra("Antecedentes", t);
-      return; }
-    const c = normTxt(m[1]), v = m[2].trim(); if (!v) return;
-    if (/^(comorbidades|hpp)/.test(c)) put("comorb", v, "Comorbidades");
-    else if (/^(medicac|muc)/.test(c)) put(ach("meds", "muc"), v, "Medicações de uso contínuo");
-    else if (/^alergia/.test(c)){ if (cti){ if (/^(nega|nao|não)/i.test(v)) put("alergias_sn", "Não", "Alergias"); else { put("alergias_sn", "Sim", "Alergias"); put("alergias", v, "Alergias – quais"); } } else put("alergias", v, "Alergias"); }
-    else if (/^social|^habitos/.test(c)) put(ach("social", adm ? "hse" : "habitos", "habitos", "hse"), v, cti ? "Social" : adm ? "HSE" : "Hábitos");
-    else if (c === "hse") put(ach("hse", "habitos", "social"), v, "HSE");
-    else if (c === "hf") put("hf", v, "HF");
-    else if (/^cirurgias/.test(c)) put("cirurgias", v, "Cirurgias prévias");
-    else sobra("Antecedentes", t);
-  });
-  if (secs.muc) put(ach("meds", "muc"), mvPara(mvJunta(secs.muc)), "Medicações de uso contínuo");
+  /* Antecedentes (revisto em 17/12/2026: as comorbidades e as medicações não entravam quando vinham em lista embaixo do
+     rótulo, sem rótulo, ou com o rótulo no meio da linha). Linha com rótulo conhecido vai para o campo dele; as linhas
+     seguintes sem rótulo continuam nesse campo; sem nenhum rótulo antes, alergia, hábitos e internações/cirurgias são
+     reconhecidos pela palavra e o resto é a história pregressa, que vai para Comorbidades (HPP). Nada é reescrito. */
+  const alergPoe = (v, livre) => { if (cti){ if (/^(nega|nao|sem )/.test(normTxt(v))) put("alergias_sn", "Não", "Alergias"); else { put("alergias_sn", "Sim", "Alergias"); add("alergias", v, "Alergias – quais"); } } else add("alergias", livre && /^nega/.test(normTxt(v)) ? "Nega" : v, "Alergias"); };
+  const antAdd = (k, v, r) => { if (!v) return; if (k && vals[k] && vals[k].v.split("\n").some(l => l.trim() === v.trim())) return; add(k, v, r); };
+  const antCampo = c => /^(comorbidades|hpp|historia p|antecedentes|doencas)/.test(c) ? ["comorb", "Comorbidades"]
+    : /^(medicac|medicam|muc|em uso|uso continuo)/.test(c) ? [ach("meds", "muc"), "Medicações de uso contínuo"]
+    : /^alergia/.test(c) ? ["#alergia", "Alergias"]
+    : /^social|^habitos/.test(c) ? [habK, habR]
+    : c === "hse" ? [ach("hse", "habitos", "social"), "HSE"]
+    : c === "hf" ? ["hf", "HF"]
+    : /^cirurgias/.test(c) ? ["cirurgias", "Cirurgias prévias"] : null;
+  let antK = null;   // campo do último rótulo: as linhas sem rótulo que vêm depois continuam nele
+  const antLivre = x => { const n = normTxt(x); if (!x || /^-+$/.test(x)) return;
+    if (antK){ if (antK[0] === "#alergia") alergPoe(x); else antAdd(antK[0], x, antK[1]); return; }
+    if (/alergi/.test(n)) alergPoe(x, true);
+    else if (/etilis|tabag|drogas/.test(n)) antAdd(habK, x, habR);
+    else if (/interna[cç]|cirurgi/.test(n) && tem("cirurgias")) antAdd("cirurgias", x, "Cirurgias/internações prévias");
+    else antAdd("comorb", x, "Comorbidades"); };
+  // linha que começa por um rótulo conhecido abre linha nova (não é continuação da anterior); "MUC: …" entra como o rótulo das medicações
+  const antRot = l => { const m = /^\s*[-•»#·]?\s*([^:]{1,40}):/.exec(l); return !!(m && antCampo(normTxt(m[1]).trim())); };
+  const antLs = [...(secs.ant || []), ...(secs.muc ? ["» Medicações de uso contínuo:", ...secs.muc] : [])].map(l => antRot(l) && !/^\s*[-•»#·]/.test(l) ? "» " + l.trim() : l);
+  mvJunta(antLs).forEach(({ t: t0 }) => t0.split(MV_ANT_ROT).forEach(t => {
+    const x = t.replace(/^[-•»#·]\s*/, "").trim(), m = /^([^:]{1,40}):\s*(.*)$/.exec(x), alvo = m && antCampo(normTxt(m[1]).trim());
+    if (!alvo){ antLivre(x); return; }
+    antK = alvo; const v = m[2].trim(); if (!v) return;
+    if (alvo[0] === "#alergia") alergPoe(v); else antAdd(alvo[0], v, alvo[1]);
+  }));
   if (secs.soc) mvJunta(secs.soc).forEach(({ t }) => add(habK, t.replace(/^[-•»]\s*/, ""), habR));
   // 7) evolução do dia
   if (secs.evol){
@@ -8670,9 +8684,10 @@ const IMV_EV_KS = /^(motivo|contexto|comorb|meds|muc|social|habitos|hse|hf|cirur
 function imvEvTxt(ev){
   const s = ev.secoes && typeof ev.secoes === "object" && Object.keys(ev.secoes).length ? ev.secoes : null;
   if (!s) return imvS(ev.texto);
-  const lp = imvS(s.lista_problemas); if (!lp) return "";
+  const lp = imvS(s.lista_problemas), hp = imvS(s.historia_pregressa); if (!lp && !hp) return "";
   const l1 = lp.split("\n")[0].replace(/^[|#\s]+/, "").trim();
-  return (MV_TIT.some(([re]) => re.test(l1)) ? "" : "Lista de problemas:\n") + lp;
+  // campo "História pregressa / Medicamentos em uso" do MV (17/12/2026): entra como antecedentes (comorbidades e medicações)
+  return (lp ? (MV_TIT.some(([re]) => re.test(l1)) ? "" : "Lista de problemas:\n") + lp : "") + (hp ? "\nAntecedentes prévios:\n" + hp : "");
 }
 function imvEvolFicha(c, evs){
   evs = evs.filter(x => imvS(x.texto));
