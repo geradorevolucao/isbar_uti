@@ -701,7 +701,6 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .
 .mg-sv td.sp{padding:1px 4px}
 .mg-sv td.sp svg{display:block;width:76px;height:18px;margin:0 auto}
 .mg-sv tr{break-inside:avoid;page-break-inside:avoid}
-.mg-bht{margin-bottom:5px}
 .mg-bh{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .mg-bh div{border:1px solid #D9E0E8;border-radius:6px;padding:4px 8px;background:#F4F7FA}
 .mg-bh b{font-size:1.08em}
@@ -2153,7 +2152,7 @@ if (!Element.prototype.replaceChildren) {
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-17b";
+const APP_VERSAO = "2026-12-18a";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -7670,10 +7669,15 @@ $("#mvApply").addEventListener("click", () => {
     return blocos.join('\n\n');
   }
 
-  // 5) Balanço hídrico em texto. Com período de vários dias (extrator 1.3), sai um bloco por dia.
-  function mvTextoBalanco(p) {
+  // 5) Balanço hídrico em texto: SÓ o dia de referência (o último do período), mesmo quando a extração
+  //    cobre vários dias. Os dias não são somados. Para ver todos, um bloco por dia: mvTextoBalanco(p, { todosOsDias: true }).
+  //    Atenção: o MV entrega o total do dia inteiro até a hora da extração, sem o horário de cada lançamento;
+  //    por isso não dá para recortar "últimas 12 horas" a partir destes dados.
+  function mvTextoBalanco(p, opcoes) {
     var dias = lista(p.balanco_hidrico_dias).filter(function (b) { return b && !temErro(b); });
-    if (!dias.length && p.balanco_hidrico && !temErro(p.balanco_hidrico)) dias = [p.balanco_hidrico];
+    var doDia = p.balanco_hidrico && !temErro(p.balanco_hidrico) ? p.balanco_hidrico : null;
+    if (!(opcoes && opcoes.todosOsDias)) dias = doDia ? [doDia] : dias.slice(-1);
+    else if (!dias.length && doDia) dias = [doDia];
     return dias.map(function (b) {
       var l = ['Balanço hídrico ' + txt(b.data) + ': ganhos ' + num(b.ganhos_ml) + ' mL | perdas ' + num(b.perdas_ml) + ' mL | saldo do dia ' + num(b.saldo_dia_ml) + ' mL | saldo da internação ' + num(b.saldo_internacao_ml) + ' mL'];
       function det(rot, arr) { if (lista(arr).length) l.push(rot + ': ' + arr.map(function (x) { return txt(x.item) + ' ' + num(x.total_ml) + ' mL'; }).join('; ')); }
@@ -8745,11 +8749,9 @@ function imvSvJ(lista, ref, ini){   // todas as medidas de cada sinal: [hora, va
   const o = { ref: imvS(ref), s }; if (imvS(ini) && imvS(ini) !== imvS(ref)) o.ini = imvS(ini);
   return s.length ? JSON.stringify(o) : "";
 }
-function imvBhJ(B, dias){   // dias (extrator 1.3): um balanço por dia do período, em "ds"
+function imvBhJ(B){   // um dia só: o de referência (os outros dias do período não entram nem são somados)
   const l = a => (Array.isArray(a) ? a : []).map(x => [imvS(x.item), x.total_ml]);
-  const um = b => ({ data: imvS(b.data), g: b.ganhos_ml, p: b.perdas_ml, sd: b.saldo_dia_ml, si: b.saldo_internacao_ml, gs: l(b.ganhos), ps: l(b.perdas) });
-  const o = um(B); if (dias && dias.length > 1) o.ds = dias.map(um);
-  return JSON.stringify(o);
+  return JSON.stringify({ data: imvS(B.data), g: B.ganhos_ml, p: B.perdas_ml, sd: B.saldo_dia_ml, si: B.saldo_internacao_ml, gs: l(B.ganhos), ps: l(B.perdas) });
 }
 function imvVisao(j, p){
   const c = imvCtx(p), P = j.paciente || {};
@@ -8820,24 +8822,28 @@ function imvExtrator(P, j, p){
     if (tsv) c.rows.push({ rotulo: "Sinais vitais " + c.doDia + " (todas as medidas) → quadro “Do MV” e folha geral", troca: !!imvS(d.mv_sv), resumo: tsv, vazio: () => true,
       aplicar(){ d.mv_sv = tsv; if (jsv) d.mv_sv_j = jsv; else delete d.mv_sv_j; d.mv_sv_ref = ref; } });
   }
-  /* balanço hídrico: o do último dia do período (campos da ficha do CTI) e, desde o extrator 1.3, um por dia */
+  /* balanço hídrico: só o dia de referência (balanco_hidrico, o último dia do período). Os outros dias de
+     balanco_hidrico_dias não entram, não são juntados nem somados (pacote do autor de 18/12/2026); importar de novo
+     troca o balanço que estava, não acumula. Sem o dia de referência, o último dia que veio (como o mvTextoBalanco). */
   const bhOk = b => !!b && typeof b === "object" && !Array.isArray(b) && !b.erro;
   const bhZero = b => ![b.ganhos_ml, b.perdas_ml, b.saldo_dia_ml, b.saldo_internacao_ml].some(v => Number(v)) && !(b.ganhos || []).length && !(b.perdas || []).length;
-  const B = P.balanco_hidrico, Bd = Array.isArray(P.balanco_hidrico_dias) ? P.balanco_hidrico_dias : [];
-  Bd.forEach(b => { if (b && b.erro) erro("Balanço hídrico" + (imvS(b.data) ? " de " + imvS(b.data) : "") + ": " + imvS(b.erro)); });
-  if (!(B && B.erro && Bd.some(b => b && b.erro && imvS(b.data) === imvS(B.data)))) falhou(B, "Balanço hídrico");
-  const bhs = Bd.filter(bhOk).length ? Bd.filter(bhOk) : bhOk(B) ? [B] : [];
-  if (bhs.length && bhs.every(bhZero)) c.sobras.push("Balanço hídrico " + c.doDia + " no MV: sem lançamentos (tudo zerado); não entra.");
-  else if (bhs.length){
-    if (c.mk.has("bh24") && bhOk(B) && !bhZero(B)){   // CTI: campos do balanço na ficha, com o balanço do último dia
+  const B = P.balanco_hidrico, Bd = (Array.isArray(P.balanco_hidrico_dias) ? P.balanco_hidrico_dias : []).filter(bhOk);
+  falhou(B, "Balanço hídrico");
+  const U = bhOk(B) ? B : Bd.length ? Bd[Bd.length - 1] : null, bhDe = U && imvS(U.data) ? " de " + imvS(U.data) : "";
+  if (U){
+    const fora = Bd.filter(b => imvS(b.data) && imvS(b.data) !== imvS(U.data)).length;
+    if (fora) c.sobras.push("Balanço hídrico: só entra o dia" + bhDe.slice(3) + "; " + (fora === 1 ? "o outro dia do período fica de fora" : "os outros " + fora + " dias do período ficam de fora") + " (os dias não são somados).");
+  }
+  if (U && bhZero(U)) c.sobras.push("Balanço hídrico" + bhDe + " no MV: sem lançamentos (tudo zerado); não entra.");
+  else if (U){
+    if (c.mk.has("bh24") && U === B){   // CTI: campos do balanço na ficha, só com o dia de referência
       const dur = (B.perdas || []).filter(x => /diures/.test(normTxt(x.item)));
       imvBH(c, { perH: null, perTxt: imvS(B.data) ? "balanço do dia " + imvS(B.data) + " no MV" : "",
         ganhos: imvN(B.ganhos_ml), perdas: imvN(B.perdas_ml), saldo: imvN(B.saldo_dia_ml), acum: imvN(B.saldo_internacao_ml),
         diurese: dur.length ? imvN(dur.reduce((a, x) => a + (Number(x.total_ml) || 0), 0)) : "", extra: [] });
     }
-    const U = bhOk(B) ? B : bhs[bhs.length - 1];
-    const tbh = imvFn("mvTextoBalanco") ? window.mvTextoBalanco(P) : "", jbh = imvBhJ(U, bhs);
-    if (tbh) c.rows.push({ rotulo: "Balanço hídrico " + c.doDia + " (ganhos e perdas, item a item) → quadro “Do MV” e folha geral", troca: !!imvS(d.mv_bh), resumo: tbh, vazio: () => true,
+    const tbh = imvFn("mvTextoBalanco") ? window.mvTextoBalanco(P) : "", jbh = imvBhJ(U);
+    if (tbh) c.rows.push({ rotulo: "Balanço hídrico" + bhDe + " (ganhos e perdas, item a item) → quadro “Do MV” e folha geral", troca: !!imvS(d.mv_bh), resumo: tbh, vazio: () => true,
       aplicar(){ d.mv_bh = tbh; if (jbh) d.mv_bh_j = jbh; else delete d.mv_bh_j; } });
   }
   if (!falhou(P.prescricao, "Prescrição") && Array.isArray(P.prescricao) && P.prescricao.length){
@@ -9275,13 +9281,7 @@ function mvBhEl(d){
   const ml = v => v == null || v === "" ? "—" : imvN(v) + " mL";
   const q = (l, v) => el("div", {}, el("small", { text: l }), el("b", { text: ml(v) }));
   const lst = (r, l) => Array.isArray(l) && l.length ? el("p", { class: "mg-bhl" }, el("b", { text: r + ": " }), l.map(x => imvS(x[0]) + " " + ml(x[1])).join("; ")) : null;
-  /* período de vários dias: uma linha por dia; os itens (ganhos e perdas) são os do último dia */
-  const ds = Array.isArray(B.ds) ? B.ds.filter(x => x && typeof x === "object") : [];
-  if (ds.length > 1){ const em = imvS(B.data) ? " em " + imvS(B.data).slice(0, 5) : "";
-    return el("div", {}, el("div", { class: "mg-svw" }, el("table", { class: "mg-sv mg-bht" },   // mg-svw: no celular a tabela rola para o lado, sem alargar a página
-      el("thead", {}, el("tr", {}, el("th", { class: "s", text: "Dia" }), ...["Ganhos", "Perdas", "Saldo do dia", "Saldo da internação"].map(t => el("th", { text: t })))),
-      el("tbody", {}, ...ds.map(x => el("tr", {}, el("th", { class: "s", text: imvS(x.data) }), ...[x.g, x.p, x.sd, x.si].map(v => el("td", { text: ml(v) }))))))),
-      lst("Ganhos" + em, B.gs), lst("Perdas" + em, B.ps)); }
+  /* só o dia de referência: ficha importada antes de 18/12/2026 pode ter os outros dias em "ds", que não são mais mostrados */
   return el("div", {}, el("div", { class: "mg-bh" }, q("Ganhos", B.g), q("Perdas", B.p), q("Saldo do dia", B.sd), q("Saldo da internação", B.si)), lst("Ganhos", B.gs), lst("Perdas", B.ps));
 }
 const MG_KEYS = ["mv_sv", "mv_bh", "mv_presc", "mv_interc", "mv_evol"];
@@ -9449,8 +9449,7 @@ function mgSecao(p, maxcol, pid){
   const sv = [H("Sinais vitais", S ? "todas as medidas lançadas no MV" + (SU.dia || S.ref ? " em " + (SU.dia || S.ref) : "") + (S.ini ? " · o período importado (" + S.ini + " a " + S.ref + ") fica no quadro “Do MV” da ficha" : "") : ""),
     S ? el("div", { class: "mg-svw" }, ...mvSvTabs(SU.S, maxcol || 12)) : v("mv_sv") ? el("pre", { class: "mg-pre", text: d.mv_sv }) : nada()];
   const bhEl = mvBhEl(d);
-  const bhDs = B && Array.isArray(B.ds) ? B.ds.filter(x => x && imvS(x.data)) : [];
-  const bh = [H("Balanço hídrico", bhDs.length > 1 ? "de " + imvS(bhDs[0].data) + " a " + imvS(bhDs[bhDs.length - 1].data) + " no MV" : B && imvS(B.data) ? "do dia " + imvS(B.data) + " no MV" : ""), bhEl || nada("Nada importado do MV (balanço sem lançamentos não entra).")];
+  const bh = [H("Balanço hídrico", B && imvS(B.data) ? "do dia " + imvS(B.data) + " no MV" : ""), bhEl || nada("Nada importado do MV (balanço sem lançamentos não entra).")];
   /* prescrição: só dieta e medicamentos (mgRxTxt), em texto; na tela, uma caixa para editar; no papel, em duas colunas */
   const rx = [R ? el("p", { class: "mg-rxr", text: R.rs.length + (R.rs.length === 1 ? " prescrição: " : " prescrições: ") + R.rs.map(r => (r.n || "sem número") + (r.i ? " (início " + r.i + ")" : "")).join("; ") + "." +
       (M.X.fora ? " Procedimentos e exames pedidos ficam fora desta folha (" + M.X.fora + (M.X.fora === 1 ? " item)." : " itens).") : "") }) : null,
