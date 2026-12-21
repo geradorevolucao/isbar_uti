@@ -1,5 +1,5 @@
 /*
- * medicacoes-cti.js · versão 20261221-2135 · ARQUIVO GERADO, não edite à mão
+ * medicacoes-cti.js · versão 20261221-2245 · ARQUIVO GERADO, não edite à mão
  * Banco de medicações de terapia intensiva para adultos + calculadora de doses por peso.
  * Uso: MedicacoesCTI.montarTela('#alvo') desenha a tela; MedicacoesCTI.calcular({...}) só calcula.
  * Tudo roda no aparelho, sem rede. Guarda só as diluições salvas pelo usuário (localStorage), nunca dados de paciente. Detalhes em GUIA-INTEGRACAO.md.
@@ -163,6 +163,13 @@ function criarMotor(medicamentos) {
     const t = h ? f(h, 'h') : min ? f(min, 'min') : vezes ? fmt(vezes) + ' vezes ao dia' : null;
     return t ? t + (sn ? ', se necessário' : '') : null;
   }
+  // Quantas ampolas ou frascos dá a tomada, quando o fármaco traz `ampola` (só via parenteral).
+  function emAmpolas(ctx, t, qtd) {
+    const a = ctx.ampola; if (!a || !/^(IV|IM)/.test(ctx.e.via || '')) return '';
+    const v = converter(a.quantidade, a.unidade, qtd); if (!v) return '';
+    const n = (x) => Math.round(x / v * 10) / 10, i = n(t.min), j = n(t.max);
+    return ' (' + (fmt(i) === fmt(j) ? fmt(i) : fmt(i) + ' a ' + fmt(j)) + ' ' + (j <= 1 ? a.nome : a.nome_plural) + ')';
+  }
   // Conta de uma dose: peso, tetos, fracionamento, diluição.
   function conta(ctx, dose) {
     const { e, limites, peso, avisos, memoria, cc, intervalo } = ctx;
@@ -198,7 +205,15 @@ function criarMotor(medicamentos) {
       r.porTomada = { min: min * f, max: max * f, unidade: u.qtd, texto: faixa(min * f, max * f, u.qtd) };
       memoria.push('Dividido a cada ' + fmt(intervalo.min) + ' h = ' + r.porTomada.texto + ' por tomada');
     }
+    // Dose por dia com intervalo variável (ex.: 6 a 8 h): mostra quanto dá cada tomada em cada intervalo usual.
+    if (e.tipo === 'intermitente' && u.tempo === 'dia' && intervalo && intervalo.min !== intervalo.max) {
+      r.porIntervalo = [4, 6, 8, 12, 24].filter((h) => h >= intervalo.min && h <= intervalo.max).map((h) => {
+        const t = { min: min * h / 24, max: max * h / 24 };
+        return { intervalo_h: h, min: t.min, max: t.max, unidade: u.qtd, texto: 'a cada ' + h + ' h: ' + faixa(t.min, t.max, u.qtd) + emAmpolas(ctx, t, u.qtd) + ' por tomada' };
+      });
+    }
     const tomada = r.porTomada || (!u.tempo ? { min, max } : null);
+    if (tomada && emAmpolas(ctx, tomada, u.qtd)) r.ampolasTexto = emAmpolas(ctx, tomada, u.qtd).trim().slice(1, -1);
     let conc = null;
     if (cc && (cc.quantidade || cc.volume_mL)) {
       const q = num(cc.quantidade), v = num(cc.volume_mL);
@@ -243,7 +258,7 @@ function criarMotor(medicamentos) {
     const erros = pac.erros.slice(), avisos = pac.avisos.slice(), memoria = [];
     const out = {
       ok: false, erros, avisos, memoria, medicamento: m.nome, cenario: e.cenario, etapa: e.etapa || null, via: e.via, tipo: e.tipo,
-      revisado: e.revisado === true, administracao: (e.administracao || []).concat(e.via && /^(IV|IM)/.test(e.via) ? m.preparo || [] : []), titulacao: e.titulacao || null,
+      revisado: e.revisado === true, componente: m.componente || null, administracao: (e.administracao || []).concat(e.via && /^(IV|IM)/.test(e.via) ? m.preparo || [] : []), titulacao: e.titulacao || null,
       observacoes: e.observacoes || [], alertas: m.alertas || [], hepatico: e.hepatico || m.hepatico || null,
       idoso: m.idoso ? m.idoso.texto : null, obesidade: (e.obesidade || m.obesidade || {}).texto || null,
       duracao: e.duracao || null, fonte: referencia(m, e.fonte), tfge: pac.tfge, tfgeAbs: pac.tfgeAbs, imc: pac.imc, pesos: pac.pesos,
@@ -262,7 +277,7 @@ function criarMotor(medicamentos) {
     if (renal) {
       out.renal = { acao: renal.acao, faixa: renal.faixaTexto || null, texto: renal.texto || null, fonte: referencia(m, renal.fonte) };
       if (renal.acao === 'evitar') {
-        erros.push('EVITAR com ' + renal.faixaTexto + '. ' + (renal.texto || ''));
+        erros.push('EVITAR com ' + renal.faixaTexto + '. ' + (renal.texto || '').replace(/^./, (c) => c.toUpperCase()));
         return out;
       }
       if (renal.acao === 'texto') avisos.push('Função renal' + (renal.faixaTexto ? ' (' + renal.faixaTexto + ')' : '') + ': ' + renal.texto + ' Dose mostrada SEM ajuste.');
@@ -297,7 +312,7 @@ function criarMotor(medicamentos) {
       out.limites.push(rot + ': ' + fmt(l.valor) + ' ' + l.unidade + (lu.kg && peso.valor !== null ? ' = ' + fmt(l.valor * peso.valor) + ' ' + lu.qtd + (lu.tempo ? '/' + lu.tempo : '') : ''));
     }
     if (erros.length) return out;
-    const feitas = doses.map((d) => conta({ e, limites, peso, avisos, memoria, cc: entrada.concentracao, intervalo }, d));
+    const feitas = doses.map((d) => conta({ e, limites, peso, avisos, memoria, cc: entrada.concentracao, intervalo, ampola: m.ampola }, d));
     const validas = feitas.filter(Boolean);
     if (!validas.length) { erros.push(peso.falta); return out; }
     if (!feitas[0]) avisos.push(peso.falta + ' Mostrada só a dose fixa da fonte.');
@@ -435,6 +450,7 @@ function criarMotor(medicamentos) {
           else checarLiteral({ min: Math.round(fa.min * 100), max: Math.round(fa.max * 100) }, f.fator_literal, w + 'fator renal: ');
         }
         if (f.acao === 'dose' && !f.dose && !f.intervalo_h) E.push(w + 'ação "dose" sem dose nem intervalo');
+        if (f.fonte) checarFonte(f.fonte, w + 'renal: ');
         if (f.dose) checarDose(f.dose, w + 'renal: ');
         checarLimites(f.limites, w + 'renal: ');
         if (f.acao === 'texto' && !f.texto) E.push(w + 'ação renal "texto" sem texto');
@@ -450,6 +466,7 @@ function criarMotor(medicamentos) {
       if (!a.descricao || !(a.quantidade > 0) || !(a.volume_mL > 0) || !lerUnidade(a.unidade)) E.push(onde() + 'apresentação incompleta');
       if (a.origem !== 'servico') checarFonte(a.fonte, onde() + 'apresentação: ');
     });
+    if (m.ampola && !(m.ampola.quantidade > 0 && /^(mcg|mg|g|UI)$/.test(m.ampola.unidade || '') && m.ampola.nome && m.ampola.nome_plural)) E.push(onde() + 'ampola: informe quantidade, unidade, nome e nome_plural');
     if (m.diluente) {
       if (!m.diluente.texto) E.push(onde() + 'diluente sem texto'); checarFonte(m.diluente.fonte, onde() + 'diluente: ');
       if ((m.diluente.aceitos || []).some((x) => !['SF', 'SG'].includes(x))) E.push(onde() + 'diluente aceito deve ser SF ou SG');
@@ -687,8 +704,9 @@ function criarTela(motor) {
       const f = motor.formatar, alt = r.alternativa;
       resultado.replaceChildren(...[
         lista('mcti-er', r.erros),
-        principal ? el('div', { class: 'mcti-d' }, principal) : null,
+        principal ? el('div', { class: 'mcti-d' }, principal + (r.componente && !r.doseTexto ? ' de ' + r.componente : '')) : null,
         principal ? el('div', { class: 'mcti-s' }, [/\/kg/.test(r.base || '') ? r.base : null, r.via, r.porTomada ? 'por tomada (' + r.dose.texto + ')' : null, r.intervaloTexto, r.tempoInfusao ? 'em ' + r.tempoInfusao : null].filter(Boolean).join(' · ')) : null,
+        (r.porIntervalo || []).map((x) => el('div', { class: 'mcti-s' }, x.texto)), r.ampolasTexto ? el('div', { class: 'mcti-s' }, 'Por tomada: ' + r.ampolasTexto) : null,
         r.vazao ? el('div', { class: 'mcti-d' }, r.vazao.texto) : null,
         r.vazao ? el('div', { class: 'mcti-s' }, 'na bomba, com a diluição informada') : null,
         r.volume ? el('div', { class: 'mcti-d' }, r.volume.texto) : null,
@@ -697,7 +715,7 @@ function criarTela(motor) {
         r.tempoMinimo ? el('div', { class: 'mcti-s' }, 'Infundir em no mínimo ' + r.tempoMinimo.texto) : null,
         lista('mcti-av', r.avisos),
         bloco('Limites', r.limites),
-        r.renal && r.renal.acao !== 'evitar' ? bloco('Função renal', [[r.renal.faixa, r.renal.texto || (r.renal.acao === 'sem_ajuste' ? 'sem ajuste' : 'dose ajustada')].filter(Boolean).join(': ')]) : null,
+        r.renal && r.renal.acao !== 'evitar' ? bloco('Função renal', [[r.renal.faixa, r.renal.texto || (r.renal.acao === 'sem_ajuste' ? 'sem ajuste' : 'dose ajustada')].filter(Boolean).join(': ')].concat(r.renal.fonte && !String(r.fonte).includes(r.renal.fonte.split('. ')[0]) ? ['Fonte do ajuste: ' + r.renal.fonte] : [])) : null,
         r.hepatico ? bloco('Função hepática', [r.hepatico.situacao === 'nao_consta' ? 'Não consta na fonte.' : r.hepatico.texto]) : null,
         r.duracao ? bloco('Duração', [r.duracao]) : null, bloco('Administração', r.administracao), r.titulacao ? bloco('Titulação', [r.titulacao]) : null,
         bloco('Observações', r.observacoes), r.obesidade ? bloco('Obesidade', [r.obesidade]) : null, r.idoso ? bloco('Idosos', [r.idoso]) : null, bloco('Alertas', (r.alertas || []).map((a) => a.texto)),
@@ -3475,6 +3493,9017 @@ const motor = criarMotor([
   }
  },
  {
+  "id": "gentamicina",
+  "nome": "Gentamicina",
+  "classe": "Antimicrobianos: aminoglicosídeos",
+  "fontes": [],
+  "diluicoes": [],
+  "renal": {
+   "situacao": "faixas",
+   "medida": "ClCr",
+   "faixas": [
+    {
+     "min": null,
+     "max": 20,
+     "acao": "texto",
+     "texto": "dar uma dose e definir a próxima pelo nível sérico; alguns protocolos preferem o esquema tradicional."
+    },
+    {
+     "min": 20,
+     "max": 40,
+     "acao": "dose",
+     "intervalo_h": {
+      "min": 48,
+      "max": 48
+     },
+     "texto": "Ajustar dose e intervalo pelo nível sérico. Se ClCr < 40, usar dose alta com cautela."
+    },
+    {
+     "min": 40,
+     "max": 60,
+     "acao": "dose",
+     "intervalo_h": {
+      "min": 36,
+      "max": 36
+     },
+     "texto": "Ajustar dose e intervalo pelo nível sérico."
+    },
+    {
+     "min": 60,
+     "max": null,
+     "acao": "sem_ajuste"
+    }
+   ],
+   "hdi": {
+    "acao": "dose",
+    "dose": {
+     "min": 2,
+     "max": 3,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 48,
+     "max": 72
+    },
+    "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se pré-HD < 3 a 5 mg/L ou pós-HD < 2 mg/L."
+   },
+   "dp": {
+    "acao": "dose",
+    "dose": {
+     "min": 1,
+     "max": 3,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 48,
+     "max": 72
+    },
+    "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+   },
+   "crrt": {
+    "acao": "dose",
+    "dose": {
+     "min": 2.5,
+     "max": 3,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 48
+    },
+    "texto": "Dose inicial; até 5 mg/kg pode ser considerado. Ajustar dose e intervalo pelo nível sérico."
+   }
+  },
+  "hepatico": {
+   "situacao": "informado",
+   "texto": "Sem ajuste na bula; provavelmente não é necessário, pois não há metabolismo hepático."
+  },
+  "obesidade": {
+   "texto": "Abaixo do ideal: peso real. Até 1,2 vez o ideal: real ou ideal; o real pode ser melhor no crítico. Acima de 1,2 vez: peso ajustado.",
+   "faixas": [
+    {
+     "razao_ideal_min": 1.2,
+     "peso": "ajustado"
+    }
+   ]
+  },
+  "preparo": [
+   "IV: diluir em 50 a 200 mL de SF 0,9% ou SG 5% e correr em 30 a 120 minutos.",
+   "IM: sem diluir."
+  ],
+  "diluente": {
+   "texto": "SF 0,9% ou SG 5%, 50 a 200 mL.",
+   "aceitos": [
+    "SF",
+    "SG"
+   ]
+  },
+  "alertas": [
+   {
+    "texto": "Os cortes renais da fonte usam Cockcroft-Gault. Aqui a TFGe é CKD-EPI: confirme com o nível sérico."
+   },
+   {
+    "texto": "Nível sérico recomendado, sobretudo no crítico, queimado e fibrose cística."
+   },
+   {
+    "texto": "Penicilinas podem inativar aminoglicosídeos, mais a gentamicina, na disfunção renal: separar os horários."
+   }
+  ],
+  "esquemas": [
+   {
+    "id": "alta",
+    "cenario": "Dose habitual",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Gram-negativo, dose alta, 5 a 7 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 5,
+     "max": 7,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 120
+    },
+    "observacoes": [
+     "Alvo: pico extrapolado de 15 a 20 mcg/mL e vale ≤ 0,5.",
+     "Depuração renal aumentada (ClCr urinário medido ≥ 130): iniciar com 7 a 8 mg/kg/dia na sepse."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "texto",
+       "texto": "dar uma dose e definir a próxima pelo nível sérico; alguns protocolos preferem o esquema tradicional."
+      },
+      {
+       "min": 20,
+       "max": 40,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico. Se ClCr < 40, usar dose alta com cautela."
+      },
+      {
+       "min": 40,
+       "max": 60,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 36,
+        "max": 36
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico."
+      },
+      {
+       "min": 60,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se pré-HD < 3 a 5 mg/L ou pós-HD < 2 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 48
+      },
+      "texto": "Dose inicial; até 5 mg/kg pode ser considerado. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "trad-ataque",
+    "cenario": "Dose habitual",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Gram-negativo, tradicional, ataque opcional",
+    "via": "IV ou IM",
+    "tipo": "bolus",
+    "dose": {
+     "min": 2.5,
+     "max": 3,
+     "unidade": "mg/kg"
+    },
+    "observacoes": [
+     "Preferido por alguns especialistas."
+    ],
+    "renal": {
+     "situacao": "texto",
+     "texto": "A fonte não traz ajuste para a dose de ataque."
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "trad",
+    "cenario": "Dose habitual",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Gram-negativo, tradicional, 3 a 5 mg/kg/dia em 3 doses",
+    "via": "IV ou IM",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 5,
+     "unidade": "mg/kg/dia"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "observacoes": [
+     "Alvo: pico de 7 a 10 mcg/mL em infecção grave e vale < 2, idealmente < 1."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 36,
+        "max": 48
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico.",
+       "manter_tomada": true
+      },
+      {
+       "min": 20,
+       "max": 40,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico.",
+       "manter_tomada": true
+      },
+      {
+       "min": 40,
+       "max": 60,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico.",
+       "manter_tomada": true
+      },
+      {
+       "min": 60,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se pré-HD < 3 a 5 mg/L ou pós-HD < 2 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 48
+      },
+      "texto": "Dose inicial; até 5 mg/kg pode ser considerado. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "sinergia",
+    "cenario": "Dose habitual",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Sinergia em gram-positivo, 3 mg/kg a cada 24 h",
+    "via": "IV ou IM",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "observacoes": [
+     "Fora do SNC, com agente ativo contra gram-positivo. Pode ser dividida em 2 doses.",
+     "Em dose única diária, alvo: pico de 10 a 12 mcg/mL e vale < 1."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 60,
+       "acao": "texto",
+       "texto": "a fonte só define ajuste para os esquemas habituais; guiar pelo nível sérico."
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 1,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se o nível for < 1 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 1.5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 36
+      },
+      "texto": "Ataque de 2 a 3 mg/kg antes. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "sepse",
+    "cenario": "Sepse e choque séptico",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "5 a 7 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 5,
+     "max": 7,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 120
+    },
+    "observacoes": [
+     "Adjuvante no empírico, com alto risco de gram-negativo resistente. Alguns preferem outro aminoglicosídeo. Suspender ao sair a cultura; não usar em monoterapia.",
+     "Não recomendada para P. aeruginosa."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "texto",
+       "texto": "dar uma dose e definir a próxima pelo nível sérico; alguns protocolos preferem o esquema tradicional."
+      },
+      {
+       "min": 20,
+       "max": 40,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico. Se ClCr < 40, usar dose alta com cautela."
+      },
+      {
+       "min": 40,
+       "max": 60,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 36,
+        "max": 36
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico."
+      },
+      {
+       "min": 60,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se pré-HD < 3 a 5 mg/L ou pós-HD < 2 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 48
+      },
+      "texto": "Dose inicial; até 5 mg/kg pode ser considerado. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "ics",
+    "cenario": "Infecção de corrente sanguínea",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "5 a 7 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 5,
+     "max": 7,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 120
+    },
+    "observacoes": [
+     "Adjuvante no empírico, com alto risco de gram-negativo resistente. Alguns preferem outro aminoglicosídeo. Suspender ao sair a cultura; não usar em monoterapia.",
+     "Não recomendada para P. aeruginosa."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "texto",
+       "texto": "dar uma dose e definir a próxima pelo nível sérico; alguns protocolos preferem o esquema tradicional."
+      },
+      {
+       "min": 20,
+       "max": 40,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico. Se ClCr < 40, usar dose alta com cautela."
+      },
+      {
+       "min": 40,
+       "max": 60,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 36,
+        "max": 36
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico."
+      },
+      {
+       "min": 60,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se pré-HD < 3 a 5 mg/L ou pós-HD < 2 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 48
+      },
+      "texto": "Dose inicial; até 5 mg/kg pode ser considerado. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "selo-cateter",
+    "cenario": "Selo de cateter (lock)",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Solução final",
+    "via": "Selo no cateter",
+    "tipo": "bolus",
+    "dose_texto": "1 a 5 mg/mL na solução do selo",
+    "duracao": "A mesma do antibiótico sistêmico.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Só com antibiótico sistêmico e germe sensível, se o cateter não puder ser retirado.",
+     "2 a 5 mL por lúmen, por até 72 h; aspirar antes do uso. De preferência com heparina."
+    ],
+    "renal": {
+     "situacao": "texto",
+     "texto": "Via local: a fonte não traz ajuste renal."
+    },
+    "revisado": true
+   },
+   {
+    "id": "endo-enterococo",
+    "cenario": "Endocardite, tratamento",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Enterococo, 3 mg/kg a cada 24 h",
+    "via": "IV ou IM",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "2 primeiras semanas de um esquema de 6.",
+    "observacoes": [
+     "Sem alta resistência à gentamicina; em combinação. Alguns preferem esquemas sem gentamicina."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 60,
+       "acao": "texto",
+       "texto": "a fonte só define ajuste para os esquemas habituais; guiar pelo nível sérico."
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 1,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se o nível for < 1 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 1.5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 36
+      },
+      "texto": "Ataque de 2 a 3 mg/kg antes. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "endo-estafilo",
+    "cenario": "Endocardite, tratamento",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Estafilococo em prótese, 3 mg/kg a cada 24 h",
+    "via": "IV ou IM",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "2 primeiras semanas; os demais, 6 ou mais.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Em combinação; pode ser dividida em 2 doses. Alguns preferem esquemas sem gentamicina."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 60,
+       "acao": "texto",
+       "texto": "a fonte só define ajuste para os esquemas habituais; guiar pelo nível sérico."
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 1,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se o nível for < 1 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 1.5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 36
+      },
+      "texto": "Ataque de 2 a 3 mg/kg antes. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "endo-viridans",
+    "cenario": "Endocardite, tratamento",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Viridans ou S. gallolyticus resistente à penicilina, 3 mg/kg a cada 24 h",
+    "via": "IV ou IM",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "2 primeiras semanas (total de 4 em valva nativa, 6 em prótese).",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Com ceftriaxona."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 60,
+       "acao": "texto",
+       "texto": "a fonte só define ajuste para os esquemas habituais; guiar pelo nível sérico."
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 1,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se o nível for < 1 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 1.5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 36
+      },
+      "texto": "Ataque de 2 a 3 mg/kg antes. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "listeria",
+    "cenario": "Meningite bacteriana",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Listeria, 5 mg/kg/dia em 3 doses",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 5,
+     "max": 5,
+     "unidade": "mg/kg/dia"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 120
+    },
+    "duracao": "Até melhora (em geral 7 dias ou mais), até 21 se resposta ruim. Total do tratamento: 21 dias ou mais.",
+    "observacoes": [
+     "Com ampicilina ou penicilina."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 36,
+        "max": 48
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico.",
+       "manter_tomada": true
+      },
+      {
+       "min": 20,
+       "max": 40,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico.",
+       "manter_tomada": true
+      },
+      {
+       "min": 40,
+       "max": 60,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico.",
+       "manter_tomada": true
+      },
+      {
+       "min": 60,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se pré-HD < 3 a 5 mg/L ou pós-HD < 2 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 48
+      },
+      "texto": "Dose inicial; até 5 mg/kg pode ser considerado. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "meningite-enterococo",
+    "cenario": "Meningite bacteriana",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Enterococo, 5 mg/kg/dia em 3 doses",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 5,
+     "max": 5,
+     "unidade": "mg/kg/dia"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 120
+    },
+    "duracao": "Conforme resposta.",
+    "observacoes": [
+     "Em combinação."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 36,
+        "max": 48
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico.",
+       "manter_tomada": true
+      },
+      {
+       "min": 20,
+       "max": 40,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico.",
+       "manter_tomada": true
+      },
+      {
+       "min": 40,
+       "max": 60,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico.",
+       "manter_tomada": true
+      },
+      {
+       "min": 60,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se pré-HD < 3 a 5 mg/L ou pós-HD < 2 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 48
+      },
+      "texto": "Dose inicial; até 5 mg/kg pode ser considerado. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "intraventricular",
+    "cenario": "Infecção de derivação liquórica",
+    "contexto": [
+     "cti"
+    ],
+    "etapa": "Intraventricular, 4 a 8 mg por dia",
+    "via": "Intraventricular",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 4,
+     "max": 8,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "Conforme resposta clínica e microbiológica.",
+    "observacoes": [
+     "Só sem conservante, com tratamento sistêmico. Para germe extensamente resistente, refratário ou derivação que não pode ser retirada.",
+     "Ajustar por nível no liquor, tamanho ventricular e débito. Clampear por 15 a 60 minutos.",
+     "Não recomendada para P. aeruginosa."
+    ],
+    "renal": {
+     "situacao": "texto",
+     "texto": "Via local: a fonte não traz ajuste renal."
+    },
+    "revisado": true
+   },
+   {
+    "id": "itu",
+    "cenario": "Infecção urinária",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Complicada, primeira dose, 5 a 7 mg/kg",
+    "via": "IV ou IM",
+    "tipo": "bolus",
+    "dose": {
+     "min": 5,
+     "max": 7,
+     "unidade": "mg/kg"
+    },
+    "duracao": "5 a 7 dias no total se melhora em 48 h.",
+    "observacoes": [
+     "Alternativa, com gram-negativo resistente ou risco.",
+     "Não recomendada para P. aeruginosa."
+    ],
+    "renal": {
+     "situacao": "texto",
+     "texto": "Doses seguintes pelo nível sérico."
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "cistite",
+    "cenario": "Infecção urinária",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Cistite simples, 5 mg/kg dose única",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 5,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 120
+    },
+    "observacoes": [
+     "Alternativa, com gram-negativo resistente ou risco.",
+     "Não recomendada para P. aeruginosa."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Dose única; a fonte só ajusta doses seguintes."
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "itu-gestante-24",
+    "cenario": "Infecção urinária",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Gestante, 5 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 5,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 120
+    },
+    "duracao": "14 dias no total; alguns usam 7 a 10 se melhora em 48 h.",
+    "observacoes": [
+     "Com ampicilina IV."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "texto",
+       "texto": "dar uma dose e definir a próxima pelo nível sérico; alguns protocolos preferem o esquema tradicional."
+      },
+      {
+       "min": 20,
+       "max": 40,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico. Se ClCr < 40, usar dose alta com cautela."
+      },
+      {
+       "min": 40,
+       "max": 60,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 36,
+        "max": 36
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico."
+      },
+      {
+       "min": 60,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 1.5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se pré-HD < 1,5 a 2 ou pós-HD < 1 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 1.5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 36
+      },
+      "texto": "Ataque de 2 a 3 mg/kg antes. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "itu-gestante-8",
+    "cenario": "Infecção urinária",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Gestante, 1,5 mg/kg a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1.5,
+     "max": 1.5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 120
+    },
+    "duracao": "14 dias no total; alguns usam 7 a 10 se melhora em 48 h.",
+    "observacoes": [
+     "Com ampicilina IV."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 36,
+        "max": 48
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico."
+      },
+      {
+       "min": 20,
+       "max": 40,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico."
+      },
+      {
+       "min": 40,
+       "max": 60,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico."
+      },
+      {
+       "min": 60,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 1.5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se pré-HD < 1,5 a 2 ou pós-HD < 1 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 1.5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 36
+      },
+      "texto": "Ataque de 2 a 3 mg/kg antes. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "corio",
+    "cenario": "Corioamnionite",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Preferido, 5 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 5,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 120
+    },
+    "duracao": "Até o parto vaginal, ou 1 dose após cesárea.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Com ampicilina; na cesárea, cobrir anaeróbios."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "texto",
+       "texto": "dar uma dose e definir a próxima pelo nível sérico; alguns protocolos preferem o esquema tradicional."
+      },
+      {
+       "min": 20,
+       "max": 40,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico. Se ClCr < 40, usar dose alta com cautela."
+      },
+      {
+       "min": 40,
+       "max": 60,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 36,
+        "max": 36
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico."
+      },
+      {
+       "min": 60,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se pré-HD < 3 a 5 mg/L ou pós-HD < 2 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 48
+      },
+      "texto": "Dose inicial; até 5 mg/kg pode ser considerado. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "corio-ataque",
+    "cenario": "Corioamnionite",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Alternativa, ataque, 2 mg/kg",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "mg/kg"
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 120
+    },
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Com ampicilina; na cesárea, cobrir anaeróbios."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Dose única; a fonte só ajusta doses seguintes."
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "corio-8",
+    "cenario": "Corioamnionite",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Alternativa, 1,5 mg/kg a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1.5,
+     "max": 1.5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 120
+    },
+    "duracao": "Até o parto vaginal, ou 1 dose após cesárea.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Com ampicilina; na cesárea, cobrir anaeróbios."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 36,
+        "max": 48
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico."
+      },
+      {
+       "min": 20,
+       "max": 40,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico."
+      },
+      {
+       "min": 40,
+       "max": 60,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico."
+      },
+      {
+       "min": 60,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se pré-HD < 3 a 5 mg/L ou pós-HD < 2 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 48
+      },
+      "texto": "Dose inicial; até 5 mg/kg pode ser considerado. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "endometrite",
+    "cenario": "Endometrite puerperal",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Preferido, 5 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 5,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 120
+    },
+    "duracao": "Até melhora e afebril por 24 a 48 h.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Com clindamicina."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "texto",
+       "texto": "dar uma dose e definir a próxima pelo nível sérico; alguns protocolos preferem o esquema tradicional."
+      },
+      {
+       "min": 20,
+       "max": 40,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico. Se ClCr < 40, usar dose alta com cautela."
+      },
+      {
+       "min": 40,
+       "max": 60,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 36,
+        "max": 36
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico."
+      },
+      {
+       "min": 60,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se pré-HD < 3 a 5 mg/L ou pós-HD < 2 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 48
+      },
+      "texto": "Dose inicial; até 5 mg/kg pode ser considerado. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "endometrite-8",
+    "cenario": "Endometrite puerperal",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Alternativa, 1,5 mg/kg a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1.5,
+     "max": 1.5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 120
+    },
+    "duracao": "Até melhora e afebril por 24 a 48 h.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Com clindamicina."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 36,
+        "max": 48
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico."
+      },
+      {
+       "min": 20,
+       "max": 40,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico."
+      },
+      {
+       "min": 40,
+       "max": 60,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico."
+      },
+      {
+       "min": 60,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se pré-HD < 3 a 5 mg/L ou pós-HD < 2 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 48
+      },
+      "texto": "Dose inicial; até 5 mg/kg pode ser considerado. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "dip",
+    "cenario": "Doença inflamatória pélvica grave",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "3 a 5 mg/kg a cada 24 h",
+    "via": "IV ou IM",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "Completar 14 dias; via oral após 24 a 48 h de melhora.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alternativa, em combinação. Inclui abscesso tubo-ovariano."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 60,
+       "acao": "texto",
+       "texto": "a fonte só define ajuste para os esquemas habituais; guiar pelo nível sérico."
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se pré-HD < 3 a 5 mg/L ou pós-HD < 2 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 48
+      },
+      "texto": "Dose inicial; até 5 mg/kg pode ser considerado. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "dip-ataque",
+    "cenario": "Doença inflamatória pélvica grave",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Alternativa, ataque, 2 mg/kg",
+    "via": "IV ou IM",
+    "tipo": "bolus",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "mg/kg"
+    },
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alternativa, em combinação. Inclui abscesso tubo-ovariano."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Dose única; a fonte só ajusta doses seguintes."
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "dip-8",
+    "cenario": "Doença inflamatória pélvica grave",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Alternativa, 1,5 mg/kg a cada 8 h",
+    "via": "IV ou IM",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1.5,
+     "max": 1.5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "duracao": "Completar 14 dias; via oral após 24 a 48 h de melhora.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alternativa, em combinação. Inclui abscesso tubo-ovariano."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 36,
+        "max": 48
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico."
+      },
+      {
+       "min": 20,
+       "max": 40,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico."
+      },
+      {
+       "min": 40,
+       "max": 60,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico."
+      },
+      {
+       "min": 60,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se pré-HD < 3 a 5 mg/L ou pós-HD < 2 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 48
+      },
+      "texto": "Dose inicial; até 5 mg/kg pode ser considerado. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "gonorreia",
+    "cenario": "Gonorreia não complicada",
+    "contexto": [
+     "emergencia",
+     "enfermaria"
+    ],
+    "etapa": "Acima de 45 kg, 240 mg dose única",
+    "via": "IM",
+    "tipo": "bolus",
+    "dose": {
+     "min": 240,
+     "max": 240,
+     "unidade": "mg"
+    },
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Só se não puder usar cefalosporina. Com azitromicina 2 g VO, dose única.",
+     "Dividir em 2 injeções de 3 mL."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Dose única; a fonte só ajusta doses seguintes."
+    },
+    "revisado": true
+   },
+   {
+    "id": "gonorreia-45",
+    "cenario": "Gonorreia não complicada",
+    "contexto": [
+     "emergencia",
+     "enfermaria"
+    ],
+    "etapa": "Até 45 kg, 5 mg/kg dose única",
+    "via": "IM",
+    "tipo": "bolus",
+    "dose": {
+     "min": 5,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Só se não puder usar cefalosporina. Com azitromicina 2 g VO, dose única."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Dose única; a fonte só ajusta doses seguintes."
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "fratura-exposta",
+    "cenario": "Fratura exposta tipo III, prevenção",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "5 a 6 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 5,
+     "max": 6,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 120
+    },
+    "duracao": "72 horas após o trauma ou até 24 horas após fechar a ferida.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Em combinação."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "texto",
+       "texto": "dar uma dose e definir a próxima pelo nível sérico; alguns protocolos preferem o esquema tradicional."
+      },
+      {
+       "min": 20,
+       "max": 40,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico. Se ClCr < 40, usar dose alta com cautela."
+      },
+      {
+       "min": 40,
+       "max": 60,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 36,
+        "max": 36
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico."
+      },
+      {
+       "min": 60,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se pré-HD < 3 a 5 mg/L ou pós-HD < 2 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 48
+      },
+      "texto": "Dose inicial; até 5 mg/kg pode ser considerado. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "profilaxia",
+    "cenario": "Profilaxia cirúrgica",
+    "contexto": [
+     "procedimento"
+    ],
+    "etapa": "5 mg/kg dose única",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 5,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 120
+    },
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alternativa, em combinação, até 60 minutos antes da incisão. Total de até 24 h."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Dose única; a fonte só ajusta doses seguintes."
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "brucelose-endocardite",
+    "cenario": "Brucelose",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Endocardite, 5 mg/kg/dia em 1 a 3 doses",
+    "via": "IV ou IM",
+    "tipo": "bolus",
+    "dose_texto": "5 mg/kg por dia, em 1 a 3 doses",
+    "duracao": "4 semanas.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Em combinação."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 60,
+       "acao": "texto",
+       "texto": "a fonte só define ajuste para os esquemas habituais; guiar pelo nível sérico."
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se pré-HD < 3 a 5 mg/L ou pós-HD < 2 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 48
+      },
+      "texto": "Dose inicial; até 5 mg/kg pode ser considerado. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "brucelose-espondilite",
+    "cenario": "Brucelose",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Espondilite, 5 mg/kg a cada 24 h",
+    "via": "IV ou IM",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 5,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "7 a 14 dias.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Em combinação."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "texto",
+       "texto": "dar uma dose e definir a próxima pelo nível sérico; alguns protocolos preferem o esquema tradicional."
+      },
+      {
+       "min": 20,
+       "max": 40,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico. Se ClCr < 40, usar dose alta com cautela."
+      },
+      {
+       "min": 40,
+       "max": 60,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 36,
+        "max": 36
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico."
+      },
+      {
+       "min": 60,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se pré-HD < 3 a 5 mg/L ou pós-HD < 2 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 48
+      },
+      "texto": "Dose inicial; até 5 mg/kg pode ser considerado. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "brucelose",
+    "cenario": "Brucelose",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Não complicada, 5 mg/kg a cada 24 h",
+    "via": "IV ou IM",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 5,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "7 a 10 dias.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Em combinação."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "texto",
+       "texto": "dar uma dose e definir a próxima pelo nível sérico; alguns protocolos preferem o esquema tradicional."
+      },
+      {
+       "min": 20,
+       "max": 40,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico. Se ClCr < 40, usar dose alta com cautela."
+      },
+      {
+       "min": 40,
+       "max": 60,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 36,
+        "max": 36
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico."
+      },
+      {
+       "min": 60,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se pré-HD < 3 a 5 mg/L ou pós-HD < 2 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 48
+      },
+      "texto": "Dose inicial; até 5 mg/kg pode ser considerado. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "bartonella",
+    "cenario": "Bartonelose",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Bacteremia ou endocardite, 3 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 120
+    },
+    "duracao": "14 dias, depois só doxiciclina.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Com doxiciclina; pode ser dividida em 3 doses. No HIV sem endocardite, alguns não usam."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 60,
+       "acao": "texto",
+       "texto": "a fonte só define ajuste para os esquemas habituais; guiar pelo nível sérico."
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se pré-HD < 3 a 5 mg/L ou pós-HD < 2 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 48
+      },
+      "texto": "Dose inicial; até 5 mg/kg pode ser considerado. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "arranhadura",
+    "cenario": "Bartonelose",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Doença da arranhadura disseminada, 3 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 120
+    },
+    "duracao": "10 a 14 dias.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alternativa, com rifampicina."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 60,
+       "acao": "texto",
+       "texto": "a fonte só define ajuste para os esquemas habituais; guiar pelo nível sérico."
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se pré-HD < 3 a 5 mg/L ou pós-HD < 2 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 48
+      },
+      "texto": "Dose inicial; até 5 mg/kg pode ser considerado. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "tularemia",
+    "cenario": "Tularemia",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "6 mg/kg a cada 24 h",
+    "via": "IV ou IM",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 6,
+     "max": 6,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "Em geral 10 dias.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Em combinação se grave ou com acometimento neurológico."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "texto",
+       "texto": "dar uma dose e definir a próxima pelo nível sérico; alguns protocolos preferem o esquema tradicional."
+      },
+      {
+       "min": 20,
+       "max": 40,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico. Se ClCr < 40, usar dose alta com cautela."
+      },
+      {
+       "min": 40,
+       "max": 60,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 36,
+        "max": 36
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico."
+      },
+      {
+       "min": 60,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se pré-HD < 3 a 5 mg/L ou pós-HD < 2 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 48
+      },
+      "texto": "Dose inicial; até 5 mg/kg pode ser considerado. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "peste",
+    "cenario": "Peste",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "5 mg/kg a cada 24 h",
+    "via": "IV ou IM",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 5,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "7 a 14 dias.",
+    "observacoes": [
+     "Uso off-label segundo a fonte."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "texto",
+       "texto": "dar uma dose e definir a próxima pelo nível sérico; alguns protocolos preferem o esquema tradicional."
+      },
+      {
+       "min": 20,
+       "max": 40,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico. Se ClCr < 40, usar dose alta com cautela."
+      },
+      {
+       "min": 40,
+       "max": 60,
+       "acao": "dose",
+       "intervalo_h": {
+        "min": 36,
+        "max": 36
+       },
+       "texto": "Ajustar dose e intervalo pelo nível sérico."
+      },
+      {
+       "min": 60,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Ataque de 2 a 3 mg/kg; depois, 3 vezes por semana após a HD. Repetir se pré-HD < 3 a 5 mg/L ou pós-HD < 2 mg/L."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose inicial. Ajustar dose e intervalo pelo nível sérico."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 3,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 48
+      },
+      "texto": "Dose inicial; até 5 mg/kg pode ser considerado. Ajustar dose e intervalo pelo nível sérico."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "dp-intermitente",
+    "cenario": "Peritonite na diálise peritoneal",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Intermitente, 0,6 mg/kg a cada 24 h",
+    "via": "IP (dialisato)",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 0.6,
+     "max": 0.6,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "Cultura negativa e melhora: parar após 3 dias. Positiva: trocar de classe se possível; senão, 3 semanas ou mais.",
+    "observacoes": [
+     "Permanência de 6 h ou mais; não usar de forma contínua. No empírico, em combinação.",
+     "Sem melhora após 5 dias: retirar o cateter.",
+     "Não recomendada para P. aeruginosa."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Dose já definida para paciente em diálise peritoneal."
+    },
+    "revisado": true,
+    "peso": "real"
+   }
+  ],
+  "conferencia": {
+   "por": "médico responsável pelo banco",
+   "data": "2026-12-21"
+  }
+ },
+ {
+  "id": "anfotericina-b-desoxicolato",
+  "nome": "Anfotericina B desoxicolato (convencional)",
+  "classe": "Antimicrobianos: antifúngicos",
+  "fontes": [],
+  "diluicoes": [],
+  "renal": {
+   "situacao": "sem_ajuste",
+   "texto": "Sem ajuste, inclusive em HD, peritoneal e CRRT. Com doença renal prévia, a fonte prefere a lipídica. Nefrotoxicidade: trocar, ou pausar 24 a 48 h e voltar com metade da dose, evitando isso na fase aguda da infecção grave."
+  },
+  "hepatico": {
+   "situacao": "informado",
+   "texto": "Sem ajuste definido na bula."
+  },
+  "aviso": {
+   "texto": "Convencional e lipídicas NÃO são intercambiáveis. Se a dose passar de 1,5 mg/kg/dia, conferir a formulação: risco de superdosagem."
+  },
+  "obesidade": {
+   "texto": "IMC ≥ 30: peso ajustado. Em infecção mais grave, pode-se considerar o real, com mais toxicidade. Máximo sugerido: 150 mg/dia.",
+   "faixas": [
+    {
+     "imc_min": 30,
+     "peso": "ajustado"
+    }
+   ]
+  },
+  "preparo": [
+   "Reconstituir com 10 mL de água para injeção sem bacteriostático e diluir em 250 a 500 mL de SG 5%, a 0,1 mg/mL. Correr em 2 a 6 horas.",
+   "SF 500 a 1000 mL antes. Pré-medicar 30 a 60 minutos antes (paracetamol, difenidramina e/ou hidrocortisona).",
+   "Pode-se considerar dose-teste de 1 mg em 20 mL de SG 5%, em 20 a 30 minutos."
+  ],
+  "diluente": {
+   "texto": "Só SG 5%, a 0,1 mg/mL.",
+   "aceitos": [
+    "SG"
+   ]
+  },
+  "alertas": [
+   {
+    "texto": "Nefrotóxica: vigiar função renal de perto e evitar outros nefrotóxicos."
+   }
+  ],
+  "esquemas": [
+   {
+    "id": "habitual",
+    "cenario": "Dose habitual",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "0,5 a 1 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 0.5,
+     "max": 1,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 360
+    },
+    "observacoes": [
+     "Faixa possível: 0,3 a 1,5 mg/kg/dia.",
+     "A fonte prefere a formulação lipídica quando disponível."
+    ],
+    "revisado": true,
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "por_dia",
+      "valor": 1.5,
+      "unidade": "mg/kg/dia"
+     },
+     {
+      "tipo": "por_dia",
+      "valor": 150,
+      "unidade": "mg/dia"
+     }
+    ]
+   },
+   {
+    "id": "candidiase",
+    "cenario": "Candidíase invasiva",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "0,5 a 0,7 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 0.5,
+     "max": 0.7,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 360
+    },
+    "observacoes": [
+     "Alternativa. C. glabrata ou C. krusei: até 1 mg/kg/dia.",
+     "A fonte prefere a formulação lipídica quando disponível."
+    ],
+    "revisado": true,
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "por_dia",
+      "valor": 1.5,
+      "unidade": "mg/kg/dia"
+     },
+     {
+      "tipo": "por_dia",
+      "valor": 150,
+      "unidade": "mg/dia"
+     }
+    ]
+   },
+   {
+    "id": "esofagica",
+    "cenario": "Candidíase esofágica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "0,3 a 0,7 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 0.3,
+     "max": 0.7,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 360
+    },
+    "duracao": "14 a 21 dias no total.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Refratária, se não puder usar VO. Alternativa."
+    ],
+    "revisado": true,
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "por_dia",
+      "valor": 1.5,
+      "unidade": "mg/kg/dia"
+     },
+     {
+      "tipo": "por_dia",
+      "valor": 150,
+      "unidade": "mg/dia"
+     }
+    ]
+   },
+   {
+    "id": "cistite",
+    "cenario": "Candidíase urinária",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Cistite, 0,3 a 0,6 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 0.3,
+     "max": 0.6,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 360
+    },
+    "duracao": "1 a 7 dias.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Espécie resistente a fluconazol."
+    ],
+    "revisado": true,
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "por_dia",
+      "valor": 1.5,
+      "unidade": "mg/kg/dia"
+     },
+     {
+      "tipo": "por_dia",
+      "valor": 150,
+      "unidade": "mg/dia"
+     }
+    ]
+   },
+   {
+    "id": "pielonefrite",
+    "cenario": "Candidíase urinária",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Pielonefrite, 0,3 a 0,6 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 0.3,
+     "max": 0.6,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 360
+    },
+    "duracao": "1 a 7 dias.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Espécie resistente a fluconazol; em C. glabrata, com ou sem flucitosina."
+    ],
+    "revisado": true,
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "por_dia",
+      "valor": 1.5,
+      "unidade": "mg/kg/dia"
+     },
+     {
+      "tipo": "por_dia",
+      "valor": 150,
+      "unidade": "mg/dia"
+     }
+    ]
+   },
+   {
+    "id": "candiduria-procedimento",
+    "cenario": "Candidíase urinária",
+    "contexto": [
+     "procedimento",
+     "enfermaria"
+    ],
+    "etapa": "Assintomática com procedimento urológico, 0,3 a 0,6 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 0.3,
+     "max": 0.6,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 360
+    },
+    "duracao": "Vários dias antes e depois.",
+    "observacoes": [
+     "Uso off-label segundo a fonte."
+    ],
+    "revisado": true,
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "por_dia",
+      "valor": 1.5,
+      "unidade": "mg/kg/dia"
+     },
+     {
+      "tipo": "por_dia",
+      "valor": 150,
+      "unidade": "mg/dia"
+     }
+    ]
+   },
+   {
+    "id": "irrigacao-vesical",
+    "cenario": "Candidíase urinária",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Irrigação vesical",
+    "via": "Irrigação vesical",
+    "tipo": "bolus",
+    "dose_texto": "50 mg em 1 L de água estéril, uma vez ao dia",
+    "duracao": "5 dias.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Cistite por espécie resistente a fluconazol. Em geral desaconselhada, sobretudo se não precisar de sonda."
+    ],
+    "renal": {
+     "situacao": "texto",
+     "texto": "Via local: a fonte não traz ajuste renal, e ele provavelmente não é necessário."
+    },
+    "revisado": true
+   },
+   {
+    "id": "irrigacao-nefrostomia",
+    "cenario": "Candidíase urinária",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Bola fúngica, por nefrostomia",
+    "via": "Irrigação por nefrostomia",
+    "tipo": "bolus",
+    "dose_texto": "25 a 50 mg em 200 a 500 mL de água estéril",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Com antifúngico sistêmico."
+    ],
+    "renal": {
+     "situacao": "texto",
+     "texto": "Via local: a fonte não traz ajuste renal, e ele provavelmente não é necessário."
+    },
+    "revisado": true
+   },
+   {
+    "id": "intraventricular",
+    "cenario": "Candidíase do SNC",
+    "contexto": [
+     "cti"
+    ],
+    "etapa": "Pelo dispositivo ventricular",
+    "via": "Intraventricular",
+    "tipo": "bolus",
+    "dose": {
+     "min": 0.01,
+     "max": 0.5,
+     "unidade": "mg"
+    },
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Falha do tratamento sistêmico ou dispositivo que não pode ser retirado.",
+     "Em 2 mL de SG 5%, sem conservante. Clampear a derivação por 15 a 60 minutos."
+    ],
+    "renal": {
+     "situacao": "texto",
+     "texto": "Via local: a fonte não traz ajuste renal, e ele provavelmente não é necessário."
+    },
+    "revisado": true
+   },
+   {
+    "id": "intravitrea",
+    "cenario": "Endoftalmite por Candida ou Aspergillus",
+    "contexto": [
+     "procedimento"
+    ],
+    "etapa": "Intravítrea, 5 a 10 mcg dose única",
+    "via": "Intravítrea",
+    "tipo": "bolus",
+    "dose": {
+     "min": 5,
+     "max": 10,
+     "unidade": "mcg"
+    },
+    "observacoes": [
+     "Em 0,1 mL de água estéril, com tratamento sistêmico. Pode repetir em alguns dias."
+    ],
+    "renal": {
+     "situacao": "texto",
+     "texto": "Via local: a fonte não traz ajuste renal, e ele provavelmente não é necessário."
+    },
+    "revisado": true
+   },
+   {
+    "id": "cripto-7d",
+    "cenario": "Criptococose grave ou meningite",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Indução curta, 1 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1,
+     "max": 1,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 360
+    },
+    "duracao": "7 dias, seguidos de fluconazol por 7 dias; depois consolidação e manutenção.",
+    "observacoes": [
+     "Alternativa no HIV. Com flucitosina."
+    ],
+    "revisado": true,
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "por_dia",
+      "valor": 1.5,
+      "unidade": "mg/kg/dia"
+     },
+     {
+      "tipo": "por_dia",
+      "valor": 150,
+      "unidade": "mg/dia"
+     }
+    ]
+   },
+   {
+    "id": "cripto",
+    "cenario": "Criptococose grave ou meningite",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Indução, 0,7 a 1 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 0.7,
+     "max": 1,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 360
+    },
+    "duracao": "2 semanas ou mais; depois consolidação e manutenção com fluconazol.",
+    "observacoes": [
+     "Alternativa no HIV. Com flucitosina ou fluconazol."
+    ],
+    "revisado": true,
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "por_dia",
+      "valor": 1.5,
+      "unidade": "mg/kg/dia"
+     },
+     {
+      "tipo": "por_dia",
+      "valor": 150,
+      "unidade": "mg/dia"
+     }
+    ]
+   },
+   {
+    "id": "histo-meningite",
+    "cenario": "Histoplasmose",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Meningite, 0,7 a 1 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 0.7,
+     "max": 1,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 360
+    },
+    "duracao": "4 a 6 semanas; depois itraconazol.",
+    "observacoes": [
+     "Alternativa."
+    ],
+    "revisado": true,
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "por_dia",
+      "valor": 1.5,
+      "unidade": "mg/kg/dia"
+     },
+     {
+      "tipo": "por_dia",
+      "valor": 150,
+      "unidade": "mg/dia"
+     }
+    ]
+   },
+   {
+    "id": "histo-grave",
+    "cenario": "Histoplasmose",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Pulmonar ou disseminada moderada a grave, 0,7 a 1 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 0.7,
+     "max": 1,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 360
+    },
+    "duracao": "1 a 2 semanas (2 ou mais no HIV); depois itraconazol.",
+    "observacoes": [
+     "Alternativa. No HIV, alguns preferem 1 mg/kg/dia."
+    ],
+    "revisado": true,
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "por_dia",
+      "valor": 1.5,
+      "unidade": "mg/kg/dia"
+     },
+     {
+      "tipo": "por_dia",
+      "valor": 150,
+      "unidade": "mg/dia"
+     }
+    ]
+   },
+   {
+    "id": "leish-visceral",
+    "cenario": "Leishmaniose visceral",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Imunocompetente, 1 mg/kg a cada 24 a 48 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1,
+     "max": 1,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 48
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 360
+    },
+    "duracao": "Total de 15 a 20 mg/kg.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alternativa. Uma vez ao dia ou em dias alternados."
+    ],
+    "revisado": true,
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "por_dia",
+      "valor": 1.5,
+      "unidade": "mg/kg/dia"
+     },
+     {
+      "tipo": "por_dia",
+      "valor": 150,
+      "unidade": "mg/dia"
+     }
+    ]
+   },
+   {
+    "id": "leish-visceral-imuno",
+    "cenario": "Leishmaniose visceral",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Imunossuprimido, 0,5 a 1 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 0.5,
+     "max": 1,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 360
+    },
+    "duracao": "Total de 1,5 a 2 g.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alternativa."
+    ],
+    "revisado": true,
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "por_dia",
+      "valor": 1.5,
+      "unidade": "mg/kg/dia"
+     },
+     {
+      "tipo": "por_dia",
+      "valor": 150,
+      "unidade": "mg/dia"
+     }
+    ]
+   },
+   {
+    "id": "leish-cutanea",
+    "cenario": "Leishmaniose tegumentar",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Cutânea, 0,5 a 1 mg/kg a cada 24 a 48 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 0.5,
+     "max": 1,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 48
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 360
+    },
+    "duracao": "Total de cerca de 15 a 30 mg/kg.",
+    "observacoes": [
+     "Alternativa. Uma vez ao dia ou em dias alternados."
+    ],
+    "revisado": true,
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "por_dia",
+      "valor": 1.5,
+      "unidade": "mg/kg/dia"
+     },
+     {
+      "tipo": "por_dia",
+      "valor": 150,
+      "unidade": "mg/dia"
+     }
+    ]
+   },
+   {
+    "id": "leish-mucosa",
+    "cenario": "Leishmaniose tegumentar",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Mucosa, 0,5 a 1 mg/kg a cada 24 a 48 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 0.5,
+     "max": 1,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 48
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 360
+    },
+    "duracao": "Total de cerca de 20 a 45 mg/kg.",
+    "observacoes": [
+     "Alternativa. Uma vez ao dia ou em dias alternados."
+    ],
+    "revisado": true,
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "por_dia",
+      "valor": 1.5,
+      "unidade": "mg/kg/dia"
+     },
+     {
+      "tipo": "por_dia",
+      "valor": 150,
+      "unidade": "mg/dia"
+     }
+    ]
+   },
+   {
+    "id": "aspergilose",
+    "cenario": "Aspergilose invasiva",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "1 a 1,5 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1,
+     "max": 1.5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 360
+    },
+    "duracao": "Mínimo de 6 a 12 semanas.",
+    "observacoes": [
+     "Só com poucos recursos e sem alternativa."
+    ],
+    "revisado": true,
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "por_dia",
+      "valor": 1.5,
+      "unidade": "mg/kg/dia"
+     },
+     {
+      "tipo": "por_dia",
+      "valor": 150,
+      "unidade": "mg/dia"
+     }
+    ]
+   },
+   {
+    "id": "blastomicose",
+    "cenario": "Blastomicose",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "0,7 a 1 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 0.7,
+     "max": 1,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 360
+    },
+    "duracao": "1 a 2 semanas ou até melhora; depois itraconazol.",
+    "observacoes": [
+     "Moderada a grave, fora do SNC."
+    ],
+    "revisado": true,
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "por_dia",
+      "valor": 1.5,
+      "unidade": "mg/kg/dia"
+     },
+     {
+      "tipo": "por_dia",
+      "valor": 150,
+      "unidade": "mg/dia"
+     }
+    ]
+   },
+   {
+    "id": "coccidioidomicose",
+    "cenario": "Coccidioidomicose",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "0,7 a 1 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 0.7,
+     "max": 1,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 360
+    },
+    "duracao": "Até melhora; depois azol oral.",
+    "observacoes": [
+     "Grave, não meníngea."
+    ],
+    "revisado": true,
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "por_dia",
+      "valor": 1.5,
+      "unidade": "mg/kg/dia"
+     },
+     {
+      "tipo": "por_dia",
+      "valor": 150,
+      "unidade": "mg/dia"
+     }
+    ]
+   },
+   {
+    "id": "esporotricose",
+    "cenario": "Esporotricose",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "0,7 a 1 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 0.7,
+     "max": 1,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 360
+    },
+    "duracao": "Até resposta; depois itraconazol.",
+    "observacoes": [
+     "Pulmonar, meníngea, osteoarticular ou disseminada."
+    ],
+    "revisado": true,
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "por_dia",
+      "valor": 1.5,
+      "unidade": "mg/kg/dia"
+     },
+     {
+      "tipo": "por_dia",
+      "valor": 150,
+      "unidade": "mg/dia"
+     }
+    ]
+   }
+  ],
+  "conferencia": {
+   "por": "médico responsável pelo banco",
+   "data": "2026-12-21"
+  }
+ },
+ {
+  "id": "anfotericina-b-lipossomal",
+  "nome": "Anfotericina B lipossomal",
+  "classe": "Antimicrobianos: antifúngicos",
+  "fontes": [],
+  "diluicoes": [],
+  "renal": {
+   "situacao": "sem_ajuste",
+   "texto": "Sem ajuste, inclusive em HD, peritoneal e CRRT. Se surgir LRA, considerar trocar, pausar ou reduzir, evitando isso na fase aguda da infecção grave."
+  },
+  "hepatico": {
+   "situacao": "informado",
+   "texto": "Child-Pugh A a C: sem ajuste."
+  },
+  "aviso": {
+   "texto": "Convencional e lipídicas NÃO são intercambiáveis: conferir a formulação e a dose no rótulo."
+  },
+  "obesidade": {
+   "texto": "IMC ≥ 30: peso real; alguns limitam o peso de cálculo a 100 kg na maioria das indicações."
+  },
+  "preparo": [
+   "Reconstituir com 12 mL de água para injeção (4 mg/mL), agitar com força por 30 segundos e passar pelo filtro de 5 micra para SG 5%, até 1 a 2 mg/mL. SF ou bacteriostático precipitam.",
+   "Correr em 2 horas (1 hora se bem tolerada). Lavar o acesso com SG 5% antes e depois.",
+   "SF 500 a 1000 mL antes, para reduzir nefrotoxicidade. Pré-medicar quem já teve reação."
+  ],
+  "diluente": {
+   "texto": "Só SG 5%, de 1 a 2 mg/mL.",
+   "aceitos": [
+    "SG"
+   ]
+  },
+  "alertas": [
+   {
+    "texto": "Contraindicada em hipersensibilidade à anfotericina B."
+   }
+  ],
+  "esquemas": [
+   {
+    "id": "candidemia",
+    "cenario": "Candidemia",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "3 a 5 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "14 dias ou mais da primeira hemocultura negativa, com resolução de sintomas e da neutropenia; mais se metástase.",
+    "observacoes": [
+     "Alternativa, por intolerância ou resistência aos demais."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "abdominal",
+    "cenario": "Candidíase intra-abdominal",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "3 a 5 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "14 dias ou mais, conforme foco e resposta.",
+    "observacoes": [
+     "Alternativa."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "endocardite",
+    "cenario": "Endocardite por Candida",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "3 a 5 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "6 semanas ou mais após a troca valvar; mais se abscesso ou complicação.",
+    "observacoes": [
+     "Com ou sem flucitosina. Depois, azol oral se estável, isolado sensível e hemocultura negativa. Supressão prolongada em prótese ou valva não trocada."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "dispositivo-cardiaco",
+    "cenario": "Dispositivo cardíaco infectado por Candida",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "3 a 5 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "Após retirada: 4 semanas ou mais (loja) ou 6 semanas ou mais (eletrodo).",
+    "observacoes": [
+     "Com ou sem flucitosina. Depois, azol oral se estável, isolado sensível e hemocultura negativa."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "candida-snc",
+    "cenario": "Candidíase do SNC",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "5 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 5,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "Várias semanas, depois azol oral até normalizar clínica, liquor e imagem.",
+    "observacoes": [
+     "Com ou sem flucitosina."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "endoftalmite",
+    "cenario": "Endoftalmite por Candida, endógena",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "3 a 5 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "4 a 6 semanas ou mais, até resolver ao exame.",
+    "observacoes": [
+     "Com ou sem flucitosina. Só se resistente a fluconazol e voriconazol. Com vitreíte ou mácula, associar anfotericina convencional intravítrea."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "esofagica",
+    "cenario": "Candidíase esofágica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "3 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "14 a 28 dias no total.",
+    "observacoes": [
+     "Refratária, com necessidade de via IV e resistência aos demais."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "hepatoesplenica",
+    "cenario": "Candidíase hepatoesplênica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "3 a 5 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "Várias semanas; depois azol oral até resolver as lesões.",
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "osteoarticular",
+    "cenario": "Candidíase osteoarticular",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "3 a 5 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "2 semanas ou mais, depois azol: total de 6 semanas ou mais (artrite) ou 6 a 12 meses (osteomielite).",
+    "observacoes": [
+     "Alternativa, por intolerância ou resistência aos demais."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "cripto-snc",
+    "cenario": "Meningite criptocócica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Indução, 3 a 4 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 4,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "2 semanas ou mais; cerca de 6 com criptococoma. Depois, consolidação e manutenção com fluconazol.",
+    "observacoes": [
+     "Com flucitosina (preferido) ou fluconazol."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "cripto-dose-unica",
+    "cenario": "Meningite criptocócica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Indução, 10 mg/kg dose única",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 10,
+     "max": 10,
+     "unidade": "mg/kg"
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "Depois, consolidação e manutenção com fluconazol.",
+    "observacoes": [
+     "Locais com poucos recursos. Com fluconazol e flucitosina."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "cripto-grave",
+    "cenario": "Criptococose grave fora do SNC",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "3 a 4 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 4,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "2 semanas; cerca de 6 com criptococoma. Depois, fluconazol.",
+    "observacoes": [
+     "Disseminada ou pulmonar grave. Com flucitosina (preferido) ou fluconazol."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "aspergilose",
+    "cenario": "Aspergilose invasiva",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "3 a 5 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "Mínimo de 6 a 12 semanas no total.",
+    "observacoes": [
+     "Alternativa: azol contraindicado, não tolerado ou suspeita de resistência. No SNC, alguns usam até 7,5 mg/kg/dia."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "mucormicose",
+    "cenario": "Mucormicose",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "5 a 10 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 5,
+     "max": 10,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "Prolongada, conforme resposta e imunossupressão.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Com desbridamento cirúrgico.",
+     "Alguns preferem 10 mg/kg/dia no SNC ou em transplante de órgão sólido."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "fusariose",
+    "cenario": "Fusariose invasiva",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "3 a 5 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "Prolongada.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alguns associam voriconazol."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "neutropenia",
+    "cenario": "Neutropenia febril, antifúngico empírico",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "3 a 5 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "observacoes": [
+     "Alternativa. Febre após mais de 4 a 7 dias de antibiótico e neutropenia prevista por mais de 7 a 10 dias."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "histo-snc",
+    "cenario": "Histoplasmose",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "SNC, 5 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 5,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "4 a 6 semanas ou mais; depois azol, total de 12 meses ou mais.",
+    "observacoes": [
+     "Uso off-label segundo a fonte."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "histo-disseminada",
+    "cenario": "Histoplasmose",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Disseminada moderada a grave, 3 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "1 a 2 semanas (2 ou mais no HIV); depois azol por 12 meses ou mais.",
+    "observacoes": [
+     "Uso off-label segundo a fonte."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "histo-pulmonar",
+    "cenario": "Histoplasmose",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Pulmonar aguda moderada a grave, 3 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "1 a 2 semanas; depois azol até resolver.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Com corticoide."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "leish-visceral",
+    "cenario": "Leishmaniose visceral",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "3 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "Dias 1 a 7.",
+    "observacoes": [
+     "Esquema da fonte para Europa e Américas. Imunossuprimido: alguns chegam a 40 mg/kg no total. Conferir o protocolo do Ministério da Saúde."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "leish-visceral-manutencao",
+    "cenario": "Leishmaniose visceral",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Profilaxia secundária no HIV",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose_texto": "4 mg/kg a cada 2 a 4 semanas, ou 3 a 5 mg/kg a cada 3 a 4 semanas",
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "Até CD4 ≥ 350, carga viral indetectável por 6 meses e sem recaída.",
+    "observacoes": [
+     "Alto risco de recaída, ex.: CD4 < 200."
+    ],
+    "revisado": true
+   },
+   {
+    "id": "leish-cutanea",
+    "cenario": "Leishmaniose tegumentar",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Cutânea, 3 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "Total de 18 a 21 mg/kg, em dias seguidos ou com intervalo.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Cutânea complicada, espécie com risco de mucosa ou imunossupressão. Alguns usam 20 a 40 mg/kg no total; no HIV, 20 a 60."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "leish-mucosa",
+    "cenario": "Leishmaniose tegumentar",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Mucosa, 3 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "Total de cerca de 20 a 60 mg/kg.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "No HIV, alguns usam 4 mg/kg/dia por 10 dias ou esquema com intervalos."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "blasto-snc",
+    "cenario": "Blastomicose",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "SNC, 5 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 5,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "4 a 6 semanas ou mais; depois azol, total de 12 meses ou mais.",
+    "observacoes": [
+     "Uso off-label segundo a fonte."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "blasto-grave",
+    "cenario": "Blastomicose",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Grave fora do SNC, 3 a 5 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "1 a 2 semanas ou mais; depois azol, em geral 6 a 12 meses.",
+    "observacoes": [
+     "Uso off-label segundo a fonte."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "coccidioidomicose",
+    "cenario": "Coccidioidomicose",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "3 a 5 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "Até melhora; depois azol oral.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Grave não meníngea ou sem resposta a azol. Alguns recomendam 5 mg/kg/dia na grave."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "esporo-snc",
+    "cenario": "Esporotricose",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "SNC, 5 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 5,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "4 a 6 semanas; depois itraconazol, 12 meses ou mais.",
+    "observacoes": [
+     "Uso off-label segundo a fonte."
+    ],
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "esporo-grave",
+    "cenario": "Esporotricose",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Grave fora do SNC, 3 a 5 mg/kg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "Até resposta; depois itraconazol, 12 meses ou mais.",
+    "observacoes": [
+     "Uso off-label segundo a fonte."
+    ],
+    "revisado": true,
+    "peso": "real"
+   }
+  ],
+  "conferencia": {
+   "por": "médico responsável pelo banco",
+   "data": "2026-12-21"
+  }
+ },
+ {
+  "id": "anidulafungina",
+  "nome": "Anidulafungina",
+  "classe": "Antimicrobianos: antifúngicos",
+  "fontes": [],
+  "diluicoes": [],
+  "renal": {
+   "situacao": "sem_ajuste",
+   "texto": "Sem ajuste em qualquer grau, HD, peritoneal ou CRRT."
+  },
+  "hepatico": {
+   "situacao": "informado",
+   "texto": "Child-Pugh A a C: sem ajuste."
+  },
+  "obesidade": {
+   "texto": "IMC ≥ 40, ou peso real acima de 120 kg: 300 mg no dia 1 e depois 150 mg/dia. IMC de 30 a 39 até 120 kg: sem ajuste."
+  },
+  "preparo": [
+   "Reconstituir 50 mg com 15 mL ou 100 mg com 30 mL de água para injeção; diluir em 50 ou 100 mL de SF ou SG 5%, respectivamente (0,77 mg/mL).",
+   "Velocidade máxima de 84 mL/h nessa concentração. Não correr com outros fármacos ou eletrólitos."
+  ],
+  "diluente": {
+   "texto": "Só SF 0,9% ou SG 5%, até 0,77 mg/mL.",
+   "aceitos": [
+    "SF",
+    "SG"
+   ]
+  },
+  "alertas": [
+   {
+    "texto": "Contraindicada em hipersensibilidade a equinocandinas e na intolerância hereditária à frutose."
+   }
+  ],
+  "esquemas": [
+   {
+    "id": "candidemia-ataque",
+    "cenario": "Candidemia",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Ataque, dia 1, 200 mg",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 200,
+     "max": 200,
+     "unidade": "mg"
+    },
+    "observacoes": [
+     "Inclui candidíase disseminada, com ou sem neutropenia."
+    ],
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 1.1,
+      "unidade": "mg/min"
+     }
+    ]
+   },
+   {
+    "id": "candidemia",
+    "cenario": "Candidemia",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Manutenção, 100 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 100,
+     "max": 100,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "14 dias ou mais da primeira hemocultura negativa, com resolução de sintomas e da neutropenia; mais se metástase.",
+    "observacoes": [
+     "Inclui candidíase disseminada, com ou sem neutropenia."
+    ],
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 1.1,
+      "unidade": "mg/min"
+     }
+    ]
+   },
+   {
+    "id": "empirico-cti-ataque",
+    "cenario": "Suspeita de candidíase invasiva no CTI",
+    "contexto": [
+     "cti"
+    ],
+    "etapa": "Ataque, dia 1, 200 mg",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 200,
+     "max": 200,
+     "unidade": "mg"
+    },
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Não neutropênico. Não é rotina na sepse.",
+     "Considerar em febre ou hipotensão sem explicação apesar de antibiótico amplo, com fatores de risco."
+    ],
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 1.1,
+      "unidade": "mg/min"
+     }
+    ]
+   },
+   {
+    "id": "empirico-cti",
+    "cenario": "Suspeita de candidíase invasiva no CTI",
+    "contexto": [
+     "cti"
+    ],
+    "etapa": "Manutenção, 100 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 100,
+     "max": 100,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "2 semanas se melhorar. Considerar parar após 4 a 5 dias sem evidência nem resposta.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Não neutropênico. Não é rotina na sepse.",
+     "Considerar em febre ou hipotensão sem explicação apesar de antibiótico amplo, com fatores de risco."
+    ],
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 1.1,
+      "unidade": "mg/min"
+     }
+    ]
+   },
+   {
+    "id": "abdominal-ataque",
+    "cenario": "Candidíase intra-abdominal",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Ataque, dia 1, 200 mg",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 200,
+     "max": 200,
+     "unidade": "mg"
+    },
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 1.1,
+      "unidade": "mg/min"
+     }
+    ]
+   },
+   {
+    "id": "abdominal",
+    "cenario": "Candidíase intra-abdominal",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Manutenção, 100 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 100,
+     "max": 100,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "14 dias ou mais, até controle do foco e resolução.",
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 1.1,
+      "unidade": "mg/min"
+     }
+    ]
+   },
+   {
+    "id": "endocardite",
+    "cenario": "Endocardite por Candida",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "200 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 200,
+     "max": 200,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "6 semanas ou mais após a troca valvar; mais se abscesso, complicação ou sem cirurgia.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Passar para azol se estável, isolado sensível e hemocultura negativa."
+    ],
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 1.1,
+      "unidade": "mg/min"
+     }
+    ]
+   },
+   {
+    "id": "dispositivo-cardiaco",
+    "cenario": "Dispositivo cardíaco infectado por Candida",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "200 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 200,
+     "max": 200,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "Após retirada: 4 semanas ou mais (loja) ou 6 semanas ou mais (eletrodo).",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Passar para azol se estável, isolado sensível e hemocultura negativa."
+    ],
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 1.1,
+      "unidade": "mg/min"
+     }
+    ]
+   },
+   {
+    "id": "tromboflebite",
+    "cenario": "Tromboflebite supurativa por Candida",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "200 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 200,
+     "max": 200,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "Até retirar o cateter e resolver o trombo, e 2 semanas ou mais após negativar.",
+    "observacoes": [
+     "Uso off-label segundo a fonte."
+    ],
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 1.1,
+      "unidade": "mg/min"
+     }
+    ]
+   },
+   {
+    "id": "esofagica",
+    "cenario": "Candidíase esofágica ou orofaríngea",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Esofágica refratária, 200 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 200,
+     "max": 200,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "14 a 28 dias no total.",
+    "observacoes": [
+     "Refratária a fluconazol, com necessidade de via IV."
+    ],
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 1.1,
+      "unidade": "mg/min"
+     }
+    ]
+   },
+   {
+    "id": "orofaringea-ataque",
+    "cenario": "Candidíase esofágica ou orofaríngea",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Orofaríngea refratária. Ataque, dia 1, 200 mg",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 200,
+     "max": 200,
+     "unidade": "mg"
+    },
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Refratária a fluconazol, com necessidade de via IV."
+    ],
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 1.1,
+      "unidade": "mg/min"
+     }
+    ]
+   },
+   {
+    "id": "orofaringea",
+    "cenario": "Candidíase esofágica ou orofaríngea",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Orofaríngea refratária. Manutenção, 100 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 100,
+     "max": 100,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "14 a 28 dias no total.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Refratária a fluconazol, com necessidade de via IV."
+    ],
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 1.1,
+      "unidade": "mg/min"
+     }
+    ]
+   },
+   {
+    "id": "hepatoesplenica-ataque",
+    "cenario": "Candidíase hepatoesplênica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Ataque, dia 1, 200 mg",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 200,
+     "max": 200,
+     "unidade": "mg"
+    },
+    "observacoes": [
+     "Uso off-label segundo a fonte."
+    ],
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 1.1,
+      "unidade": "mg/min"
+     }
+    ]
+   },
+   {
+    "id": "hepatoesplenica",
+    "cenario": "Candidíase hepatoesplênica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Manutenção, 100 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 100,
+     "max": 100,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "Várias semanas; depois azol oral até resolver as lesões.",
+    "observacoes": [
+     "Uso off-label segundo a fonte."
+    ],
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 1.1,
+      "unidade": "mg/min"
+     }
+    ]
+   },
+   {
+    "id": "osteoarticular-ataque",
+    "cenario": "Candidíase osteoarticular",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Ataque, dia 1, 200 mg",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 200,
+     "max": 200,
+     "unidade": "mg"
+    },
+    "observacoes": [
+     "Uso off-label segundo a fonte."
+    ],
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 1.1,
+      "unidade": "mg/min"
+     }
+    ]
+   },
+   {
+    "id": "osteoarticular",
+    "cenario": "Candidíase osteoarticular",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Manutenção, 100 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 100,
+     "max": 100,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "2 semanas ou mais; no total, 6 a 12 meses na osteomielite e 6 semanas ou mais na artrite.",
+    "observacoes": [
+     "Uso off-label segundo a fonte."
+    ],
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 1.1,
+      "unidade": "mg/min"
+     }
+    ]
+   },
+   {
+    "id": "aspergilose-ataque",
+    "cenario": "Aspergilose invasiva",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Ataque, dia 1, 200 mg",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 200,
+     "max": 200,
+     "unidade": "mg"
+    },
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alternativa, em geral em combinação."
+    ],
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 1.1,
+      "unidade": "mg/min"
+     }
+    ]
+   },
+   {
+    "id": "aspergilose",
+    "cenario": "Aspergilose invasiva",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Manutenção, 100 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 100,
+     "max": 100,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "Mínimo de 6 a 12 semanas.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alternativa, em geral em combinação."
+    ],
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 1.1,
+      "unidade": "mg/min"
+     }
+    ]
+   },
+   {
+    "id": "neutropenia-ataque",
+    "cenario": "Neutropenia febril, antifúngico empírico",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Ataque, dia 1, 200 mg",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 200,
+     "max": 200,
+     "unidade": "mg"
+    },
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alternativa. Febre após 4 dias ou mais de antibiótico e neutropenia prevista por mais de 7 dias."
+    ],
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 1.1,
+      "unidade": "mg/min"
+     }
+    ]
+   },
+   {
+    "id": "neutropenia",
+    "cenario": "Neutropenia febril, antifúngico empírico",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Manutenção, 100 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 100,
+     "max": 100,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alternativa. Febre após 4 dias ou mais de antibiótico e neutropenia prevista por mais de 7 dias."
+    ],
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 1.1,
+      "unidade": "mg/min"
+     }
+    ]
+   },
+   {
+    "id": "profilaxia-hemato-ataque",
+    "cenario": "Profilaxia antifúngica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Hematológico ou TCTH. Ataque, dia 1, 200 mg",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 200,
+     "max": 200,
+     "unidade": "mg"
+    },
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alternativa, baixo risco de fungo filamentoso. Alguns dão só 100 mg/dia, sem ataque."
+    ],
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 1.1,
+      "unidade": "mg/min"
+     }
+    ]
+   },
+   {
+    "id": "profilaxia-hemato",
+    "cenario": "Profilaxia antifúngica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Hematológico ou TCTH. Manutenção, 100 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 100,
+     "max": 100,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "Pelo menos até resolver a neutropenia.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alternativa, baixo risco de fungo filamentoso. Alguns dão só 100 mg/dia, sem ataque."
+    ],
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 1.1,
+      "unidade": "mg/min"
+     }
+    ]
+   },
+   {
+    "id": "profilaxia-orgao-ataque",
+    "cenario": "Profilaxia antifúngica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Transplante de órgão sólido. Ataque, dia 1, 200 mg",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 200,
+     "max": 200,
+     "unidade": "mg"
+    },
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alternativa."
+    ],
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 1.1,
+      "unidade": "mg/min"
+     }
+    ]
+   },
+   {
+    "id": "profilaxia-orgao",
+    "cenario": "Profilaxia antifúngica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Transplante de órgão sólido. Manutenção, 100 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 100,
+     "max": 100,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "Conforme risco e protocolo do centro.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alternativa."
+    ],
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 1.1,
+      "unidade": "mg/min"
+     }
+    ]
+   }
+  ],
+  "conferencia": {
+   "por": "médico responsável pelo banco",
+   "data": "2026-12-21"
+  }
+ },
+ {
+  "id": "caspofungina",
+  "nome": "Caspofungina",
+  "classe": "Antimicrobianos: antifúngicos",
+  "fontes": [],
+  "diluicoes": [],
+  "renal": {
+   "situacao": "sem_ajuste",
+   "texto": "Não é dialisável; não repetir dose após a HD."
+  },
+  "hepatico": {
+   "situacao": "informado",
+   "texto": "Child-Pugh 7 a 9: ataque de 70 mg e manutenção de 35 mg por dia. Child-Pugh 5 a 6: sem ajuste. Acima de 9: sem experiência clínica."
+  },
+  "preparo": [
+   "Reconstituir o frasco com 10,8 mL de SF ou água para injeção.",
+   "Diluir em 250 mL de SF ou Ringer lactato, ou em volume menor até 0,5 mg/mL. Correr em cerca de 1 h."
+  ],
+  "diluente": {
+   "texto": "SF 0,9% ou Ringer lactato, até 0,5 mg/mL. Não usar soro glicosado: é instável.",
+   "aceitos": [
+    "SF"
+   ],
+   "conc_max": 0.5,
+   "conc_unidade": "mg/mL"
+  },
+  "alertas": [
+   {
+    "texto": "Com rifampicina, usar 70 mg por dia. Com fenitoína, carbamazepina, dexametasona, efavirenz ou nevirapina, considerar 70 mg por dia."
+   },
+   {
+    "texto": "Alteração de enzimas hepáticas, mais com ciclosporina."
+   },
+   {
+    "texto": "Contraindicada em hipersensibilidade ao produto."
+   }
+  ],
+  "esquemas": [
+   {
+    "id": "candidemia-ataque",
+    "cenario": "Candidemia ou candidíase invasiva",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Ataque, 70 mg no 1º dia",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 70,
+     "max": 70,
+     "unidade": "mg"
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "Dose única.",
+    "limites": [
+     {
+      "tipo": "concentracao",
+      "valor": 0.5,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Não é dialisável; não repetir dose após a HD."
+    },
+    "revisado": true
+   },
+   {
+    "id": "candidemia",
+    "cenario": "Candidemia ou candidíase invasiva",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Manutenção, 50 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 50,
+     "max": 50,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "14 dias ou mais após a última cultura positiva.",
+    "observacoes": [
+     "Inclui abscesso intra-abdominal, peritonite e infecção pleural."
+    ],
+    "limites": [
+     {
+      "tipo": "concentracao",
+      "valor": 0.5,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Não é dialisável; não repetir dose após a HD."
+    },
+    "revisado": true
+   },
+   {
+    "id": "neutropenia-ataque",
+    "cenario": "Neutropenia febril, empírico para fungo",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Ataque, 70 mg no 1º dia",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 70,
+     "max": 70,
+     "unidade": "mg"
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "Dose única.",
+    "limites": [
+     {
+      "tipo": "concentracao",
+      "valor": 0.5,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Não é dialisável; não repetir dose após a HD."
+    },
+    "revisado": true
+   },
+   {
+    "id": "neutropenia",
+    "cenario": "Neutropenia febril, empírico para fungo",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Manutenção, 50 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 50,
+     "max": 50,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "Até resolver a neutropenia. Se confirmar fungo, 14 dias ou mais após a última cultura positiva.",
+    "observacoes": [
+     "Se tolerar mas não responder, subir para 70 mg por dia."
+    ],
+    "limites": [
+     {
+      "tipo": "concentracao",
+      "valor": 0.5,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Não é dialisável; não repetir dose após a HD."
+    },
+    "revisado": true
+   },
+   {
+    "id": "aspergilose-ataque",
+    "cenario": "Aspergilose invasiva",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Ataque, 70 mg no 1º dia",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 70,
+     "max": 70,
+     "unidade": "mg"
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "Dose única.",
+    "limites": [
+     {
+      "tipo": "concentracao",
+      "valor": 0.5,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Não é dialisável; não repetir dose após a HD."
+    },
+    "revisado": true
+   },
+   {
+    "id": "aspergilose",
+    "cenario": "Aspergilose invasiva",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Manutenção, 50 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 50,
+     "max": 50,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "Conforme gravidade, imunossupressão e resposta.",
+    "observacoes": [
+     "A bula a indica para refratários ou intolerantes a outras terapias."
+    ],
+    "limites": [
+     {
+      "tipo": "concentracao",
+      "valor": 0.5,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Não é dialisável; não repetir dose após a HD."
+    },
+    "revisado": true
+   },
+   {
+    "id": "endocardite",
+    "cenario": "Endocardite por Candida",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "150 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 150,
+     "max": 150,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "6 semanas ou mais após a troca valvar.",
+    "observacoes": [
+     "Acima da dose de bula. Discutir com a infectologia."
+    ],
+    "limites": [
+     {
+      "tipo": "concentracao",
+      "valor": 0.5,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Não é dialisável; não repetir dose após a HD."
+    },
+    "revisado": true
+   },
+   {
+    "id": "osteomielite",
+    "cenario": "Osteomielite por Candida",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "50 a 70 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 50,
+     "max": 70,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "2 semanas ou mais; depois fluconazol 400 mg/dia por 6 a 12 meses.",
+    "limites": [
+     {
+      "tipo": "concentracao",
+      "valor": 0.5,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Não é dialisável; não repetir dose após a HD."
+    },
+    "revisado": true
+   },
+   {
+    "id": "esofago",
+    "cenario": "Candidíase esofágica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "50 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 50,
+     "max": 50,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "7 a 14 dias após resolver os sintomas.",
+    "observacoes": [
+     "A bula não usa ataque; a IDSA usa 70 mg no primeiro dia."
+    ],
+    "limites": [
+     {
+      "tipo": "concentracao",
+      "valor": 0.5,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Não é dialisável; não repetir dose após a HD."
+    },
+    "revisado": true
+   }
+  ],
+  "conferencia": {
+   "por": "médico responsável pelo banco",
+   "data": "2026-12-21"
+  }
+ },
+ {
+  "id": "fluconazol",
+  "nome": "Fluconazol",
+  "classe": "Antimicrobianos: antifúngicos",
+  "fontes": [],
+  "diluicoes": [],
+  "renal": {
+   "situacao": "faixas",
+   "medida": "ClCr",
+   "faixas": [
+    {
+     "min": null,
+     "max": 50,
+     "acao": "fator",
+     "fator": 0.5
+    },
+    {
+     "min": 50,
+     "max": null,
+     "acao": "sem_ajuste"
+    }
+   ],
+   "hdi": {
+    "acao": "dose",
+    "intervalo_h": {
+     "min": 48,
+     "max": 72
+    },
+    "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+   },
+   "dp": {
+    "acao": "fator",
+    "fator": 0.5
+   },
+   "crrt": {
+    "acao": "texto",
+    "texto": "a fonte converte pela dose habitual: 200 mg/dia vira 400 mg/dia; 400 vira 800, após ataque de 800; 800 vira 1200, após ataque de 1200."
+   }
+  },
+  "hepatico": {
+   "situacao": "informado",
+   "texto": "Child-Pugh A a C: sem ajuste."
+  },
+  "obesidade": {
+   "texto": "IMC ≥ 30: peso real. Na candidíase invasiva, 12 mg/kg no dia 1 (até 1600 mg) e depois 6 mg/kg/dia (até 800 a 1600 mg, teto mal definido). Fora do crítico, o ataque pode ser omitido."
+  },
+  "alertas": [
+   {
+    "texto": "Contraindicado com substratos de CYP3A4 que prolongam o QT (ex.: eritromicina, pimozida, quinidina)."
+   },
+   {
+    "texto": "Muitas interações: conferir a prescrição."
+   }
+  ],
+  "esquemas": [
+   {
+    "id": "candidemia-ataque",
+    "cenario": "Candidemia",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Ataque, dia 1, 800 mg",
+    "via": "IV ou VO",
+    "tipo": "bolus",
+    "dose": {
+     "min": 800,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "administracao": [
+     "IV: correr em 1 a 2 horas ou mais, até 200 mg/h."
+    ],
+    "observacoes": [
+     "Abaixo de 50 ou acima de 90 kg, considerar a dose por peso.",
+     "Alternativa. Só se não crítico e com baixo risco de resistência; em neutropênico, também sem azol prévio."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Ataque ou dose única: 100% da dose, em qualquer função renal. Ajustar só a manutenção."
+    },
+    "revisado": true,
+    "dose_alternativa": {
+     "min": 12,
+     "max": 12,
+     "unidade": "mg/kg"
+    },
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 200,
+      "unidade": "mg/h"
+     }
+    ]
+   },
+   {
+    "id": "candidemia",
+    "cenario": "Candidemia",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Manutenção, 400 mg a cada 24 h",
+    "via": "IV ou VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "14 dias ou mais da primeira hemocultura negativa e com resolução dos sintomas; mais se metástase.",
+    "administracao": [
+     "IV: correr em 1 a 2 horas ou mais, até 200 mg/h."
+    ],
+    "observacoes": [
+     "Abaixo de 50 ou acima de 90 kg, considerar a dose por peso.",
+     "Alternativa. Só se não crítico e com baixo risco de resistência; em neutropênico, também sem azol prévio."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 800,
+       "max": 800,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 800 mg antes. Pode dividir em 2 tomadas."
+     }
+    },
+    "revisado": true,
+    "dose_alternativa": {
+     "min": 6,
+     "max": 6,
+     "unidade": "mg/kg"
+    },
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 200,
+      "unidade": "mg/h"
+     }
+    ]
+   },
+   {
+    "id": "candidemia-glabrata",
+    "cenario": "Candidemia",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "C. glabrata sensível, 800 mg a cada 24 h",
+    "via": "IV ou VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 800,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "14 dias ou mais da primeira hemocultura negativa e com resolução dos sintomas; mais se metástase.",
+    "administracao": [
+     "IV: correr em 1 a 2 horas ou mais, até 200 mg/h."
+    ],
+    "observacoes": [
+     "Abaixo de 50 ou acima de 90 kg, considerar a dose por peso.",
+     "Após identificar a espécie, ou como sequência oral."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 1200,
+       "max": 1200,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 1200 mg antes. Pode dividir em 2 tomadas."
+     }
+    },
+    "revisado": true,
+    "dose_alternativa": {
+     "min": 12,
+     "max": 12,
+     "unidade": "mg/kg"
+    },
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 200,
+      "unidade": "mg/h"
+     }
+    ]
+   },
+   {
+    "id": "candidemia-vo",
+    "cenario": "Candidemia",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Sequência oral, exceto C. glabrata, 400 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "14 dias ou mais da primeira hemocultura negativa e com resolução dos sintomas; mais se metástase.",
+    "observacoes": [
+     "Abaixo de 50 ou acima de 90 kg, considerar a dose por peso.",
+     "Após 5 a 7 dias, se estável, hemocultura negativa e isolado sensível."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 800,
+       "max": 800,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 800 mg antes. Pode dividir em 2 tomadas."
+     }
+    },
+    "revisado": true,
+    "dose_alternativa": {
+     "min": 6,
+     "max": 6,
+     "unidade": "mg/kg"
+    },
+    "peso": "real"
+   },
+   {
+    "id": "abdominal-ataque",
+    "cenario": "Candidíase intra-abdominal",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Ataque, dia 1, 800 mg",
+    "via": "IV ou VO",
+    "tipo": "bolus",
+    "dose": {
+     "min": 800,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "administracao": [
+     "IV: correr em 1 a 2 horas ou mais, até 200 mg/h."
+    ],
+    "observacoes": [
+     "Abaixo de 50 ou acima de 90 kg, considerar a dose por peso.",
+     "Alternativa à equinocandina se não crítico, sem azol prévio e com baixo risco de resistência; ou sequência com sensibilidade confirmada."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Ataque ou dose única: 100% da dose, em qualquer função renal. Ajustar só a manutenção."
+    },
+    "revisado": true,
+    "dose_alternativa": {
+     "min": 12,
+     "max": 12,
+     "unidade": "mg/kg"
+    },
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 200,
+      "unidade": "mg/h"
+     }
+    ]
+   },
+   {
+    "id": "abdominal",
+    "cenario": "Candidíase intra-abdominal",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Manutenção, 400 mg a cada 24 h",
+    "via": "IV ou VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "14 dias ou mais, conforme controle do foco e resposta.",
+    "administracao": [
+     "IV: correr em 1 a 2 horas ou mais, até 200 mg/h."
+    ],
+    "observacoes": [
+     "Abaixo de 50 ou acima de 90 kg, considerar a dose por peso.",
+     "Alternativa à equinocandina se não crítico, sem azol prévio e com baixo risco de resistência; ou sequência com sensibilidade confirmada."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 800,
+       "max": 800,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 800 mg antes. Pode dividir em 2 tomadas."
+     }
+    },
+    "revisado": true,
+    "dose_alternativa": {
+     "min": 6,
+     "max": 6,
+     "unidade": "mg/kg"
+    },
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 200,
+      "unidade": "mg/h"
+     }
+    ]
+   },
+   {
+    "id": "endocardite",
+    "cenario": "Endocardite ou dispositivo cardíaco infectado por Candida",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Sequência, 400 a 800 mg a cada 24 h",
+    "via": "IV ou VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "Dispositivo após retirada: 4 semanas (loja) ou 6 ou mais (eletrodo). Endocardite: 6 semanas ou mais após a cirurgia.",
+    "administracao": [
+     "IV: correr em 1 a 2 horas ou mais, até 200 mg/h."
+    ],
+    "observacoes": [
+     "Abaixo de 50 ou acima de 90 kg, considerar a dose por peso.",
+     "Após resposta inicial, com hemocultura negativa. Supressão prolongada em prótese, valva não trocada ou dispositivo mantido."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a fonte converte pela dose habitual: 200 mg/dia vira 400 mg/dia; 400 vira 800, após ataque de 800; 800 vira 1200, após ataque de 1200."
+     }
+    },
+    "revisado": true,
+    "dose_alternativa": {
+     "min": 6,
+     "max": 12,
+     "unidade": "mg/kg"
+    },
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 200,
+      "unidade": "mg/h"
+     }
+    ]
+   },
+   {
+    "id": "snc",
+    "cenario": "Candidíase do SNC",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Sequência, 400 a 800 mg a cada 24 h",
+    "via": "IV ou VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "Até resolver sintomas, liquor e imagem.",
+    "administracao": [
+     "IV: correr em 1 a 2 horas ou mais, até 200 mg/h."
+    ],
+    "observacoes": [
+     "Abaixo de 50 ou acima de 90 kg, considerar a dose por peso."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a fonte converte pela dose habitual: 200 mg/dia vira 400 mg/dia; 400 vira 800, após ataque de 800; 800 vira 1200, após ataque de 1200."
+     }
+    },
+    "revisado": true,
+    "dose_alternativa": {
+     "min": 6,
+     "max": 12,
+     "unidade": "mg/kg"
+    },
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 200,
+      "unidade": "mg/h"
+     }
+    ]
+   },
+   {
+    "id": "endoftalmite-ataque",
+    "cenario": "Endoftalmite por Candida, endógena",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Ataque, dia 1, 800 mg",
+    "via": "IV ou VO",
+    "tipo": "bolus",
+    "dose": {
+     "min": 800,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "administracao": [
+     "IV: correr em 1 a 2 horas ou mais, até 200 mg/h."
+    ],
+    "observacoes": [
+     "Abaixo de 50 ou acima de 90 kg, considerar a dose por peso."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Ataque ou dose única: 100% da dose, em qualquer função renal. Ajustar só a manutenção."
+    },
+    "revisado": true,
+    "dose_alternativa": {
+     "min": 12,
+     "max": 12,
+     "unidade": "mg/kg"
+    },
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 200,
+      "unidade": "mg/h"
+     }
+    ]
+   },
+   {
+    "id": "endoftalmite",
+    "cenario": "Endoftalmite por Candida, endógena",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Manutenção, 400 a 800 mg a cada 24 h",
+    "via": "IV ou VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "4 a 6 semanas ou mais, até resolver ao exame.",
+    "administracao": [
+     "IV: correr em 1 a 2 horas ou mais, até 200 mg/h."
+    ],
+    "observacoes": [
+     "Abaixo de 50 ou acima de 90 kg, considerar a dose por peso.",
+     "Com vitreíte ou acometimento macular, associar antifúngico intravítreo."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a fonte converte pela dose habitual: 200 mg/dia vira 400 mg/dia; 400 vira 800, após ataque de 800; 800 vira 1200, após ataque de 1200."
+     }
+    },
+    "revisado": true,
+    "dose_alternativa": {
+     "min": 6,
+     "max": 12,
+     "unidade": "mg/kg"
+    },
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 200,
+      "unidade": "mg/h"
+     }
+    ]
+   },
+   {
+    "id": "esofagica-ataque",
+    "cenario": "Candidíase esofágica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Dia 1, 400 mg",
+    "via": "IV ou VO",
+    "tipo": "bolus",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "administracao": [
+     "IV: correr em 1 a 2 horas ou mais, até 200 mg/h."
+    ],
+    "observacoes": [
+     "Abaixo de 50 ou acima de 90 kg, considerar a dose por peso."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Ataque ou dose única: 100% da dose, em qualquer função renal. Ajustar só a manutenção."
+    },
+    "revisado": true,
+    "dose_alternativa": {
+     "min": 6,
+     "max": 6,
+     "unidade": "mg/kg"
+    },
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 200,
+      "unidade": "mg/h"
+     }
+    ]
+   },
+   {
+    "id": "esofagica",
+    "cenario": "Candidíase esofágica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Manutenção, 200 a 400 mg a cada 24 h",
+    "via": "IV ou VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 200,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "14 a 21 dias.",
+    "administracao": [
+     "IV: correr em 1 a 2 horas ou mais, até 200 mg/h."
+    ],
+    "observacoes": [
+     "Abaixo de 50 ou acima de 90 kg, considerar a dose por peso.",
+     "Sem resposta em 1 semana com C. albicans, alguns usam 800 mg/dia."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a fonte converte pela dose habitual: 200 mg/dia vira 400 mg/dia; 400 vira 800, após ataque de 800; 800 vira 1200, após ataque de 1200."
+     }
+    },
+    "revisado": true,
+    "dose_alternativa": {
+     "min": 3,
+     "max": 6,
+     "unidade": "mg/kg"
+    },
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 200,
+      "unidade": "mg/h"
+     }
+    ]
+   },
+   {
+    "id": "esofagica-supressao",
+    "cenario": "Candidíase esofágica",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Supressão, 100 a 200 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 100,
+     "max": 200,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "observacoes": [
+     "Só em imunossuprimido com muitas recorrências, até recuperação imune."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a fonte converte pela dose habitual: 200 mg/dia vira 400 mg/dia; 400 vira 800, após ataque de 800; 800 vira 1200, após ataque de 1200."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "oro-ataque",
+    "cenario": "Candidíase orofaríngea",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Dia 1, 200 mg",
+    "via": "IV ou VO",
+    "tipo": "bolus",
+    "dose": {
+     "min": 200,
+     "max": 200,
+     "unidade": "mg"
+    },
+    "administracao": [
+     "IV: correr em 1 a 2 horas ou mais, até 200 mg/h."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Ataque ou dose única: 100% da dose, em qualquer função renal. Ajustar só a manutenção."
+    },
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 200,
+      "unidade": "mg/h"
+     }
+    ]
+   },
+   {
+    "id": "orofaringea",
+    "cenario": "Candidíase orofaríngea",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Manutenção, 100 a 200 mg a cada 24 h",
+    "via": "IV ou VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 100,
+     "max": 200,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "7 a 14 dias.",
+    "administracao": [
+     "IV: correr em 1 a 2 horas ou mais, até 200 mg/h."
+    ],
+    "observacoes": [
+     "Moderada a grave, falha do tópico ou recorrente. Sem resposta, alguns usam 400 mg/dia."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a fonte converte pela dose habitual: 200 mg/dia vira 400 mg/dia; 400 vira 800, após ataque de 800; 800 vira 1200, após ataque de 1200."
+     }
+    },
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 200,
+      "unidade": "mg/h"
+     }
+    ]
+   },
+   {
+    "id": "oro-supressao",
+    "cenario": "Candidíase orofaríngea",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Supressão, 100 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 100,
+     "max": 100,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "observacoes": [
+     "Só em imunossuprimido com muitas recorrências, até recuperação imune."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a fonte converte pela dose habitual: 200 mg/dia vira 400 mg/dia; 400 vira 800, após ataque de 800; 800 vira 1200, após ataque de 1200."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "hepatoesplenica",
+    "cenario": "Candidíase hepatoesplênica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Sequência oral, 400 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "Até resolver as lesões (em geral meses) e durante a imunossupressão.",
+    "observacoes": [
+     "Abaixo de 50 ou acima de 90 kg, considerar a dose por peso."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 800,
+       "max": 800,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 800 mg antes. Pode dividir em 2 tomadas."
+     }
+    },
+    "revisado": true,
+    "dose_alternativa": {
+     "min": 6,
+     "max": 6,
+     "unidade": "mg/kg"
+    },
+    "peso": "real"
+   },
+   {
+    "id": "osteoarticular",
+    "cenario": "Candidíase osteoarticular",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "400 mg a cada 24 h",
+    "via": "IV ou VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "Osteomielite: 6 a 12 meses. Artrite: 6 semanas.",
+    "administracao": [
+     "IV: correr em 1 a 2 horas ou mais, até 200 mg/h."
+    ],
+    "observacoes": [
+     "Abaixo de 50 ou acima de 90 kg, considerar a dose por peso.",
+     "Pode iniciar com 2 semanas de anfotericina lipídica ou equinocandina. Prótese mantida: supressão crônica."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 800,
+       "max": 800,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 800 mg antes. Pode dividir em 2 tomadas."
+     }
+    },
+    "revisado": true,
+    "dose_alternativa": {
+     "min": 6,
+     "max": 6,
+     "unidade": "mg/kg"
+    },
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 200,
+      "unidade": "mg/h"
+     }
+    ]
+   },
+   {
+    "id": "tromboflebite",
+    "cenario": "Tromboflebite supurativa por Candida",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "400 a 800 mg a cada 24 h",
+    "via": "IV ou VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "2 semanas ou mais após negativar a hemocultura.",
+    "administracao": [
+     "IV: correr em 1 a 2 horas ou mais, até 200 mg/h."
+    ],
+    "observacoes": [
+     "Abaixo de 50 ou acima de 90 kg, considerar a dose por peso."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a fonte converte pela dose habitual: 200 mg/dia vira 400 mg/dia; 400 vira 800, após ataque de 800; 800 vira 1200, após ataque de 1200."
+     }
+    },
+    "revisado": true,
+    "dose_alternativa": {
+     "min": 6,
+     "max": 12,
+     "unidade": "mg/kg"
+    },
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 200,
+      "unidade": "mg/h"
+     }
+    ]
+   },
+   {
+    "id": "candiduria-procedimento",
+    "cenario": "Candidíase urinária",
+    "contexto": [
+     "procedimento",
+     "enfermaria"
+    ],
+    "etapa": "Assintomática com procedimento urológico, 400 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "Vários dias antes e depois.",
+    "observacoes": [
+     "Abaixo de 50 ou acima de 90 kg, considerar a dose por peso.",
+     "Assintomática com neutropenia: tratar como candidemia."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 800,
+       "max": 800,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 800 mg antes. Pode dividir em 2 tomadas."
+     }
+    },
+    "revisado": true,
+    "dose_alternativa": {
+     "min": 6,
+     "max": 6,
+     "unidade": "mg/kg"
+    },
+    "peso": "real"
+   },
+   {
+    "id": "cistite",
+    "cenario": "Candidíase urinária",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Cistite sintomática, 200 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 200,
+     "max": 200,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "2 semanas.",
+    "observacoes": [
+     "Abaixo de 50 ou acima de 90 kg, considerar a dose por peso."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 400,
+       "max": 400,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      }
+     }
+    },
+    "revisado": true,
+    "dose_alternativa": {
+     "min": 3,
+     "max": 3,
+     "unidade": "mg/kg"
+    },
+    "peso": "real"
+   },
+   {
+    "id": "pielonefrite",
+    "cenario": "Candidíase urinária",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Pielonefrite, 200 a 400 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 200,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "2 semanas.",
+    "observacoes": [
+     "Abaixo de 50 ou acima de 90 kg, considerar a dose por peso."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a fonte converte pela dose habitual: 200 mg/dia vira 400 mg/dia; 400 vira 800, após ataque de 800; 800 vira 1200, após ataque de 1200."
+     }
+    },
+    "revisado": true,
+    "dose_alternativa": {
+     "min": 3,
+     "max": 6,
+     "unidade": "mg/kg"
+    },
+    "peso": "real"
+   },
+   {
+    "id": "bola-fungica",
+    "cenario": "Candidíase urinária",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Com bola fúngica, 200 a 400 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 200,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "observacoes": [
+     "Abaixo de 50 ou acima de 90 kg, considerar a dose por peso.",
+     "Com tratamento cirúrgico e, se houver nefrostomia, irrigação com anfotericina B desoxicolato."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a fonte converte pela dose habitual: 200 mg/dia vira 400 mg/dia; 400 vira 800, após ataque de 800; 800 vira 1200, após ataque de 1200."
+     }
+    },
+    "revisado": true,
+    "dose_alternativa": {
+     "min": 3,
+     "max": 6,
+     "unidade": "mg/kg"
+    },
+    "peso": "real"
+   },
+   {
+    "id": "vulvo-leve",
+    "cenario": "Candidíase vulvovaginal",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Leve a moderada, 150 mg dose única",
+    "via": "VO",
+    "tipo": "bolus",
+    "dose": {
+     "min": 150,
+     "max": 150,
+     "unidade": "mg"
+    },
+    "observacoes": [
+     "Não usar em C. glabrata nem C. krusei.",
+     "Se persistir, alguns repetem 150 mg após 72 h."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Ataque ou dose única: 100% da dose, em qualquer função renal. Ajustar só a manutenção."
+    },
+    "revisado": true
+   },
+   {
+    "id": "vulvo-grave",
+    "cenario": "Candidíase vulvovaginal",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Grave ou imunossupressão, 150 mg a cada 72 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 150,
+     "max": 150,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 72,
+     "max": 72
+    },
+    "duracao": "2 ou 3 doses.",
+    "observacoes": [
+     "Não usar em C. glabrata nem C. krusei."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a fonte converte pela dose habitual: 200 mg/dia vira 400 mg/dia; 400 vira 800, após ataque de 800; 800 vira 1200, após ataque de 1200."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "dp-ataque",
+    "cenario": "Peritonite fúngica na diálise peritoneal",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Dia 1, 200 mg",
+    "via": "IV ou VO",
+    "tipo": "bolus",
+    "dose": {
+     "min": 200,
+     "max": 200,
+     "unidade": "mg"
+    },
+    "administracao": [
+     "IV: correr em 1 a 2 horas ou mais, até 200 mg/h."
+    ],
+    "observacoes": [
+     "VO é a via preferida."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Dose já definida para paciente em diálise peritoneal."
+    },
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 200,
+      "unidade": "mg/h"
+     }
+    ]
+   },
+   {
+    "id": "dp",
+    "cenario": "Peritonite fúngica na diálise peritoneal",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Manutenção, 100 a 200 mg a cada 24 h",
+    "via": "IV ou VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 100,
+     "max": 200,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "2 a 4 semanas após retirar o cateter.",
+    "administracao": [
+     "IV: correr em 1 a 2 horas ou mais, até 200 mg/h."
+    ],
+    "observacoes": [
+     "VO é a via preferida."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Dose já definida para paciente em diálise peritoneal."
+    },
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 200,
+      "unidade": "mg/h"
+     }
+    ]
+   },
+   {
+    "id": "prof-cti-ataque",
+    "cenario": "Profilaxia antifúngica",
+    "contexto": [
+     "cti"
+    ],
+    "etapa": "CTI de alto risco, ataque, 800 mg",
+    "via": "IV ou VO",
+    "tipo": "bolus",
+    "dose": {
+     "min": 800,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "administracao": [
+     "IV: correr em 1 a 2 horas ou mais, até 200 mg/h."
+    ],
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Abaixo de 50 ou acima de 90 kg, considerar a dose por peso.",
+     "Só em unidade com candidíase invasiva acima de 5%, em paciente de alto risco."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Ataque ou dose única: 100% da dose, em qualquer função renal. Ajustar só a manutenção."
+    },
+    "revisado": true,
+    "dose_alternativa": {
+     "min": 12,
+     "max": 12,
+     "unidade": "mg/kg"
+    },
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 200,
+      "unidade": "mg/h"
+     }
+    ]
+   },
+   {
+    "id": "prof-cti",
+    "cenario": "Profilaxia antifúngica",
+    "contexto": [
+     "cti"
+    ],
+    "etapa": "CTI de alto risco, 400 mg a cada 24 h",
+    "via": "IV ou VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "administracao": [
+     "IV: correr em 1 a 2 horas ou mais, até 200 mg/h."
+    ],
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Abaixo de 50 ou acima de 90 kg, considerar a dose por peso.",
+     "Só em unidade com candidíase invasiva acima de 5%, em paciente de alto risco."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 800,
+       "max": 800,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 800 mg antes. Pode dividir em 2 tomadas."
+     }
+    },
+    "revisado": true,
+    "dose_alternativa": {
+     "min": 6,
+     "max": 6,
+     "unidade": "mg/kg"
+    },
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 200,
+      "unidade": "mg/h"
+     }
+    ]
+   },
+   {
+    "id": "prof-hemato",
+    "cenario": "Profilaxia antifúngica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Hematológico ou TCTH, 200 a 400 mg a cada 24 h",
+    "via": "IV ou VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 200,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "Pelo menos até resolver a neutropenia.",
+    "administracao": [
+     "IV: correr em 1 a 2 horas ou mais, até 200 mg/h."
+    ],
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Sem indicação de cobrir fungo filamentoso. Alguns preferem 400 mg."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a fonte converte pela dose habitual: 200 mg/dia vira 400 mg/dia; 400 vira 800, após ataque de 800; 800 vira 1200, após ataque de 1200."
+     }
+    },
+    "revisado": true,
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 200,
+      "unidade": "mg/h"
+     }
+    ]
+   },
+   {
+    "id": "prof-orgao",
+    "cenario": "Profilaxia antifúngica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Transplante de órgão sólido, 400 mg a cada 24 h",
+    "via": "IV ou VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "Conforme o centro.",
+    "administracao": [
+     "IV: correr em 1 a 2 horas ou mais, até 200 mg/h."
+    ],
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Abaixo de 50 ou acima de 90 kg, considerar a dose por peso.",
+     "Iniciar no perioperatório, em alto risco."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 800,
+       "max": 800,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 800 mg antes. Pode dividir em 2 tomadas."
+     }
+    },
+    "revisado": true,
+    "dose_alternativa": {
+     "min": 6,
+     "max": 6,
+     "unidade": "mg/kg"
+    },
+    "peso": "real",
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 200,
+      "unidade": "mg/h"
+     }
+    ]
+   },
+   {
+    "id": "prof-dp",
+    "cenario": "Profilaxia antifúngica",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Diálise peritoneal em uso de antibiótico, 100 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 100,
+     "max": 100,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "Durante o antibiótico; estender 3 dias após aminoglicosídeo ou 7 após vancomicina.",
+    "observacoes": [
+     "Ou 200 mg em dias alternados."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Dose já definida para paciente em diálise peritoneal."
+    },
+    "revisado": true
+   },
+   {
+    "id": "cripto-inducao-anfo",
+    "cenario": "Meningite criptocócica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Indução com anfotericina B, 800 a 1200 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 800,
+     "max": 1200,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "2 semanas ou mais.",
+    "observacoes": [
+     "Se flucitosina indisponível ou não tolerada. Prolongar se não melhorar ou liquor persistir positivo."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a fonte converte pela dose habitual: 200 mg/dia vira 400 mg/dia; 400 vira 800, após ataque de 800; 800 vira 1200, após ataque de 1200."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "cripto-inducao-flu",
+    "cenario": "Meningite criptocócica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Indução com flucitosina, HIV, 1200 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1200,
+     "max": 1200,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "2 semanas ou mais.",
+    "observacoes": [
+     "Se anfotericina indisponível ou não tolerada."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a fonte converte pela dose habitual: 200 mg/dia vira 400 mg/dia; 400 vira 800, após ataque de 800; 800 vira 1200, após ataque de 1200."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "cripto-inducao-flu-nhiv",
+    "cenario": "Meningite criptocócica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Indução com flucitosina, sem HIV, 800 a 1200 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 800,
+     "max": 1200,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "2 a 10 semanas.",
+    "observacoes": [
+     "Se anfotericina indisponível ou não tolerada."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a fonte converte pela dose habitual: 200 mg/dia vira 400 mg/dia; 400 vira 800, após ataque de 800; 800 vira 1200, após ataque de 1200."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "cripto-dose-unica",
+    "cenario": "Meningite criptocócica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Com anfotericina lipossomal dose única e flucitosina, 1200 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1200,
+     "max": 1200,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "2 semanas.",
+    "observacoes": [
+     "HIV, preferido em locais com poucos recursos."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a fonte converte pela dose habitual: 200 mg/dia vira 400 mg/dia; 400 vira 800, após ataque de 800; 800 vira 1200, após ataque de 1200."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "cripto-mono",
+    "cenario": "Meningite criptocócica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Monoterapia, 1200 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1200,
+     "max": 1200,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "HIV: 2 semanas ou mais. Sem HIV: 10 semanas ou mais.",
+    "observacoes": [
+     "Menos eficaz; só se não houver anfotericina nem flucitosina."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a fonte converte pela dose habitual: 200 mg/dia vira 400 mg/dia; 400 vira 800, após ataque de 800; 800 vira 1200, após ataque de 1200."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "cripto-consolidacao-hiv",
+    "cenario": "Meningite criptocócica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Consolidação, HIV, 800 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 800,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "8 semanas ou mais.",
+    "observacoes": [
+     "Considerar 400 mg/dia se induziu com anfotericina e flucitosina, liquor negativo em 2 semanas e em TARV."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 1200,
+       "max": 1200,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 1200 mg antes. Pode dividir em 2 tomadas."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "cripto-consolidacao",
+    "cenario": "Meningite criptocócica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Consolidação, sem HIV, 400 a 800 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "8 semanas.",
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a fonte converte pela dose habitual: 200 mg/dia vira 400 mg/dia; 400 vira 800, após ataque de 800; 800 vira 1200, após ataque de 1200."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "cripto-manutencao-hiv",
+    "cenario": "Meningite criptocócica",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Manutenção, HIV, 200 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 200,
+     "max": 200,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "12 meses ou mais; parar se assintomático, CD4 ≥ 100 e carga viral suprimida.",
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 400,
+       "max": 400,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      }
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "cripto-manutencao",
+    "cenario": "Meningite criptocócica",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Manutenção, sem HIV, 200 a 400 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 200,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "6 a 12 meses.",
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a fonte converte pela dose habitual: 200 mg/dia vira 400 mg/dia; 400 vira 800, após ataque de 800; 800 vira 1200, após ataque de 1200."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "cripto-pulmonar",
+    "cenario": "Criptococose pulmonar",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Leve a moderada, 400 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "6 a 12 meses.",
+    "observacoes": [
+     "Uso off-label segundo a fonte."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 800,
+       "max": 800,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 800 mg antes. Pode dividir em 2 tomadas."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "cripto-pulmonar-grave",
+    "cenario": "Criptococose pulmonar",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Grave, consolidação, 400 a 800 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "8 semanas; depois 200 mg/dia até completar cerca de 12 meses.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Após indução com anfotericina lipídica e flucitosina."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a fonte converte pela dose habitual: 200 mg/dia vira 400 mg/dia; 400 vira 800, após ataque de 800; 800 vira 1200, após ataque de 1200."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "cripto-antigenemia",
+    "cenario": "Antigenemia criptocócica assintomática no HIV",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Inicial, 800 a 1200 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 800,
+     "max": 1200,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "2 semanas; depois 400 a 800 mg/dia por 10 semanas e 200 mg/dia até 6 meses.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Só com título abaixo de 1:640 (fluxo lateral). Acima disso, tratar como meningite."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a fonte converte pela dose habitual: 200 mg/dia vira 400 mg/dia; 400 vira 800, após ataque de 800; 800 vira 1200, após ataque de 1200."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "cocci-meningite",
+    "cenario": "Coccidioidomicose",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Meningite, 800 a 1200 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 800,
+     "max": 1200,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "Por toda a vida.",
+    "observacoes": [
+     "Uso off-label segundo a fonte."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a fonte converte pela dose habitual: 200 mg/dia vira 400 mg/dia; 400 vira 800, após ataque de 800; 800 vira 1200, após ataque de 1200."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "cocci-pneumonia",
+    "cenario": "Coccidioidomicose",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Pneumonia, 400 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "3 a 6 meses; cavitária crônica, 12 meses ou mais.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Na doença grave, iniciar com anfotericina B.",
+     "Alguns recomendam 800 mg/dia."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 800,
+       "max": 800,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 800 mg antes. Pode dividir em 2 tomadas."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "cocci-osso",
+    "cenario": "Coccidioidomicose",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Osso ou articulação, 800 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 800,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "3 anos ou mais.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Na doença grave, iniciar com anfotericina B."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 1200,
+       "max": 1200,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 1200 mg antes. Pode dividir em 2 tomadas."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "cocci-partes-moles",
+    "cenario": "Coccidioidomicose",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Partes moles, 400 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "6 a 12 meses ou mais.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alguns usam até 800 mg/dia."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 800,
+       "max": 800,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 800 mg antes. Pode dividir em 2 tomadas."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "blasto-snc",
+    "cenario": "Blastomicose",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "SNC, sequência, 800 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 800,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "12 meses ou mais, até normalizar o liquor.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alternativa."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 1200,
+       "max": 1200,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 1200 mg antes. Pode dividir em 2 tomadas."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "blasto-pulmonar",
+    "cenario": "Blastomicose",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Pulmonar, 400 a 800 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "6 a 12 meses.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Só se não tolerar itraconazol."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Dose cheia só após cada sessão, 3 vezes por semana. Alternativa: metade da dose todo dia, após a HD nos dias de sessão."
+     },
+     "dp": {
+      "acao": "fator",
+      "fator": 0.5
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a fonte converte pela dose habitual: 200 mg/dia vira 400 mg/dia; 400 vira 800, após ataque de 800; 800 vira 1200, após ataque de 1200."
+     }
+    },
+    "revisado": true
+   }
+  ],
+  "conferencia": {
+   "por": "médico responsável pelo banco",
+   "data": "2026-12-21"
+  }
+ },
+ {
   "id": "micafungina",
   "nome": "Micafungina",
   "classe": "Antimicrobianos: antifúngicos",
@@ -3915,6 +12944,5503 @@ const motor = criarMotor([
      "Uso off-label segundo a fonte.",
      "Alternativa."
     ],
+    "revisado": true
+   }
+  ],
+  "conferencia": {
+   "por": "médico responsável pelo banco",
+   "data": "2026-12-21"
+  }
+ },
+ {
+  "id": "aciclovir",
+  "nome": "Aciclovir",
+  "classe": "Antimicrobianos: antivirais",
+  "fontes": [],
+  "diluicoes": [],
+  "renal": {
+   "situacao": "texto",
+   "texto": "Ajuste em cada esquema: a tabela depende da dose habitual. Vigiar neurotoxicidade."
+  },
+  "hepatico": {
+   "situacao": "informado",
+   "texto": "Child-Pugh A a C: sem ajuste."
+  },
+  "obesidade": {
+   "texto": "IMC ≥ 30: peso ideal, para evitar lesão renal. IMC ≥ 40 e muito grave (ex.: encefalite): considerar peso ajustado.",
+   "faixas": [
+    {
+     "imc_min": 30,
+     "peso": "ideal"
+    }
+   ]
+  },
+  "preparo": [
+   "Diluir em SF 0,9% ou SG 5% até no máximo 7 mg/mL e correr em 1 hora. Acima de 10 mg/mL, mais flebite."
+  ],
+  "diluente": {
+   "texto": "SF 0,9% ou SG 5%, até 7 mg/mL.",
+   "aceitos": [
+    "SF",
+    "SG"
+   ]
+  },
+  "alertas": [
+   {
+    "texto": "Infusão rápida ou desidratação: risco de cristalúria e lesão renal. Se houver LRA, trocar o antiviral se possível e hidratar."
+   },
+   {
+    "texto": "Vesicante: evitar extravasamento. Não fazer IM nem SC."
+   }
+  ],
+  "esquemas": [
+   {
+    "id": "encefalite-hsv",
+    "cenario": "Encefalite herpética",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "10 mg/kg a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 10,
+     "max": 10,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "14 a 21 dias; no HIV, pode ser mais.",
+    "observacoes": [
+     "Iniciar empiricamente em toda suspeita de encefalite.",
+     "Correr em 1 hora e manter hidratação."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 5,
+        "max": 5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 25,
+       "acao": "dose",
+       "dose": {
+        "min": 10,
+        "max": 10,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 25,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 10,
+        "max": 10,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD. Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 5,
+       "max": 10,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "meningite-hsv",
+    "cenario": "Meningite por herpes simples",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "10 mg/kg a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 10,
+     "max": 10,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "10 a 14 dias no total, com passagem para VO após melhora.",
+    "observacoes": [
+     "Correr em 1 hora e manter hidratação."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 5,
+        "max": 5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 25,
+       "acao": "dose",
+       "dose": {
+        "min": 10,
+        "max": 10,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 25,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 10,
+        "max": 10,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD. Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 5,
+       "max": 10,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "vzv-encefalite",
+    "cenario": "Encefalite por varicela-zóster",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "10 mg/kg a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 10,
+     "max": 10,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "10 a 14 dias.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alguns usam até 15 mg/kg a cada 8 h, se tolerado.",
+     "Correr em 1 hora e manter hidratação."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 5,
+        "max": 5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 25,
+       "acao": "dose",
+       "dose": {
+        "min": 10,
+        "max": 10,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 25,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 10,
+        "max": 10,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD. Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 5,
+       "max": 10,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "hsv-disseminado",
+    "cenario": "Herpes simples disseminado ou visceral",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "10 mg/kg a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 10,
+     "max": 10,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "10 a 14 dias; mais conforme resposta e imunossupressão.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Correr em 1 hora e manter hidratação."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 5,
+        "max": 5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 25,
+       "acao": "dose",
+       "dose": {
+        "min": 10,
+        "max": 10,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 25,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 10,
+        "max": 10,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD. Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 5,
+       "max": 10,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "zoster-disseminado",
+    "cenario": "Herpes-zóster",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Disseminado, 10 mg/kg a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 10,
+     "max": 10,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "10 a 14 dias no total; VO quando não surgirem lesões novas e houver melhora visceral.",
+    "observacoes": [
+     "Lesões cutâneas extensas ou acometimento visceral.",
+     "Correr em 1 hora e manter hidratação."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 5,
+        "max": 5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 25,
+       "acao": "dose",
+       "dose": {
+        "min": 10,
+        "max": 10,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 25,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 10,
+        "max": 10,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD. Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 5,
+       "max": 10,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "zoster",
+    "cenario": "Herpes-zóster",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Localizado, 800 mg 5 vezes ao dia",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 800,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "duracao": "7 a 10 dias.",
+    "observacoes": [
+     "Melhor até 72 h do início; imunossuprimido, tratar mesmo depois, salvo se tudo em crosta.",
+     "Imunossuprimido de alto risco: alguns tratam como disseminado."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 200,
+        "max": 400,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       },
+       "texto": "400 mg só na infecção grave; a bula fala em 800 mg, com relatos de neurotoxicidade."
+      },
+      {
+       "min": 10,
+       "max": 25,
+       "acao": "dose",
+       "dose": {
+        "min": 800,
+        "max": 800,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 8,
+        "max": 8
+       }
+      },
+      {
+       "min": 25,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 200,
+       "max": 200,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "Ataque de 400 mg antes e mais 400 mg após cada HD."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 600,
+       "max": 800,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      }
+     }
+    },
+    "revisado": true,
+    "vezes_dia": 5
+   },
+   {
+    "id": "varicela-grave",
+    "cenario": "Varicela",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Grave ou complicada, 10 mg/kg a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 10,
+     "max": 10,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "7 a 10 dias; VO após ceder a febre, sem acometimento visceral, até tudo em crosta.",
+    "observacoes": [
+     "De preferência nas primeiras 24 h.",
+     "Correr em 1 hora e manter hidratação."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 5,
+        "max": 5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 25,
+       "acao": "dose",
+       "dose": {
+        "min": 10,
+        "max": 10,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 25,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 10,
+        "max": 10,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD. Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 5,
+       "max": 10,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "varicela",
+    "cenario": "Varicela",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Não complicada, 800 mg 5 vezes ao dia",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 800,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "duracao": "5 a 7 dias e até tudo em crosta.",
+    "observacoes": [
+     "Alternativa."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 200,
+        "max": 400,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       },
+       "texto": "400 mg só na infecção grave; a bula fala em 800 mg, com relatos de neurotoxicidade."
+      },
+      {
+       "min": 10,
+       "max": 25,
+       "acao": "dose",
+       "dose": {
+        "min": 800,
+        "max": 800,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 8,
+        "max": 8
+       }
+      },
+      {
+       "min": 25,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 200,
+       "max": 200,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "Ataque de 400 mg antes e mais 400 mg após cada HD."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 600,
+       "max": 800,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      }
+     }
+    },
+    "revisado": true,
+    "vezes_dia": 5
+   },
+   {
+    "id": "zoster-oftalmico",
+    "cenario": "Zóster oftálmico",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "10 mg/kg a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 10,
+     "max": 10,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "7 dias ou mais, com passagem para VO.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Com oftalmologista.",
+     "Correr em 1 hora e manter hidratação."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 5,
+        "max": 5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 25,
+       "acao": "dose",
+       "dose": {
+        "min": 10,
+        "max": 10,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 25,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 10,
+        "max": 10,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD. Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 5,
+       "max": 10,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "zoster-oftalmico-vo",
+    "cenario": "Zóster oftálmico",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "VO, 800 mg 5 vezes ao dia",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 800,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "duracao": "7 a 10 dias.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alternativa. Com ceratite estromal ou uveíte, associar corticoide tópico."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 200,
+        "max": 400,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       },
+       "texto": "400 mg só na infecção grave; a bula fala em 800 mg, com relatos de neurotoxicidade."
+      },
+      {
+       "min": 10,
+       "max": 25,
+       "acao": "dose",
+       "dose": {
+        "min": 800,
+        "max": 800,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 8,
+        "max": 8
+       }
+      },
+      {
+       "min": 25,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 200,
+       "max": 200,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "Ataque de 400 mg antes e mais 400 mg após cada HD."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 600,
+       "max": 800,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      }
+     }
+    },
+    "revisado": true,
+    "vezes_dia": 5
+   },
+   {
+    "id": "retina",
+    "cenario": "Necrose retiniana aguda",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "10 mg/kg a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 10,
+     "max": 10,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "10 a 14 dias, seguidos de supressão.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "No HIV, considerar ganciclovir intravítreo.",
+     "Correr em 1 hora e manter hidratação."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 5,
+        "max": 5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 25,
+       "acao": "dose",
+       "dose": {
+        "min": 10,
+        "max": 10,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 25,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 10,
+        "max": 10,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD. Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 5,
+       "max": 10,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "retina-supressao",
+    "cenario": "Necrose retiniana aguda",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Supressão, 800 mg a cada 12 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 800,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "duracao": "6 meses ou mais.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alternativa."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 25,
+       "acao": "texto",
+       "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+      },
+      {
+       "min": 25,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "esofagite-iv",
+    "cenario": "Esofagite herpética",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Grave, 5 mg/kg a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 5,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "7 a 14 dias no total; VO se melhora rápida.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Odinofagia ou disfagia grave.",
+     "Correr em 1 hora e manter hidratação."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 2.5,
+        "max": 2.5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 25,
+       "acao": "dose",
+       "dose": {
+        "min": 5,
+        "max": 5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 25,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 5,
+        "max": 5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD. Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 5,
+       "max": 10,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "esofagite",
+    "cenario": "Esofagite herpética",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Imunocompetente, 400 mg a cada 8 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "duracao": "7 a 10 dias.",
+    "observacoes": [
+     "Uso off-label segundo a fonte."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 25,
+       "acao": "texto",
+       "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+      },
+      {
+       "min": 25,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "esofagite-imuno",
+    "cenario": "Esofagite herpética",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Imunossuprimido, 400 mg 5 vezes ao dia",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "duracao": "14 a 21 dias.",
+    "observacoes": [
+     "Uso off-label segundo a fonte."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 25,
+       "acao": "texto",
+       "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+      },
+      {
+       "min": 25,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     }
+    },
+    "revisado": true,
+    "vezes_dia": 5
+   },
+   {
+    "id": "genital-grave-5",
+    "cenario": "Herpes genital",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Grave, 5 mg/kg a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 5,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "Mais de 10 dias no total, com passagem para VO após melhora.",
+    "observacoes": [
+     "Faixa da fonte: 5 a 10 mg/kg. Inclui imunossuprimido.",
+     "Correr em 1 hora e manter hidratação."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 2.5,
+        "max": 2.5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 25,
+       "acao": "dose",
+       "dose": {
+        "min": 5,
+        "max": 5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 25,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 5,
+        "max": 5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD. Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 5,
+       "max": 10,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "genital-grave-10",
+    "cenario": "Herpes genital",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Grave, 10 mg/kg a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 10,
+     "max": 10,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "Mais de 10 dias no total, com passagem para VO após melhora.",
+    "observacoes": [
+     "Faixa da fonte: 5 a 10 mg/kg. Inclui imunossuprimido.",
+     "Correr em 1 hora e manter hidratação."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 5,
+        "max": 5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 25,
+       "acao": "dose",
+       "dose": {
+        "min": 10,
+        "max": 10,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 25,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 10,
+        "max": 10,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD. Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 5,
+       "max": 10,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "genital-gestante-5",
+    "cenario": "Herpes genital",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Gestante, grave ou disseminado, 5 mg/kg a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 5,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "2 a 7 dias, depois VO até completar 10.",
+    "observacoes": [
+     "Faixa da fonte: 5 a 10 mg/kg.",
+     "Correr em 1 hora e manter hidratação."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 2.5,
+        "max": 2.5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 25,
+       "acao": "dose",
+       "dose": {
+        "min": 5,
+        "max": 5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 25,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 5,
+        "max": 5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD. Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 5,
+       "max": 10,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "genital-gestante-10",
+    "cenario": "Herpes genital",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Gestante, grave ou disseminado, 10 mg/kg a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 10,
+     "max": 10,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "2 a 7 dias, depois VO até completar 10.",
+    "observacoes": [
+     "Faixa da fonte: 5 a 10 mg/kg.",
+     "Correr em 1 hora e manter hidratação."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 5,
+        "max": 5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 25,
+       "acao": "dose",
+       "dose": {
+        "min": 10,
+        "max": 10,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 25,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 10,
+        "max": 10,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD. Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 5,
+       "max": 10,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "genital-inicial",
+    "cenario": "Herpes genital",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Primeiro episódio, 400 mg a cada 8 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "duracao": "7 a 10 dias; mais se não cicatrizar.",
+    "observacoes": [
+     "Vale também para gestante."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 25,
+       "acao": "texto",
+       "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+      },
+      {
+       "min": 25,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "genital-imuno",
+    "cenario": "Herpes genital",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Imunossuprimido, 400 mg a cada 8 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "duracao": "5 a 10 dias (7 a 10 no primeiro episódio com HIV); mais se não cicatrizar.",
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 25,
+       "acao": "texto",
+       "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+      },
+      {
+       "min": 25,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "genital-recorrente-12",
+    "cenario": "Herpes genital",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Recorrência, 800 mg a cada 12 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 800,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "duracao": "5 dias.",
+    "observacoes": [
+     "Iniciar no pródromo ou no primeiro dia. Vale também para gestante."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 25,
+       "acao": "texto",
+       "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+      },
+      {
+       "min": 25,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "genital-recorrente-8",
+    "cenario": "Herpes genital",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Recorrência, 800 mg a cada 8 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 800,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "duracao": "2 dias.",
+    "observacoes": [
+     "Iniciar no pródromo ou no primeiro dia. Vale também para gestante."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 25,
+       "acao": "texto",
+       "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+      },
+      {
+       "min": 25,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "genital-supressao",
+    "cenario": "Herpes genital",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Supressão, 400 mg a cada 12 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "duracao": "Reavaliar todo ano.",
+    "observacoes": [
+     "Imunocompetente."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 200,
+        "max": 200,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 10,
+       "max": 25,
+       "acao": "sem_ajuste",
+       "texto": "Ou reduzir para 200 mg a cada 12 h."
+      },
+      {
+       "min": 25,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 200,
+       "max": 200,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "Após a sessão nos dias de HD, ou dose adicional após cada HD."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 200,
+       "max": 200,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      }
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "genital-supressao-imuno",
+    "cenario": "Herpes genital",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Supressão, imunossuprimido, 400 a 800 mg a cada 8 a 12 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 12
+    },
+    "duracao": "Reavaliar todo ano.",
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 25,
+       "acao": "texto",
+       "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+      },
+      {
+       "min": 25,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "genital-supressao-gestante",
+    "cenario": "Herpes genital",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Supressão na gestação, 400 mg a cada 8 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "duracao": "De 36 semanas até o parto.",
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 25,
+       "acao": "texto",
+       "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+      },
+      {
+       "min": 25,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "orolabial-grave-5",
+    "cenario": "Herpes orolabial",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Imunossuprimido, grave, 5 mg/kg a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 5,
+     "max": 5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "Passar para VO quando as lesões regredirem, até resolver.",
+    "observacoes": [
+     "Faixa da fonte: 5 a 10 mg/kg.",
+     "Correr em 1 hora e manter hidratação."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 2.5,
+        "max": 2.5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 25,
+       "acao": "dose",
+       "dose": {
+        "min": 5,
+        "max": 5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 25,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 5,
+        "max": 5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD. Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 5,
+       "max": 10,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "orolabial-grave-10",
+    "cenario": "Herpes orolabial",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Imunossuprimido, grave, 10 mg/kg a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 10,
+     "max": 10,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "Passar para VO quando as lesões regredirem, até resolver.",
+    "observacoes": [
+     "Faixa da fonte: 5 a 10 mg/kg.",
+     "Correr em 1 hora e manter hidratação."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 5,
+        "max": 5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 25,
+       "acao": "dose",
+       "dose": {
+        "min": 10,
+        "max": 10,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 25,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 10,
+        "max": 10,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD. Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 5,
+       "max": 10,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Usar o maior valor em meningoencefalite e varicela-zóster."
+     }
+    },
+    "revisado": true,
+    "peso": "real"
+   },
+   {
+    "id": "orolabial",
+    "cenario": "Herpes orolabial",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "400 mg a cada 8 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "duracao": "5 a 10 dias; imunossuprimido, até resolver.",
+    "observacoes": [
+     "Iniciar no primeiro sintoma."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 25,
+       "acao": "texto",
+       "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+      },
+      {
+       "min": 25,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "orolabial-supressao",
+    "cenario": "Herpes orolabial",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Supressão, 400 mg a cada 12 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "duracao": "Reavaliar todo ano.",
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 200,
+        "max": 200,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 10,
+       "max": 25,
+       "acao": "sem_ajuste",
+       "texto": "Ou reduzir para 200 mg a cada 12 h."
+      },
+      {
+       "min": 25,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 200,
+       "max": 200,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "Após a sessão nos dias de HD, ou dose adicional após cada HD."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 200,
+       "max": 200,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      }
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "ceratite-epitelial",
+    "cenario": "Ceratite herpética",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Epitelial, 400 mg 5 vezes ao dia",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "duracao": "5 a 10 dias.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Com oftalmologista."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 25,
+       "acao": "texto",
+       "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+      },
+      {
+       "min": 25,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     }
+    },
+    "revisado": true,
+    "vezes_dia": 5
+   },
+   {
+    "id": "ceratite-estromal",
+    "cenario": "Ceratite herpética",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Estromal, 400 mg a cada 12 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "duracao": "1 ano ou mais.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Com prednisolona oftálmica e oftalmologista."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 200,
+        "max": 200,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 10,
+       "max": 25,
+       "acao": "sem_ajuste",
+       "texto": "Ou reduzir para 200 mg a cada 12 h."
+      },
+      {
+       "min": 25,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 200,
+       "max": 200,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "Após a sessão nos dias de HD, ou dose adicional após cada HD."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 200,
+       "max": 200,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      }
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "prof-hsv-iv",
+    "cenario": "Profilaxia de herpes simples no imunossuprimido",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "TCTH ou leucemia, IV",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose_texto": "250 mg/m² de superfície corporal",
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "Até recuperar leucócitos e resolver a mucosite.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "TCTH ou indução de leucemia, soropositivo. Iniciar com a quimioterapia ou o condicionamento.",
+     "Correr em 1 hora e manter hidratação."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "texto",
+       "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "prof-hsv-vo",
+    "cenario": "Profilaxia de herpes simples no imunossuprimido",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "TCTH ou leucemia, 400 a 800 mg a cada 12 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "duracao": "Até recuperar leucócitos e resolver a mucosite.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "TCTH ou indução de leucemia, soropositivo. Iniciar com a quimioterapia ou o condicionamento."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 25,
+       "acao": "texto",
+       "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+      },
+      {
+       "min": 25,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "prof-hsv-orgao",
+    "cenario": "Profilaxia de herpes simples no imunossuprimido",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Órgão sólido, 400 a 800 mg a cada 12 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "duracao": "1 mês ou mais; alguns usam 3 a 6.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Soropositivo sem indicação de profilaxia de CMV."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 25,
+       "acao": "texto",
+       "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+      },
+      {
+       "min": 25,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "prof-vzv-hiv",
+    "cenario": "Profilaxia de varicela-zóster no imunossuprimido",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "HIV, pós-exposição, 800 mg 5 vezes ao dia",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 800,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "duracao": "5 a 7 dias.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Não imune, contato próximo e sem poder receber imunoglobulina. Iniciar 7 a 10 dias após a exposição."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 200,
+        "max": 400,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       },
+       "texto": "400 mg só na infecção grave; a bula fala em 800 mg, com relatos de neurotoxicidade."
+      },
+      {
+       "min": 10,
+       "max": 25,
+       "acao": "dose",
+       "dose": {
+        "min": 800,
+        "max": 800,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 8,
+        "max": 8
+       }
+      },
+      {
+       "min": 25,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 200,
+       "max": 200,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "Ataque de 400 mg antes e mais 400 mg após cada HD."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 600,
+       "max": 800,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      }
+     }
+    },
+    "revisado": true,
+    "vezes_dia": 5
+   },
+   {
+    "id": "prof-vzv-tcth",
+    "cenario": "Profilaxia de varicela-zóster no imunossuprimido",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "TCTH, 800 mg a cada 12 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 800,
+     "max": 800,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "duracao": "1 ano; mais se imunossupressão mantida.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Soropositivo. Iniciar com o condicionamento."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 25,
+       "acao": "texto",
+       "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+      },
+      {
+       "min": 25,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "prof-vzv-orgao",
+    "cenario": "Profilaxia de varicela-zóster no imunossuprimido",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Órgão sólido, 200 mg 3 a 5 vezes ao dia",
+    "via": "VO",
+    "tipo": "bolus",
+    "dose_texto": "200 mg, 3 a 5 vezes ao dia",
+    "duracao": "3 a 6 meses após o transplante.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Soropositivo sem indicação de profilaxia de CMV."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 200,
+        "max": 200,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 10,
+       "max": 25,
+       "acao": "sem_ajuste",
+       "texto": "Ou reduzir para 200 mg a cada 8 h."
+      },
+      {
+       "min": 25,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 200,
+       "max": 200,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "Após a sessão nos dias de HD, ou dose adicional após cada HD."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 200,
+       "max": 200,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      }
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "bell",
+    "cenario": "Paralisia de Bell",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "400 mg 5 vezes ao dia",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "duracao": "10 dias.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Sempre com corticoide, até 3 dias do início. Alguns reservam para casos graves."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 25,
+       "acao": "texto",
+       "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+      },
+      {
+       "min": 25,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a tabela da fonte não cobre esta posologia; ela sugere redução comparável à dos outros esquemas."
+     }
+    },
+    "revisado": true,
+    "vezes_dia": 5
+   }
+  ],
+  "conferencia": {
+   "por": "médico responsável pelo banco",
+   "data": "2026-12-21"
+  }
+ },
+ {
+  "id": "oseltamivir",
+  "nome": "Oseltamivir",
+  "classe": "Antimicrobianos: antivirais",
+  "fontes": [],
+  "diluicoes": [],
+  "renal": {
+   "situacao": "faixas",
+   "medida": "ClCr",
+   "faixas": [
+    {
+     "min": null,
+     "max": 10,
+     "acao": "evitar",
+     "texto": "a bula não recomenda em doença renal terminal sem diálise."
+    },
+    {
+     "min": 10,
+     "max": 30,
+     "acao": "dose",
+     "dose": {
+      "min": 30,
+      "max": 30,
+      "unidade": "mg"
+     },
+     "intervalo_h": {
+      "min": 24,
+      "max": 24
+     }
+    },
+    {
+     "min": 30,
+     "max": 60,
+     "acao": "dose",
+     "dose": {
+      "min": 30,
+      "max": 30,
+      "unidade": "mg"
+     },
+     "intervalo_h": {
+      "min": 12,
+      "max": 12
+     }
+    },
+    {
+     "min": 60,
+     "max": null,
+     "acao": "sem_ajuste"
+    }
+   ],
+   "hdi": {
+    "acao": "dose",
+    "dose": {
+     "min": 30,
+     "max": 30,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 48,
+     "max": 72
+    },
+    "texto": "Uma dose agora e depois após cada HD, por até 5 dias."
+   },
+   "crrt": {
+    "acao": "dose",
+    "dose": {
+     "min": 75,
+     "max": 75,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+   },
+   "dp": {
+    "acao": "texto",
+    "texto": "dar uma única dose de 30 mg (bula, CAPD)."
+   }
+  },
+  "hepatico": {
+   "situacao": "nao_consta"
+  },
+  "alertas": [
+   {
+    "texto": "Contraindicado em hipersensibilidade grave ao produto."
+   }
+  ],
+  "esquemas": [
+   {
+    "id": "tratamento",
+    "cenario": "Influenza",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Tratamento, 75 mg a cada 12 h",
+    "via": "VO/SNE",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 75,
+     "max": 75,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "duracao": "5 dias. A IDSA admite prolongar no imunossuprimido e na doença grave do trato respiratório inferior.",
+    "observacoes": [
+     "Iniciar o quanto antes, de preferência em até 48 h; no internado, tratar mesmo depois disso.",
+     "A IDSA não recomenda dose dobrada de rotina."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "evitar",
+       "texto": "a bula não recomenda em doença renal terminal sem diálise."
+      },
+      {
+       "min": 10,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 30,
+        "max": 30,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": 60,
+       "acao": "dose",
+       "dose": {
+        "min": 30,
+        "max": 30,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 60,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 30,
+       "max": 30,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Uma dose agora e depois após cada HD, por até 5 dias."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 75,
+       "max": 75,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "dar uma única dose de 30 mg (bula, CAPD)."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "profilaxia",
+    "cenario": "Influenza",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Profilaxia, 75 mg a cada 24 h",
+    "via": "VO/SNE",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 75,
+     "max": 75,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "10 dias ou mais após o contato; até 6 semanas em surto.",
+    "observacoes": [
+     "Iniciar em até 48 h do contato."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "evitar",
+       "texto": "a bula não recomenda em doença renal terminal sem diálise."
+      },
+      {
+       "min": 10,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 30,
+        "max": 30,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       }
+      },
+      {
+       "min": 30,
+       "max": 60,
+       "acao": "dose",
+       "dose": {
+        "min": 30,
+        "max": 30,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 60,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "30 mg agora e depois 30 mg em sessões de HD alternadas."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 30,
+       "max": 30,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "30 mg agora e depois 30 mg 1 vez por semana (bula, CAPD)."
+     }
+    },
+    "revisado": true
+   }
+  ],
+  "conferencia": {
+   "por": "médico responsável pelo banco",
+   "data": "2026-12-21"
+  }
+ },
+ {
+  "id": "aztreonam",
+  "nome": "Aztreonam",
+  "classe": "Antimicrobianos: carbapenêmicos e monobactâmicos",
+  "fontes": [],
+  "diluicoes": [],
+  "renal": {
+   "situacao": "faixas",
+   "medida": "ClCr",
+   "faixas": [
+    {
+     "min": null,
+     "max": 10,
+     "acao": "dose",
+     "dose": {
+      "min": 2,
+      "max": 2,
+      "unidade": "g"
+     },
+     "intervalo_h": {
+      "min": 24,
+      "max": 24
+     }
+    },
+    {
+     "min": 10,
+     "max": 30,
+     "acao": "dose",
+     "dose": {
+      "min": 2,
+      "max": 2,
+      "unidade": "g"
+     },
+     "intervalo_h": {
+      "min": 12,
+      "max": 12
+     }
+    },
+    {
+     "min": 30,
+     "max": null,
+     "acao": "sem_ajuste"
+    }
+   ],
+   "hdi": {
+    "acao": "dose",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "texto": "Uma dose agora e depois toda noite."
+   },
+   "crrt": {
+    "acao": "dose",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+   },
+   "dp": {
+    "acao": "texto",
+    "texto": "as fontes usadas não trazem dose para peritoneal."
+   }
+  },
+  "hepatico": {
+   "situacao": "nao_consta"
+  },
+  "preparo": [
+   "Infusão: reconstituir cada 1 g com pelo menos 3 mL de água para injeção e diluir em SF ou SG 5%, até 20 mg/mL. Correr em 20 a 60 minutos.",
+   "Injeção direta: em 3 a 5 minutos. IM: pelo menos 3 mL por grama, até 1 g por aplicação."
+  ],
+  "diluente": {
+   "texto": "SF 0,9% ou SG 5%, até 20 mg/mL (2%).",
+   "aceitos": [
+    "SF",
+    "SG"
+   ],
+   "conc_max": 20,
+   "conc_unidade": "mg/mL"
+  },
+  "alertas": [
+   {
+    "texto": "A bula ajusta diferente: após dose inicial cheia, metade da dose com ClCr de 10 a 30 e um quarto abaixo de 10, no mesmo intervalo."
+   },
+   {
+    "texto": "Reação cruzada com outros betalactâmicos é rara, mas a bula pede cautela em alergia prévia."
+   },
+   {
+    "texto": "Contraindicado em hipersensibilidade ao aztreonam."
+   }
+  ],
+  "esquemas": [
+   {
+    "id": "grave",
+    "cenario": "Dose habitual",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Grave ou com risco de vida, 2 g a cada 6 a 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 20,
+     "max": 60
+    },
+    "observacoes": [
+     "Dose da bula também para P. aeruginosa. Máximo de 8 g por dia."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Uma dose agora e depois toda noite."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "pav",
+    "cenario": "Pneumonia hospitalar ou associada à ventilação",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "2 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 20,
+     "max": 60
+    },
+    "duracao": "Em geral 7 dias.",
+    "observacoes": [
+     "Para alergia grave a betalactâmico, com cobertura de MSSA, porque não cobre gram-positivo."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Uma dose agora e depois toda noite."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "mbl",
+    "cenario": "Enterobactéria ou P. aeruginosa com metalobetalactamase (NDM, VIM, IMP), ou S. maltophilia",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "2 g a cada 8 h, com ceftazidima-avibactam",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 180,
+     "max": 180
+    },
+    "observacoes": [
+     "Correr em 3 h, ao mesmo tempo que ceftazidima-avibactam 2,5 g a cada 8 h, também em 3 h."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Uma dose agora e depois toda noite."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "moderada-1g",
+    "cenario": "Infecção sistêmica moderada",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "1 g a cada 8 a 12 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1,
+     "max": 1,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 12
+    },
+    "tempo_infusao_min": {
+     "min": 20,
+     "max": 60
+    },
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "fator",
+       "fator": 0.25,
+       "texto": "primeira dose cheia."
+      },
+      {
+       "min": 10,
+       "max": 30,
+       "acao": "fator",
+       "fator": 0.5,
+       "texto": "primeira dose cheia, de 1 ou 2 g."
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "fator",
+      "fator": 0.25,
+      "texto": "primeira dose cheia. Na infecção grave, somar um oitavo da dose inicial após cada HD."
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a UCSF usa 2 g a cada 12 h na CRRT, em qualquer indicação."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "moderada-2g",
+    "cenario": "Infecção sistêmica moderada",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "2 g a cada 8 a 12 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 12
+    },
+    "tempo_infusao_min": {
+     "min": 20,
+     "max": 60
+    },
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Uma dose agora e depois toda noite."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "itu-500",
+    "cenario": "Infecção urinária",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "500 mg a cada 8 a 12 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 500,
+     "max": 500,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 12
+    },
+    "tempo_infusao_min": {
+     "min": 20,
+     "max": 60
+    },
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "fator",
+       "fator": 0.25,
+       "texto": "primeira dose cheia."
+      },
+      {
+       "min": 10,
+       "max": 30,
+       "acao": "fator",
+       "fator": 0.5,
+       "texto": "primeira dose cheia, de 1 ou 2 g."
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "fator",
+      "fator": 0.25,
+      "texto": "primeira dose cheia. Na infecção grave, somar um oitavo da dose inicial após cada HD."
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a UCSF usa 2 g a cada 12 h na CRRT, em qualquer indicação."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "itu-1g",
+    "cenario": "Infecção urinária",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "1 g a cada 8 a 12 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1,
+     "max": 1,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 12
+    },
+    "tempo_infusao_min": {
+     "min": 20,
+     "max": 60
+    },
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "fator",
+       "fator": 0.25,
+       "texto": "primeira dose cheia."
+      },
+      {
+       "min": 10,
+       "max": 30,
+       "acao": "fator",
+       "fator": 0.5,
+       "texto": "primeira dose cheia, de 1 ou 2 g."
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "fator",
+      "fator": 0.25,
+      "texto": "primeira dose cheia. Na infecção grave, somar um oitavo da dose inicial após cada HD."
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a UCSF usa 2 g a cada 12 h na CRRT, em qualquer indicação."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "revisado": true
+   }
+  ],
+  "conferencia": {
+   "por": "médico responsável pelo banco",
+   "data": "2026-12-21"
+  }
+ },
+ {
+  "id": "ertapenem",
+  "nome": "Ertapenem",
+  "classe": "Antimicrobianos: carbapenêmicos e monobactâmicos",
+  "fontes": [],
+  "diluicoes": [],
+  "renal": {
+   "situacao": "faixas",
+   "medida": "ClCr",
+   "faixas": [
+    {
+     "min": null,
+     "max": 30,
+     "acao": "dose",
+     "dose": {
+      "min": 500,
+      "max": 500,
+      "unidade": "mg"
+     },
+     "intervalo_h": {
+      "min": 24,
+      "max": 24
+     }
+    },
+    {
+     "min": 30,
+     "max": null,
+     "acao": "sem_ajuste"
+    }
+   ],
+   "hdi": {
+    "acao": "dose",
+    "dose": {
+     "min": 500,
+     "max": 500,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "texto": "Dar 6 h ou mais antes da HD, ou depois. Se dado até 6 h antes, repor 150 mg após. Alternativa: 500 mg ou 1 g após cada HD, 3 vezes por semana."
+   },
+   "dp": {
+    "acao": "dose",
+    "dose": {
+     "min": 500,
+     "max": 500,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    }
+   },
+   "crrt": {
+    "acao": "sem_ajuste"
+   }
+  },
+  "hepatico": {
+   "situacao": "informado",
+   "texto": "Child-Pugh A a C: sem ajuste."
+  },
+  "preparo": [
+   "IV: reconstituir 1 g com 10 mL de SF ou água para injeção e passar para 50 mL de SF; 30 minutos. Pode ser injetado em 5 minutos.",
+   "IM: 1 g em 3,2 mL de lidocaína 1% sem adrenalina. Não usar essa solução na veia."
+  ],
+  "diluente": {
+   "texto": "SF 0,9%, 50 mL.",
+   "aceitos": [
+    "SF"
+   ]
+  },
+  "alertas": [
+   {
+    "texto": "Não cobre Pseudomonas aeruginosa."
+   },
+   {
+    "texto": "No crítico ou com hipoalbuminemia, usar com cautela: depuração maior e maior mortalidade. Alguns preferem meropenem ou imipenem."
+   },
+   {
+    "texto": "Ácido valproico: reduz o nível e pode descontrolar crises. Evitar a associação."
+   },
+   {
+    "texto": "Pode causar encefalopatia e convulsão, mais na disfunção renal."
+   },
+   {
+    "texto": "Contraindicado em anafilaxia a betalactâmico e, por via IM, em alergia a anestésico tipo amida."
+   }
+  ],
+  "esquemas": [
+   {
+    "id": "ics",
+    "cenario": "Infecção de corrente sanguínea",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "1 g a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1,
+     "max": 1,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 30
+    },
+    "duracao": "7 a 14 dias; 7 dias se Enterobacterales não complicada com boa resposta.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Dirigido, gram-negativo sensível. Inclui a relacionada a cateter."
+    ],
+    "revisado": true
+   },
+   {
+    "id": "itu",
+    "cenario": "ITU complicada",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "1 g a cada 24 h",
+    "via": "IV ou IM",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1,
+     "max": 1,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "5 a 7 dias se melhora em 48 h; 7 dias se completar com este fármaco.",
+    "observacoes": [
+     "Reservar para risco de multirresistente."
+    ],
+    "revisado": true
+   },
+   {
+    "id": "abdominal",
+    "cenario": "Infecção intra-abdominal",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "1 g a cada 24 h",
+    "via": "IV ou IM",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1,
+     "max": 1,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "4 a 5 dias após controle do foco. Diverticulite ou apendicite sem intervenção: 4 a 14 dias. Apendicite perfurada operada por vídeo: 2 a 4 dias podem bastar.",
+    "observacoes": [
+     "Leve a moderada, comunitária, sem risco de resistência. Alternativa se não puder usar primeira linha."
+    ],
+    "revisado": true
+   },
+   {
+    "id": "colecistite",
+    "cenario": "Colecistite aguda",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "1 g a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1,
+     "max": 1,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 30
+    },
+    "duracao": "Até 1 dia após a colecistectomia, ou até resolução se não operar.",
+    "observacoes": [
+     "Leve a moderada, comunitária. Alternativa."
+    ],
+    "revisado": true
+   },
+   {
+    "id": "pac",
+    "cenario": "Pneumonia adquirida na comunidade",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "1 g a cada 24 h",
+    "via": "IV ou IM",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1,
+     "max": 1,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "3 a 4 dias se não grave; mínimo de 5 dias se grave.",
+    "observacoes": [
+     "Internado sem risco de P. aeruginosa. Alternativa, em combinação."
+    ],
+    "revisado": true
+   },
+   {
+    "id": "pav",
+    "cenario": "Pneumonia hospitalar ou associada à ventilação",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "1 g a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1,
+     "max": 1,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 30
+    },
+    "duracao": "Em geral 7 dias.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Dirigido, ESBL."
+    ],
+    "revisado": true
+   },
+   {
+    "id": "pele",
+    "cenario": "Pele e partes moles",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "1 g a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1,
+     "max": 1,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 30
+    },
+    "duracao": "5 a 14 dias; na necrosante, até não precisar de desbridar, com melhora e afebril por 48 a 72 h.",
+    "observacoes": [
+     "Sítio cirúrgico (intestinal, geniturinário), necrosante ou risco de resistência. Muitas vezes em combinação."
+    ],
+    "revisado": true
+   },
+   {
+    "id": "pe-diabetico",
+    "cenario": "Pé diabético, moderado a grave",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "1 g a cada 24 h",
+    "via": "IV ou IM",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1,
+     "max": 1,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "1 a 2 semanas sem osteomielite; até 4 se resposta lenta ou extensa.",
+    "revisado": true
+   },
+   {
+    "id": "osteomielite",
+    "cenario": "Osteomielite ou discite",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "1 g a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1,
+     "max": 1,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 30
+    },
+    "duracao": "Em geral 6 semanas; menos se o osso afetado foi todo ressecado.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Dirigido, gram-negativo sensível."
+    ],
+    "revisado": true
+   },
+   {
+    "id": "protese",
+    "cenario": "Infecção de prótese articular",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "1 g a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1,
+     "max": 1,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 30
+    },
+    "duracao": "Em geral 4 a 6 semanas após retirada da prótese.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Dirigido, gram-negativo sensível."
+    ],
+    "revisado": true
+   },
+   {
+    "id": "pelvica",
+    "cenario": "Infecção pélvica aguda",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "1 g a cada 24 h",
+    "via": "IV ou IM",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1,
+     "max": 1,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "Conforme o tipo.",
+    "observacoes": [
+     "Puerperal ou pós-cirúrgica. Alternativa."
+    ],
+    "revisado": true
+   },
+   {
+    "id": "mordedura",
+    "cenario": "Mordedura humana ou animal",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "1 g a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1,
+     "max": 1,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 30
+    },
+    "duracao": "5 a 14 dias.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alternativa."
+    ],
+    "revisado": true
+   },
+   {
+    "id": "profilaxia",
+    "cenario": "Profilaxia cirúrgica colorretal",
+    "contexto": [
+     "procedimento"
+    ],
+    "etapa": "1 g dose única",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 1,
+     "max": 1,
+     "unidade": "g"
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 30
+    },
+    "observacoes": [
+     "Alternativa, até 60 minutos antes da incisão. Alguns desaconselham pelo risco de induzir resistência."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Dose única; a fonte não traz ajuste."
+    },
+    "revisado": true
+   }
+  ],
+  "conferencia": {
+   "por": "médico responsável pelo banco",
+   "data": "2026-12-21"
+  }
+ },
+ {
+  "id": "imipenem",
+  "nome": "Imipenem-cilastatina",
+  "classe": "Antimicrobianos: carbapenêmicos e monobactâmicos",
+  "fontes": [],
+  "diluicoes": [],
+  "renal": {
+   "situacao": "faixas",
+   "medida": "ClCr",
+   "faixas": [
+    {
+     "min": null,
+     "max": 15,
+     "acao": "evitar",
+     "texto": "a bula diz para não usar com ClCr abaixo de 15, a não ser que a hemodiálise comece em até 48 h."
+    },
+    {
+     "min": 15,
+     "max": 30,
+     "acao": "dose",
+     "dose": {
+      "min": 200,
+      "max": 200,
+      "unidade": "mg"
+     },
+     "intervalo_h": {
+      "min": 6,
+      "max": 6
+     }
+    },
+    {
+     "min": 30,
+     "max": 60,
+     "acao": "dose",
+     "dose": {
+      "min": 300,
+      "max": 300,
+      "unidade": "mg"
+     },
+     "intervalo_h": {
+      "min": 6,
+      "max": 6
+     }
+    },
+    {
+     "min": 60,
+     "max": 90,
+     "acao": "dose",
+     "dose": {
+      "min": 400,
+      "max": 400,
+      "unidade": "mg"
+     },
+     "intervalo_h": {
+      "min": 6,
+      "max": 6
+     }
+    },
+    {
+     "min": 90,
+     "max": null,
+     "acao": "sem_ajuste"
+    }
+   ],
+   "hdi": {
+    "acao": "dose",
+    "dose": {
+     "min": 500,
+     "max": 500,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "texto": "UCSF; a bula usa o mesmo esquema. Nos dias de HD, dar após a sessão. Só se o benefício superar o risco de convulsão."
+   },
+   "crrt": {
+    "acao": "dose",
+    "dose": {
+     "min": 250,
+     "max": 250,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "texto": "Ataque de 1 g antes. CRRT: supõe CVVHD de cerca de 2 L/h."
+   },
+   "dp": {
+    "acao": "texto",
+    "texto": "a bula não tem dados suficientes para recomendar o uso na peritoneal."
+   }
+  },
+  "hepatico": {
+   "situacao": "nao_consta"
+  },
+  "preparo": [
+   "Reconstituir o frasco com cerca de 10 mL de SF ou SG 5%, agitar e transferir para 100 mL. Repetir com mais 10 mL para levar todo o conteúdo.",
+   "Não injetar direto. Até 500 mg em 20 a 30 minutos; acima disso, em 40 a 60. Se houver náusea, correr mais devagar. Estável por 4 h em temperatura ambiente."
+  ],
+  "diluente": {
+   "texto": "SF 0,9% ou SG 5%, 100 mL.",
+   "aceitos": [
+    "SF",
+    "SG"
+   ]
+  },
+  "alertas": [
+   {
+    "texto": "Convulsão: risco maior em doença do SNC, disfunção renal ou dose acima da recomendada. Não é indicado em meningite."
+   },
+   {
+    "texto": "Derruba o nível de ácido valproico: a associação em geral não é recomendada, e aumentar o valproato pode não bastar."
+   },
+   {
+    "texto": "A bula já reduz a dose com ClCr abaixo de 90. A UCSF mantém 500 mg a cada 6 h acima de 60; de 30 a 60, 250 mg a cada 6 h; de 15 a 30, 250 mg a cada 8 h."
+   },
+   {
+    "texto": "Contraindicado em hipersensibilidade ao produto."
+   }
+  ],
+  "esquemas": [
+   {
+    "id": "500",
+    "cenario": "Dose habitual, germe sensível",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "500 mg a cada 6 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 500,
+     "max": 500,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "tempo_infusao_min": {
+     "min": 20,
+     "max": 30
+    },
+    "observacoes": [
+     "Dose expressa em imipenem."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "evitar",
+       "texto": "a bula diz para não usar com ClCr abaixo de 15, a não ser que a hemodiálise comece em até 48 h."
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 200,
+        "max": 200,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 6,
+        "max": 6
+       }
+      },
+      {
+       "min": 30,
+       "max": 60,
+       "acao": "dose",
+       "dose": {
+        "min": 300,
+        "max": 300,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 6,
+        "max": 6
+       }
+      },
+      {
+       "min": 60,
+       "max": 90,
+       "acao": "dose",
+       "dose": {
+        "min": 400,
+        "max": 400,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 6,
+        "max": 6
+       }
+      },
+      {
+       "min": 90,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "UCSF; a bula usa o mesmo esquema. Nos dias de HD, dar após a sessão. Só se o benefício superar o risco de convulsão."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 250,
+       "max": 250,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 6,
+       "max": 6
+      },
+      "texto": "Ataque de 1 g antes. CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a bula não tem dados suficientes para recomendar o uso na peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "1000",
+    "cenario": "Dose habitual, germe sensível",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "1 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1000,
+     "max": 1000,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 40,
+     "max": 60
+    },
+    "observacoes": [
+     "Dose expressa em imipenem."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "evitar",
+       "texto": "a bula diz para não usar com ClCr abaixo de 15, a não ser que a hemodiálise comece em até 48 h."
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 500,
+        "max": 500,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": 60,
+       "acao": "dose",
+       "dose": {
+        "min": 500,
+        "max": 500,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 8,
+        "max": 8
+       }
+      },
+      {
+       "min": 60,
+       "max": 90,
+       "acao": "dose",
+       "dose": {
+        "min": 500,
+        "max": 500,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 6,
+        "max": 6
+       }
+      },
+      {
+       "min": 90,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "UCSF; a bula usa o mesmo esquema. Nos dias de HD, dar após a sessão. Só se o benefício superar o risco de convulsão."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 250,
+       "max": 250,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 6,
+       "max": 6
+      },
+      "texto": "Ataque de 1 g antes. CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a bula não tem dados suficientes para recomendar o uso na peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "intermediario",
+    "cenario": "Germe com sensibilidade intermediária",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "1 g a cada 6 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1000,
+     "max": 1000,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "tempo_infusao_min": {
+     "min": 40,
+     "max": 60
+    },
+    "observacoes": [
+     "Dose expressa em imipenem.",
+     "É a dose máxima da bula: 4 g por dia."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "evitar",
+       "texto": "a bula diz para não usar com ClCr abaixo de 15, a não ser que a hemodiálise comece em até 48 h."
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 500,
+        "max": 500,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": 60,
+       "acao": "dose",
+       "dose": {
+        "min": 500,
+        "max": 500,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 6,
+        "max": 6
+       }
+      },
+      {
+       "min": 60,
+       "max": 90,
+       "acao": "dose",
+       "dose": {
+        "min": 750,
+        "max": 750,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 8,
+        "max": 8
+       }
+      },
+      {
+       "min": 90,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "UCSF; a bula usa o mesmo esquema. Nos dias de HD, dar após a sessão. Só se o benefício superar o risco de convulsão."
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a UCSF traz ataque de 1 g e 500 mg a cada 6 h só para Acinetobacter resistente; discutir com a infectologia."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a bula não tem dados suficientes para recomendar o uso na peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "pav",
+    "cenario": "Pneumonia hospitalar ou associada à ventilação",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "500 mg a cada 6 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 500,
+     "max": 500,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "tempo_infusao_min": {
+     "min": 20,
+     "max": 30
+    },
+    "duracao": "Em geral 7 dias.",
+    "observacoes": [
+     "Inclui P. aeruginosa. No empírico, em combinação conforme o risco.",
+     "Abaixo de 70 kg, a diretriz lembra que pode ser preciso reduzir para evitar convulsão."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "evitar",
+       "texto": "a bula diz para não usar com ClCr abaixo de 15, a não ser que a hemodiálise comece em até 48 h."
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 200,
+        "max": 200,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 6,
+        "max": 6
+       }
+      },
+      {
+       "min": 30,
+       "max": 60,
+       "acao": "dose",
+       "dose": {
+        "min": 300,
+        "max": 300,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 6,
+        "max": 6
+       }
+      },
+      {
+       "min": 60,
+       "max": 90,
+       "acao": "dose",
+       "dose": {
+        "min": 400,
+        "max": 400,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 6,
+        "max": 6
+       }
+      },
+      {
+       "min": 90,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "UCSF; a bula usa o mesmo esquema. Nos dias de HD, dar após a sessão. Só se o benefício superar o risco de convulsão."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 250,
+       "max": 250,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 6,
+       "max": 6
+      },
+      "texto": "Ataque de 1 g antes. CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a bula não tem dados suficientes para recomendar o uso na peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "esbl",
+    "cenario": "Enterobactéria ESBL ou AmpC, fora de cistite",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "500 mg a cada 6 h, em 3 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 500,
+     "max": 500,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "tempo_infusao_min": {
+     "min": 180,
+     "max": 180
+    },
+    "observacoes": [
+     "Alternativas da mesma tabela: 1 g a cada 8 h em 1 h; com ClCr ≥ 90, 1 g a cada 6 h em 1 h."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "evitar",
+       "texto": "a bula diz para não usar com ClCr abaixo de 15, a não ser que a hemodiálise comece em até 48 h."
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 200,
+        "max": 200,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 6,
+        "max": 6
+       }
+      },
+      {
+       "min": 30,
+       "max": 60,
+       "acao": "dose",
+       "dose": {
+        "min": 300,
+        "max": 300,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 6,
+        "max": 6
+       }
+      },
+      {
+       "min": 60,
+       "max": 90,
+       "acao": "dose",
+       "dose": {
+        "min": 400,
+        "max": 400,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 6,
+        "max": 6
+       }
+      },
+      {
+       "min": 90,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "UCSF; a bula usa o mesmo esquema. Nos dias de HD, dar após a sessão. Só se o benefício superar o risco de convulsão."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 250,
+       "max": 250,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 6,
+       "max": 6
+      },
+      "texto": "Ataque de 1 g antes. CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a bula não tem dados suficientes para recomendar o uso na peritoneal."
+     }
+    },
     "revisado": true
    }
   ],
@@ -7378,6 +21904,757 @@ const motor = criarMotor([
     "renal": {
      "situacao": "sem_ajuste",
      "texto": "Dose já definida para paciente em diálise peritoneal."
+    },
+    "revisado": true
+   }
+  ],
+  "conferencia": {
+   "por": "médico responsável pelo banco",
+   "data": "2026-12-21"
+  }
+ },
+ {
+  "id": "cefazolina",
+  "nome": "Cefazolina",
+  "classe": "Antimicrobianos: cefalosporinas",
+  "fontes": [],
+  "diluicoes": [],
+  "renal": {
+   "situacao": "faixas",
+   "medida": "ClCr",
+   "faixas": [
+    {
+     "min": null,
+     "max": 10,
+     "acao": "dose",
+     "dose": {
+      "min": 1,
+      "max": 1,
+      "unidade": "g"
+     },
+     "intervalo_h": {
+      "min": 24,
+      "max": 24
+     }
+    },
+    {
+     "min": 10,
+     "max": 30,
+     "acao": "dose",
+     "dose": {
+      "min": 2,
+      "max": 2,
+      "unidade": "g"
+     },
+     "intervalo_h": {
+      "min": 12,
+      "max": 12
+     }
+    },
+    {
+     "min": 30,
+     "max": null,
+     "acao": "sem_ajuste"
+    }
+   ],
+   "hdi": {
+    "acao": "dose",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 48,
+     "max": 72
+    },
+    "texto": "Uma dose agora e depois após cada HD. Em HD estável, 3 g antes do intervalo de 72 h."
+   },
+   "crrt": {
+    "acao": "dose",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+   },
+   "dp": {
+    "acao": "texto",
+    "texto": "as fontes usadas não trazem dose para peritoneal."
+   }
+  },
+  "hepatico": {
+   "situacao": "nao_consta"
+  },
+  "alertas": [
+   {
+    "texto": "Ajuste da bula FDA, diferente do usado aqui: ClCr de 35 a 54, dose cheia a cada 8 h ou mais; 11 a 34, metade a cada 12 h; até 10, metade a cada 18 a 24 h."
+   },
+   {
+    "texto": "Convulsão na disfunção renal sem redução da dose."
+   },
+   {
+    "texto": "Contraindicada em hipersensibilidade imediata a cefalosporinas, penicilinas ou outros betalactâmicos."
+   },
+   {
+    "texto": "Pode elevar o INR, sobretudo em desnutridos, uso prolongado ou disfunção renal ou hepática."
+   }
+  ],
+  "esquemas": [
+   {
+    "id": "ics",
+    "cenario": "Infecção de corrente sanguínea por MSSA",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "2 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 30
+    },
+    "duracao": "Em geral 4 a 6 semanas; 14 dias ou mais em casos selecionados não complicados.",
+    "observacoes": [
+     "Estafilococo sensível, inclui a relacionada a cateter (retirar o cateter)."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 1,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Uma dose agora e depois após cada HD. Em HD estável, 3 g antes do intervalo de 72 h."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "endo-nativa",
+    "cenario": "Endocardite por estafilococo sensível",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Valva nativa, 6 g/dia em 3 doses",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 6,
+     "max": 6,
+     "unidade": "g/dia"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 30
+    },
+    "duracao": "6 semanas.",
+    "observacoes": [
+     "Na alergia anafilactoide a betalactâmico, a fonte indica vancomicina."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 1,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Uma dose agora e depois após cada HD. Em HD estável, 3 g antes do intervalo de 72 h."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "endo-protese",
+    "cenario": "Endocardite por estafilococo sensível",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Prótese, 6 g/dia em 3 doses",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 6,
+     "max": 6,
+     "unidade": "g/dia"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 30
+    },
+    "duracao": "6 semanas ou mais.",
+    "observacoes": [
+     "Alternativa na alergia não imediata à penicilina, em combinação. Conferir a diretriz AHA de 2026."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 1,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Uma dose agora e depois após cada HD. Em HD estável, 3 g antes do intervalo de 72 h."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "snc",
+    "cenario": "Meningite ou infecção do SNC por estafilococo sensível",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "2 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 30
+    },
+    "observacoes": [
+     "Penetração no liquor de 0 a 4%. A fonte cita infusão contínua de 6 a 12 g/dia; discutir com a infectologia."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 1,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Uma dose agora e depois após cada HD. Em HD estável, 3 g antes do intervalo de 72 h."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "complicada",
+    "cenario": "Dose habitual",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Gram-negativo ou gram-positivo complicado, 2 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 30
+    },
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 1,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Uma dose agora e depois após cada HD. Em HD estável, 3 g antes do intervalo de 72 h."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "nao-complicada",
+    "cenario": "Dose habitual",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Gram-positivo não complicado, 1 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1,
+     "max": 1,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 30
+    },
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 1,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 10,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 1,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Uma dose agora e depois após cada HD. Em HD estável, 3 g antes do intervalo de 72 h."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "prof",
+    "cenario": "Profilaxia cirúrgica",
+    "contexto": [
+     "procedimento"
+    ],
+    "etapa": "Abaixo de 120 kg, 1 a 2 g dose única",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 1,
+     "max": 2,
+     "unidade": "g"
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 30
+    },
+    "observacoes": [
+     "30 a 60 minutos antes da incisão. Em cirurgia longa (2 h ou mais), repetir 500 mg a 1 g. Suspender em até 24 h; a bula admite 3 a 5 dias em cirurgia cardíaca aberta ou artroplastia."
+    ],
+    "criterios": [
+     {
+      "campo": "peso",
+      "rotulo": "Peso",
+      "unidade": "kg",
+      "min": null,
+      "max": 120
+     }
+    ],
+    "renal": {
+     "situacao": "texto",
+     "texto": "dose única; a bula define esta dose para ClCr ≥ 55."
+    },
+    "revisado": true
+   },
+   {
+    "id": "prof-120",
+    "cenario": "Profilaxia cirúrgica",
+    "contexto": [
+     "procedimento"
+    ],
+    "etapa": "120 kg ou mais, 3 g dose única",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "g"
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 30
+    },
+    "observacoes": [
+     "30 a 60 minutos antes da incisão. Em cirurgia longa (2 h ou mais), repetir 500 mg a 1 g. Suspender em até 24 h; a bula admite 3 a 5 dias em cirurgia cardíaca aberta ou artroplastia."
+    ],
+    "criterios": [
+     {
+      "campo": "peso",
+      "rotulo": "Peso",
+      "unidade": "kg",
+      "min": 120,
+      "max": null
+     }
+    ],
+    "renal": {
+     "situacao": "texto",
+     "texto": "dose única; a bula define esta dose para ClCr ≥ 55."
     },
     "revisado": true
    }
@@ -11055,6 +26332,2163 @@ const motor = criarMotor([
   }
  },
  {
+  "id": "ceftazidima",
+  "nome": "Ceftazidima",
+  "classe": "Antimicrobianos: cefalosporinas",
+  "fontes": [],
+  "diluicoes": [],
+  "renal": {
+   "situacao": "faixas",
+   "medida": "ClCr",
+   "faixas": [
+    {
+     "min": null,
+     "max": 15,
+     "acao": "dose",
+     "dose": {
+      "min": 1,
+      "max": 1,
+      "unidade": "g"
+     },
+     "intervalo_h": {
+      "min": 24,
+      "max": 24
+     }
+    },
+    {
+     "min": 15,
+     "max": 30,
+     "acao": "dose",
+     "dose": {
+      "min": 2,
+      "max": 2,
+      "unidade": "g"
+     },
+     "intervalo_h": {
+      "min": 24,
+      "max": 24
+     }
+    },
+    {
+     "min": 30,
+     "max": 50,
+     "acao": "dose",
+     "dose": {
+      "min": 2,
+      "max": 2,
+      "unidade": "g"
+     },
+     "intervalo_h": {
+      "min": 12,
+      "max": 12
+     }
+    },
+    {
+     "min": 50,
+     "max": null,
+     "acao": "sem_ajuste"
+    }
+   ],
+   "hdi": {
+    "acao": "dose",
+    "dose": {
+     "min": 1,
+     "max": 1,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 48,
+     "max": 72
+    },
+    "texto": "Uma dose agora e depois após cada HD (UCSF e bula)."
+   },
+   "crrt": {
+    "acao": "dose",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "texto": "CRRT: supõe CVVHD de cerca de 2 L/h. A bula EMA cita só 1 g/dia em hemofiltração de alto fluxo."
+   },
+   "dp": {
+    "acao": "dose",
+    "dose": {
+     "min": 500,
+     "max": 500,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "texto": "Ataque de 1 g antes (bula FDA)."
+   }
+  },
+  "hepatico": {
+   "situacao": "informado",
+   "texto": "Leve a moderada: sem ajuste. Grave: sem estudos na bula EMA, vigiar de perto."
+  },
+  "idoso": {
+   "texto": "Acima de 80 anos, em geral não passar de 3 g/dia (bula EMA)."
+  },
+  "alertas": [
+   {
+    "texto": "As bulas usam doses renais menores: ClCr de 31 a 50, 1 g a cada 12 h; 16 a 30, 1 g a cada 24 h; 6 a 15, 500 mg a cada 24 h; com 50% a mais na infecção grave."
+   },
+   {
+    "texto": "Acúmulo na disfunção renal: encefalopatia, mioclonia, estado de mal não convulsivo."
+   },
+   {
+    "texto": "Contraindicada em hipersensibilidade a cefalosporinas ou reação grave a outro betalactâmico."
+   },
+   {
+    "texto": "Não misturar com aminoglicosídeo na mesma solução."
+   }
+  ],
+  "esquemas": [
+   {
+    "id": "neutropenia",
+    "cenario": "Neutropenia febril",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "2 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 1,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 1,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Uma dose agora e depois após cada HD (UCSF e bula)."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h. A bula EMA cita só 1 g/dia em hemofiltração de alto fluxo."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 1 g antes (bula FDA)."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "pav",
+    "cenario": "Pneumonia hospitalar ou associada à ventilação",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "2 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "duracao": "Em geral 7 dias.",
+    "observacoes": [
+     "Inclui P. aeruginosa sensível. No empírico, em combinação conforme o risco."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 1,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 1,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Uma dose agora e depois após cada HD (UCSF e bula)."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h. A bula EMA cita só 1 g/dia em hemofiltração de alto fluxo."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 1 g antes (bula FDA)."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "meningite",
+    "cenario": "Meningite bacteriana",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "2 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "observacoes": [
+     "Gram-negativo, incluindo P. aeruginosa."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 1,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 1,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Uma dose agora e depois após cada HD (UCSF e bula)."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h. A bula EMA cita só 1 g/dia em hemofiltração de alto fluxo."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 1 g antes (bula FDA)."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "ics",
+    "cenario": "Infecção de corrente sanguínea",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "2 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "observacoes": [
+     "Associada a um dos focos listados na bula."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 1,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 1,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Uma dose agora e depois após cada HD (UCSF e bula)."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h. A bula EMA cita só 1 g/dia em hemofiltração de alto fluxo."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 1 g antes (bula FDA)."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "osso-1g",
+    "cenario": "Osteomielite ou artrite",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "1 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1,
+     "max": 1,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 5,
+       "acao": "dose",
+       "dose": {
+        "min": 500,
+        "max": 500,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       }
+      },
+      {
+       "min": 5,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 500,
+        "max": 500,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 1,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 1,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 1,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Uma dose agora e depois após cada HD (UCSF e bula)."
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "para dose habitual de 1 g, as fontes não trazem dose de CRRT; a UCSF usa 2 g a cada 12 h em qualquer indicação."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 1 g antes (bula FDA)."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "osso-2g",
+    "cenario": "Osteomielite ou artrite",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "2 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 1,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 1,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Uma dose agora e depois após cada HD (UCSF e bula)."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h. A bula EMA cita só 1 g/dia em hemofiltração de alto fluxo."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 1 g antes (bula FDA)."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "pele-1g",
+    "cenario": "Pele e partes moles, complicada",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "1 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1,
+     "max": 1,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 5,
+       "acao": "dose",
+       "dose": {
+        "min": 500,
+        "max": 500,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       }
+      },
+      {
+       "min": 5,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 500,
+        "max": 500,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 1,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 1,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 1,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Uma dose agora e depois após cada HD (UCSF e bula)."
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "para dose habitual de 1 g, as fontes não trazem dose de CRRT; a UCSF usa 2 g a cada 12 h em qualquer indicação."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 1 g antes (bula FDA)."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "pele-2g",
+    "cenario": "Pele e partes moles, complicada",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "2 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 1,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 1,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Uma dose agora e depois após cada HD (UCSF e bula)."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h. A bula EMA cita só 1 g/dia em hemofiltração de alto fluxo."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 1 g antes (bula FDA)."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "abdominal-1g",
+    "cenario": "Infecção intra-abdominal complicada",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "1 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1,
+     "max": 1,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "observacoes": [
+     "Associar anaerobicida."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 5,
+       "acao": "dose",
+       "dose": {
+        "min": 500,
+        "max": 500,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       }
+      },
+      {
+       "min": 5,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 500,
+        "max": 500,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 1,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 1,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 1,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Uma dose agora e depois após cada HD (UCSF e bula)."
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "para dose habitual de 1 g, as fontes não trazem dose de CRRT; a UCSF usa 2 g a cada 12 h em qualquer indicação."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 1 g antes (bula FDA)."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "abdominal-2g",
+    "cenario": "Infecção intra-abdominal complicada",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "2 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "observacoes": [
+     "Associar anaerobicida."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 1,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 1,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Uma dose agora e depois após cada HD (UCSF e bula)."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h. A bula EMA cita só 1 g/dia em hemofiltração de alto fluxo."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 1 g antes (bula FDA)."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "itu-1g",
+    "cenario": "ITU complicada",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "1 g a cada 8 a 12 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1,
+     "max": 1,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 12
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 5,
+       "acao": "dose",
+       "dose": {
+        "min": 500,
+        "max": 500,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       }
+      },
+      {
+       "min": 5,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 500,
+        "max": 500,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 1,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 1,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 1,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Uma dose agora e depois após cada HD (UCSF e bula)."
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "para dose habitual de 1 g, as fontes não trazem dose de CRRT; a UCSF usa 2 g a cada 12 h em qualquer indicação."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 1 g antes (bula FDA)."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "itu-2g",
+    "cenario": "ITU complicada",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "2 g a cada 8 a 12 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 12
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 1,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1,
+       "max": 1,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 72
+      },
+      "texto": "Uma dose agora e depois após cada HD (UCSF e bula)."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h. A bula EMA cita só 1 g/dia em hemofiltração de alto fluxo."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ataque de 1 g antes (bula FDA)."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "estendida-ataque",
+    "cenario": "Infusão estendida ou contínua",
+    "contexto": [
+     "cti"
+    ],
+    "etapa": "Ataque, 2 g",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 30
+    },
+    "observacoes": [
+     "Dispensar se já em uso intermitente. A manutenção começa 4 h depois."
+    ],
+    "renal": {
+     "situacao": "texto",
+     "texto": "ataque sem ajuste; reduzir só a manutenção."
+    },
+    "revisado": true
+   },
+   {
+    "id": "estendida",
+    "cenario": "Infusão estendida ou contínua",
+    "contexto": [
+     "cti"
+    ],
+    "etapa": "Estendida, 2 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 240,
+     "max": 240
+    },
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 30,
+       "acao": "texto",
+       "texto": "usar infusão curta: ClCr de 15 a 30, 2 g a cada 24 h; abaixo de 15, 1 g a cada 24 h."
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "usar infusão curta: 1 g agora e após cada HD."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h. A UCSF admite correr em 4 h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes não trazem infusão estendida na peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "continua",
+    "cenario": "Infusão estendida ou contínua",
+    "contexto": [
+     "cti"
+    ],
+    "etapa": "Contínua, 4 a 6 g em 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 4,
+     "max": 6,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 1440,
+     "max": 1440
+    },
+    "observacoes": [
+     "Ataque de 2 g antes."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "texto",
+       "texto": "não avaliado pela bula EMA; usar infusão intermitente."
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 1,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 1,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "não avaliado pela bula EMA; usar infusão intermitente."
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "não avaliado pela bula EMA; usar infusão intermitente."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "não avaliado pela bula EMA; usar infusão intermitente."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "fibrose-cistica",
+    "cenario": "Exacerbação de fibrose cística",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "100 a 150 mg/kg/dia em 3 doses",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 100,
+     "max": 150,
+     "unidade": "mg/kg/dia"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "limites": [
+     {
+      "tipo": "por_dia",
+      "valor": 9,
+      "unidade": "g/dia"
+     }
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "texto",
+       "texto": "a tabela renal não cobre a dose por peso; individualizar."
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "a tabela renal não cobre a dose por peso; individualizar."
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a tabela renal não cobre a dose por peso; individualizar."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a tabela renal não cobre a dose por peso; individualizar."
+     }
+    },
+    "peso": "real",
+    "revisado": true
+   }
+  ],
+  "conferencia": {
+   "por": "médico responsável pelo banco",
+   "data": "2026-12-21"
+  }
+ },
+ {
+  "id": "ceftazidima-avibactam",
+  "nome": "Ceftazidima-avibactam",
+  "classe": "Antimicrobianos: cefalosporinas",
+  "fontes": [],
+  "diluicoes": [],
+  "renal": {
+   "situacao": "faixas",
+   "medida": "ClCr",
+   "faixas": [
+    {
+     "min": null,
+     "max": 5,
+     "acao": "dose",
+     "dose": {
+      "min": 0.94,
+      "max": 0.94,
+      "unidade": "g"
+     },
+     "intervalo_h": {
+      "min": 48,
+      "max": 48
+     }
+    },
+    {
+     "min": 5,
+     "max": 15,
+     "acao": "dose",
+     "dose": {
+      "min": 0.94,
+      "max": 0.94,
+      "unidade": "g"
+     },
+     "intervalo_h": {
+      "min": 24,
+      "max": 24
+     }
+    },
+    {
+     "min": 15,
+     "max": 30,
+     "acao": "dose",
+     "dose": {
+      "min": 0.94,
+      "max": 0.94,
+      "unidade": "g"
+     },
+     "intervalo_h": {
+      "min": 12,
+      "max": 12
+     }
+    },
+    {
+     "min": 30,
+     "max": 50,
+     "acao": "dose",
+     "dose": {
+      "min": 1.25,
+      "max": 1.25,
+      "unidade": "g"
+     },
+     "intervalo_h": {
+      "min": 8,
+      "max": 8
+     }
+    },
+    {
+     "min": 50,
+     "max": null,
+     "acao": "sem_ajuste"
+    }
+   ],
+   "hdi": {
+    "acao": "dose",
+    "dose": {
+     "min": 0.94,
+     "max": 0.94,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "texto": "Após a sessão nos dias de HD. Com pouca função residual e infecção menos grave, considerar a cada 48 h."
+   },
+   "dp": {
+    "acao": "dose",
+    "dose": {
+     "min": 0.94,
+     "max": 0.94,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "texto": "Com pouca função residual e infecção menos grave, considerar a cada 48 h."
+   },
+   "crrt": {
+    "acao": "dose",
+    "dose": {
+     "min": 1.25,
+     "max": 1.25,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    }
+   }
+  },
+  "hepatico": {
+   "situacao": "informado",
+   "texto": "Sem ajuste."
+  },
+  "aviso": {
+   "texto": "Dose em gramas de ceftazidima + avibactam somados (2,5 g = 2 g + 0,5 g)."
+  },
+  "preparo": [
+   "Reconstituir com 10 mL de SF, SG 5%, Ringer lactato ou água para injeção. Do frasco: 2,5 g = 12 mL (tudo); 1,25 g = 6 mL; 0,94 g = 4,5 mL.",
+   "Diluir em 50 a 250 mL (250 mL só para 2,5 g), não com água. Correr em 2 h; alguns usam 3 h em Enterobacterales resistente a carbapenêmico, P. aeruginosa de difícil tratamento e S. maltophilia."
+  ],
+  "diluente": {
+   "texto": "SF 0,9%, SG 5% ou Ringer lactato, 50 a 250 mL.",
+   "aceitos": [
+    "SF",
+    "SG"
+   ]
+  },
+  "alertas": [
+   {
+    "texto": "Não é para empírico de rotina: reservar para gram-negativo extensamente resistente ou risco."
+   },
+   {
+    "texto": "Contraindicada em hipersensibilidade grave a cefalosporinas."
+   }
+  ],
+  "esquemas": [
+   {
+    "id": "ics",
+    "cenario": "Infecção de corrente sanguínea",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "2,5 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2.5,
+     "max": 2.5,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "7 a 14 dias; 7 dias se Enterobacterales não complicada com boa resposta. Mais em imunossupressão.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alternativa."
+    ],
+    "revisado": true
+   },
+   {
+    "id": "abdominal",
+    "cenario": "Infecção intra-abdominal",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "2,5 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2.5,
+     "max": 2.5,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "4 a 5 dias após controle do foco; mais se sem intervenção.",
+    "observacoes": [
+     "Alternativa. Com metronidazol."
+    ],
+    "revisado": true
+   },
+   {
+    "id": "pav",
+    "cenario": "Pneumonia hospitalar ou associada à ventilação",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "2,5 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2.5,
+     "max": 2.5,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "Em geral 7 dias.",
+    "observacoes": [
+     "Alternativa. No empírico, pode ser em combinação."
+    ],
+    "revisado": true
+   },
+   {
+    "id": "mbl",
+    "cenario": "Enterobacterales produtora de metalobetalactamase",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "2,5 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2.5,
+     "max": 2.5,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 180,
+     "max": 180
+    },
+    "observacoes": [
+     "Alternativa. Com aztreonam, ao mesmo tempo se possível."
+    ],
+    "revisado": true
+   },
+   {
+    "id": "stenotrophomonas",
+    "cenario": "Stenotrophomonas maltophilia invasiva",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "2,5 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2.5,
+     "max": 2.5,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 180,
+     "max": 180
+    },
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alternativa. Com aztreonam, ao mesmo tempo se possível."
+    ],
+    "revisado": true
+   },
+   {
+    "id": "itu",
+    "cenario": "Infecção urinária",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Complicada, 2,5 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2.5,
+     "max": 2.5,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "5 a 7 dias se melhora em 48 h; 7 dias se completar com este fármaco.",
+    "revisado": true
+   },
+   {
+    "id": "cistite",
+    "cenario": "Infecção urinária",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Cistite simples, 2,5 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2.5,
+     "max": 2.5,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 120,
+     "max": 120
+    },
+    "duracao": "5 a 7 dias.",
+    "observacoes": [
+     "Uso off-label segundo a fonte."
+    ],
+    "revisado": true
+   }
+  ],
+  "conferencia": {
+   "por": "médico responsável pelo banco",
+   "data": "2026-12-21"
+  }
+ },
+ {
   "id": "ceftriaxona",
   "nome": "Ceftriaxona",
   "classe": "Antimicrobianos: cefalosporinas",
@@ -13591,6 +31025,1818 @@ const motor = criarMotor([
   }
  },
  {
+  "id": "vancomicina",
+  "nome": "Vancomicina",
+  "classe": "Antimicrobianos: glicopeptídeos, lipopeptídeos e polimixinas",
+  "fontes": [],
+  "diluicoes": [],
+  "renal": {
+   "situacao": "faixas",
+   "medida": "ClCr",
+   "faixas": [
+    {
+     "min": null,
+     "max": 10,
+     "acao": "texto",
+     "texto": "tabela da bula não vale abaixo disso: dar 15 mg/kg e só repetir conforme o nível."
+    },
+    {
+     "min": 10,
+     "max": 20,
+     "acao": "dose",
+     "dose": {
+      "min": 155,
+      "max": 310,
+      "unidade": "mg"
+     },
+     "intervalo_h": {
+      "min": 24,
+      "max": 24
+     },
+     "texto": "Total estimado pela tabela da bula para 24 h, após primeira dose de 15 mg/kg ou mais. Guiar pelo nível."
+    },
+    {
+     "min": 20,
+     "max": 30,
+     "acao": "dose",
+     "dose": {
+      "min": 310,
+      "max": 465,
+      "unidade": "mg"
+     },
+     "intervalo_h": {
+      "min": 24,
+      "max": 24
+     },
+     "texto": "Total estimado pela tabela da bula para 24 h, após primeira dose de 15 mg/kg ou mais. Guiar pelo nível."
+    },
+    {
+     "min": 30,
+     "max": 50,
+     "acao": "dose",
+     "dose": {
+      "min": 465,
+      "max": 770,
+      "unidade": "mg"
+     },
+     "intervalo_h": {
+      "min": 24,
+      "max": 24
+     },
+     "texto": "Total estimado pela tabela da bula para 24 h, após primeira dose de 15 mg/kg ou mais. Guiar pelo nível."
+    },
+    {
+     "min": 50,
+     "max": 100,
+     "acao": "texto",
+     "texto": "a bula estima de 770 mg (ClCr 50) a 1545 mg (ClCr 100) no total de 24 h. Preferir o intervalo maior e dosar nível cedo."
+    },
+    {
+     "min": 100,
+     "max": null,
+     "acao": "sem_ajuste"
+    }
+   ],
+   "hdi": {
+    "acao": "texto",
+    "texto": "consenso de 2020: manter nível pré-HD de 15 a 20 mg/L. IDSA 2009: ataque de 20 mg/kg na última hora da HD e 500 mg nos últimos 30 minutos das sessões seguintes."
+   },
+   "crrt": {
+    "acao": "dose",
+    "dose": {
+     "min": 7.5,
+     "max": 10,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "texto": "Consenso de 2020: ataque de 20 a 25 mg/kg antes. Supõe efluente de 20 a 25 mL/kg/h; dosar nível nas primeiras 24 h."
+   },
+   "dp": {
+    "acao": "texto",
+    "texto": "a fonte não traz dose; guiar pelo nível sérico."
+   }
+  },
+  "hepatico": {
+   "situacao": "nao_consta"
+  },
+  "obesidade": {
+   "texto": "Peso real. Com IMC ≥ 30, ataque de 20 a 25 mg/kg (até 3000 mg), manutenção em geral até 4500 mg/dia e nível precoce."
+  },
+  "preparo": [
+   "Diluir em SF 0,9% ou SG 5% até no máximo 5 mg/mL (10 mg/mL só se houver restrição hídrica).",
+   "Correr a no máximo 10 mg/min e em pelo menos 60 minutos. Infusão rápida causa hipotensão e rubor. Lavar o acesso antes e depois de betalactâmico: precipita."
+  ],
+  "diluente": {
+   "texto": "SF 0,9% ou SG 5%, até 5 mg/mL.",
+   "aceitos": [
+    "SF",
+    "SG"
+   ],
+   "conc_max": 5,
+   "conc_unidade": "mg/mL"
+  },
+  "alertas": [
+   {
+    "texto": "Nefrotóxica e ototóxica, mais com outros nefrotóxicos ou aminoglicosídeo: vigiar função renal."
+   },
+   {
+    "texto": "Os cortes renais e o nível dependem de função estável: em LRA, dosar cedo e repetir."
+   },
+   {
+    "texto": "Contraindicada em hipersensibilidade à vancomicina."
+   }
+  ],
+  "esquemas": [
+   {
+    "id": "ataque",
+    "cenario": "MRSA grave, consenso de 2020",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Ataque no crítico, 20 a 35 mg/kg",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 20,
+     "max": 35,
+     "unidade": "mg/kg"
+    },
+    "observacoes": [
+     "Máximo de 3000 mg. IMC ≥ 30: 20 a 25 mg/kg."
+    ],
+    "limites": [
+     {
+      "tipo": "por_dose",
+      "valor": 3000,
+      "unidade": "mg"
+     },
+     {
+      "tipo": "velocidade",
+      "valor": 10,
+      "unidade": "mg/min"
+     },
+     {
+      "tipo": "concentracao",
+      "valor": 5,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Ataque sem ajuste: a bula pede pelo menos 15 mg/kg mesmo com disfunção renal. CRRT: 20 a 25 mg/kg."
+    },
+    "peso": "real",
+    "revisado": true
+   },
+   {
+    "id": "manutencao",
+    "cenario": "MRSA grave, consenso de 2020",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Manutenção, 15 a 20 mg/kg a cada 8 a 12 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 15,
+     "max": 20,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 12
+    },
+    "observacoes": [
+     "Alvo: AUC/MIC de 400 a 600 (MIC de 1). O consenso não recomenda mais guiar só por vale de 15 a 20 em MRSA grave.",
+     "IMC ≥ 30: a manutenção empírica em geral não passa de 4500 mg/dia."
+    ],
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 10,
+      "unidade": "mg/min"
+     },
+     {
+      "tipo": "concentracao",
+      "valor": 5,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "texto",
+       "texto": "tabela da bula não vale abaixo disso: dar 15 mg/kg e só repetir conforme o nível."
+      },
+      {
+       "min": 10,
+       "max": 20,
+       "acao": "dose",
+       "dose": {
+        "min": 155,
+        "max": 310,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Total estimado pela tabela da bula para 24 h, após primeira dose de 15 mg/kg ou mais. Guiar pelo nível."
+      },
+      {
+       "min": 20,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 310,
+        "max": 465,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Total estimado pela tabela da bula para 24 h, após primeira dose de 15 mg/kg ou mais. Guiar pelo nível."
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 465,
+        "max": 770,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Total estimado pela tabela da bula para 24 h, após primeira dose de 15 mg/kg ou mais. Guiar pelo nível."
+      },
+      {
+       "min": 50,
+       "max": 100,
+       "acao": "texto",
+       "texto": "a bula estima de 770 mg (ClCr 50) a 1545 mg (ClCr 100) no total de 24 h. Preferir o intervalo maior e dosar nível cedo."
+      },
+      {
+       "min": 100,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "consenso de 2020: manter nível pré-HD de 15 a 20 mg/L. IDSA 2009: ataque de 20 mg/kg na última hora da HD e 500 mg nos últimos 30 minutos das sessões seguintes."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 7.5,
+       "max": 10,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "Consenso de 2020: ataque de 20 a 25 mg/kg antes. Supõe efluente de 20 a 25 mL/kg/h; dosar nível nas primeiras 24 h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a fonte não traz dose; guiar pelo nível sérico."
+     }
+    },
+    "peso": "real",
+    "revisado": true
+   },
+   {
+    "id": "continua-ataque",
+    "cenario": "MRSA grave, consenso de 2020",
+    "contexto": [
+     "cti"
+    ],
+    "etapa": "Infusão contínua, ataque de 15 a 20 mg/kg",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 15,
+     "max": 20,
+     "unidade": "mg/kg"
+    },
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 10,
+      "unidade": "mg/min"
+     },
+     {
+      "tipo": "concentracao",
+      "valor": 5,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Ataque sem ajuste: a bula pede pelo menos 15 mg/kg mesmo com disfunção renal. CRRT: 20 a 25 mg/kg."
+    },
+    "peso": "real",
+    "revisado": true
+   },
+   {
+    "id": "continua",
+    "cenario": "MRSA grave, consenso de 2020",
+    "contexto": [
+     "cti"
+    ],
+    "etapa": "Infusão contínua, 30 a 40 mg/kg em 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 30,
+     "max": 40,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 1440,
+     "max": 1440
+    },
+    "observacoes": [
+     "Até 60 mg/kg/dia. Alvo: nível em equilíbrio de 20 a 25 mg/L."
+    ],
+    "limites": [
+     {
+      "tipo": "concentracao",
+      "valor": 5,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "texto",
+       "texto": "tabela da bula não vale abaixo disso: dar 15 mg/kg e só repetir conforme o nível."
+      },
+      {
+       "min": 10,
+       "max": 20,
+       "acao": "dose",
+       "dose": {
+        "min": 155,
+        "max": 310,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Total estimado pela tabela da bula para 24 h, após primeira dose de 15 mg/kg ou mais. Guiar pelo nível."
+      },
+      {
+       "min": 20,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 310,
+        "max": 465,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Total estimado pela tabela da bula para 24 h, após primeira dose de 15 mg/kg ou mais. Guiar pelo nível."
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 465,
+        "max": 770,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Total estimado pela tabela da bula para 24 h, após primeira dose de 15 mg/kg ou mais. Guiar pelo nível."
+      },
+      {
+       "min": 50,
+       "max": 100,
+       "acao": "texto",
+       "texto": "a bula estima de 770 mg (ClCr 50) a 1545 mg (ClCr 100) no total de 24 h. Preferir o intervalo maior e dosar nível cedo."
+      },
+      {
+       "min": 100,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "consenso de 2020: manter nível pré-HD de 15 a 20 mg/L. IDSA 2009: ataque de 20 mg/kg na última hora da HD e 500 mg nos últimos 30 minutos das sessões seguintes."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 7.5,
+       "max": 10,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "Consenso de 2020: ataque de 20 a 25 mg/kg antes. Supõe efluente de 20 a 25 mL/kg/h; dosar nível nas primeiras 24 h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a fonte não traz dose; guiar pelo nível sérico."
+     }
+    },
+    "peso": "real",
+    "revisado": true
+   },
+   {
+    "id": "pav-ataque",
+    "cenario": "Pneumonia hospitalar ou associada à ventilação",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Ataque na doença grave, 25 a 30 mg/kg",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 25,
+     "max": 30,
+     "unidade": "mg/kg"
+    },
+    "observacoes": [
+     "Uma vez. O consenso de 2020 limita o ataque a 3000 mg."
+    ],
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 10,
+      "unidade": "mg/min"
+     },
+     {
+      "tipo": "concentracao",
+      "valor": 5,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Ataque sem ajuste: a bula pede pelo menos 15 mg/kg mesmo com disfunção renal. CRRT: 20 a 25 mg/kg."
+    },
+    "peso": "real",
+    "revisado": true
+   },
+   {
+    "id": "pav",
+    "cenario": "Pneumonia hospitalar ou associada à ventilação",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "15 mg/kg a cada 8 a 12 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 15,
+     "max": 15,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 12
+    },
+    "duracao": "Em geral 7 dias.",
+    "observacoes": [
+     "Com risco de MRSA. Alvo: AUC/MIC de 400 a 600 (MIC de 1). O consenso não recomenda mais guiar só por vale de 15 a 20 em MRSA grave."
+    ],
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 10,
+      "unidade": "mg/min"
+     },
+     {
+      "tipo": "concentracao",
+      "valor": 5,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "texto",
+       "texto": "tabela da bula não vale abaixo disso: dar 15 mg/kg e só repetir conforme o nível."
+      },
+      {
+       "min": 10,
+       "max": 20,
+       "acao": "dose",
+       "dose": {
+        "min": 155,
+        "max": 310,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Total estimado pela tabela da bula para 24 h, após primeira dose de 15 mg/kg ou mais. Guiar pelo nível."
+      },
+      {
+       "min": 20,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 310,
+        "max": 465,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Total estimado pela tabela da bula para 24 h, após primeira dose de 15 mg/kg ou mais. Guiar pelo nível."
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 465,
+        "max": 770,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Total estimado pela tabela da bula para 24 h, após primeira dose de 15 mg/kg ou mais. Guiar pelo nível."
+      },
+      {
+       "min": 50,
+       "max": 100,
+       "acao": "texto",
+       "texto": "a bula estima de 770 mg (ClCr 50) a 1545 mg (ClCr 100) no total de 24 h. Preferir o intervalo maior e dosar nível cedo."
+      },
+      {
+       "min": 100,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "consenso de 2020: manter nível pré-HD de 15 a 20 mg/L. IDSA 2009: ataque de 20 mg/kg na última hora da HD e 500 mg nos últimos 30 minutos das sessões seguintes."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 7.5,
+       "max": 10,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "Consenso de 2020: ataque de 20 a 25 mg/kg antes. Supõe efluente de 20 a 25 mL/kg/h; dosar nível nas primeiras 24 h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a fonte não traz dose; guiar pelo nível sérico."
+     }
+    },
+    "peso": "real",
+    "revisado": true
+   },
+   {
+    "id": "ics",
+    "cenario": "Infecção de corrente sanguínea por MRSA",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "15 mg/kg a cada 12 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 15,
+     "max": 15,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "duracao": "Em geral 4 a 6 semanas; 14 dias ou mais em casos selecionados não complicados.",
+    "observacoes": [
+     "Inclui a relacionada a cateter. Alvo: AUC/MIC de 400 a 600 (MIC de 1). O consenso não recomenda mais guiar só por vale de 15 a 20 em MRSA grave."
+    ],
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 10,
+      "unidade": "mg/min"
+     },
+     {
+      "tipo": "concentracao",
+      "valor": 5,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "texto",
+       "texto": "tabela da bula não vale abaixo disso: dar 15 mg/kg e só repetir conforme o nível."
+      },
+      {
+       "min": 10,
+       "max": 20,
+       "acao": "dose",
+       "dose": {
+        "min": 155,
+        "max": 310,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Total estimado pela tabela da bula para 24 h, após primeira dose de 15 mg/kg ou mais. Guiar pelo nível."
+      },
+      {
+       "min": 20,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 310,
+        "max": 465,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Total estimado pela tabela da bula para 24 h, após primeira dose de 15 mg/kg ou mais. Guiar pelo nível."
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 465,
+        "max": 770,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Total estimado pela tabela da bula para 24 h, após primeira dose de 15 mg/kg ou mais. Guiar pelo nível."
+      },
+      {
+       "min": 50,
+       "max": 100,
+       "acao": "texto",
+       "texto": "a bula estima de 770 mg (ClCr 50) a 1545 mg (ClCr 100) no total de 24 h. Preferir o intervalo maior e dosar nível cedo."
+      },
+      {
+       "min": 100,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "consenso de 2020: manter nível pré-HD de 15 a 20 mg/L. IDSA 2009: ataque de 20 mg/kg na última hora da HD e 500 mg nos últimos 30 minutos das sessões seguintes."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 7.5,
+       "max": 10,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "Consenso de 2020: ataque de 20 a 25 mg/kg antes. Supõe efluente de 20 a 25 mL/kg/h; dosar nível nas primeiras 24 h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a fonte não traz dose; guiar pelo nível sérico."
+     }
+    },
+    "peso": "real",
+    "revisado": true
+   },
+   {
+    "id": "endo-nativa",
+    "cenario": "Endocardite por MRSA ou alergia grave a betalactâmico",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Valva nativa, 30 mg/kg/dia em 2 doses",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 30,
+     "max": 30,
+     "unidade": "mg/kg/dia"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "duracao": "6 semanas.",
+    "observacoes": [
+     "Alvo: AUC/MIC de 400 a 600 (MIC de 1). O consenso não recomenda mais guiar só por vale de 15 a 20 em MRSA grave."
+    ],
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 10,
+      "unidade": "mg/min"
+     },
+     {
+      "tipo": "concentracao",
+      "valor": 5,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "texto",
+       "texto": "tabela da bula não vale abaixo disso: dar 15 mg/kg e só repetir conforme o nível."
+      },
+      {
+       "min": 10,
+       "max": 20,
+       "acao": "dose",
+       "dose": {
+        "min": 155,
+        "max": 310,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Total estimado pela tabela da bula para 24 h, após primeira dose de 15 mg/kg ou mais. Guiar pelo nível."
+      },
+      {
+       "min": 20,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 310,
+        "max": 465,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Total estimado pela tabela da bula para 24 h, após primeira dose de 15 mg/kg ou mais. Guiar pelo nível."
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 465,
+        "max": 770,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Total estimado pela tabela da bula para 24 h, após primeira dose de 15 mg/kg ou mais. Guiar pelo nível."
+      },
+      {
+       "min": 50,
+       "max": 100,
+       "acao": "texto",
+       "texto": "a bula estima de 770 mg (ClCr 50) a 1545 mg (ClCr 100) no total de 24 h. Preferir o intervalo maior e dosar nível cedo."
+      },
+      {
+       "min": 100,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "consenso de 2020: manter nível pré-HD de 15 a 20 mg/L. IDSA 2009: ataque de 20 mg/kg na última hora da HD e 500 mg nos últimos 30 minutos das sessões seguintes."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 7.5,
+       "max": 10,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "Consenso de 2020: ataque de 20 a 25 mg/kg antes. Supõe efluente de 20 a 25 mL/kg/h; dosar nível nas primeiras 24 h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a fonte não traz dose; guiar pelo nível sérico."
+     }
+    },
+    "peso": "real",
+    "revisado": true
+   },
+   {
+    "id": "endo-protese",
+    "cenario": "Endocardite por MRSA ou alergia grave a betalactâmico",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Prótese, 30 mg/kg/dia em 2 doses",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 30,
+     "max": 30,
+     "unidade": "mg/kg/dia"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "duracao": "6 semanas ou mais.",
+    "observacoes": [
+     "Com rifampicina, e gentamicina nas 2 primeiras semanas no esquema clássico: conferir a diretriz AHA de 2026."
+    ],
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 10,
+      "unidade": "mg/min"
+     },
+     {
+      "tipo": "concentracao",
+      "valor": 5,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "texto",
+       "texto": "tabela da bula não vale abaixo disso: dar 15 mg/kg e só repetir conforme o nível."
+      },
+      {
+       "min": 10,
+       "max": 20,
+       "acao": "dose",
+       "dose": {
+        "min": 155,
+        "max": 310,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Total estimado pela tabela da bula para 24 h, após primeira dose de 15 mg/kg ou mais. Guiar pelo nível."
+      },
+      {
+       "min": 20,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 310,
+        "max": 465,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Total estimado pela tabela da bula para 24 h, após primeira dose de 15 mg/kg ou mais. Guiar pelo nível."
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 465,
+        "max": 770,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Total estimado pela tabela da bula para 24 h, após primeira dose de 15 mg/kg ou mais. Guiar pelo nível."
+      },
+      {
+       "min": 50,
+       "max": 100,
+       "acao": "texto",
+       "texto": "a bula estima de 770 mg (ClCr 50) a 1545 mg (ClCr 100) no total de 24 h. Preferir o intervalo maior e dosar nível cedo."
+      },
+      {
+       "min": 100,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "consenso de 2020: manter nível pré-HD de 15 a 20 mg/L. IDSA 2009: ataque de 20 mg/kg na última hora da HD e 500 mg nos últimos 30 minutos das sessões seguintes."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 7.5,
+       "max": 10,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "Consenso de 2020: ataque de 20 a 25 mg/kg antes. Supõe efluente de 20 a 25 mL/kg/h; dosar nível nas primeiras 24 h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a fonte não traz dose; guiar pelo nível sérico."
+     }
+    },
+    "peso": "real",
+    "revisado": true
+   },
+   {
+    "id": "snc",
+    "cenario": "Meningite ou ventriculite",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "IV, 30 a 60 mg/kg/dia, em 3 doses",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 30,
+     "max": 60,
+     "unidade": "mg/kg/dia"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "observacoes": [
+     "A fonte não define o fracionamento; aqui está a cada 8 h."
+    ],
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 10,
+      "unidade": "mg/min"
+     },
+     {
+      "tipo": "concentracao",
+      "valor": 5,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 10,
+       "acao": "texto",
+       "texto": "tabela da bula não vale abaixo disso: dar 15 mg/kg e só repetir conforme o nível."
+      },
+      {
+       "min": 10,
+       "max": 20,
+       "acao": "dose",
+       "dose": {
+        "min": 155,
+        "max": 310,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Total estimado pela tabela da bula para 24 h, após primeira dose de 15 mg/kg ou mais. Guiar pelo nível."
+      },
+      {
+       "min": 20,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 310,
+        "max": 465,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Total estimado pela tabela da bula para 24 h, após primeira dose de 15 mg/kg ou mais. Guiar pelo nível."
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 465,
+        "max": 770,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Total estimado pela tabela da bula para 24 h, após primeira dose de 15 mg/kg ou mais. Guiar pelo nível."
+      },
+      {
+       "min": 50,
+       "max": 100,
+       "acao": "texto",
+       "texto": "a bula estima de 770 mg (ClCr 50) a 1545 mg (ClCr 100) no total de 24 h. Preferir o intervalo maior e dosar nível cedo."
+      },
+      {
+       "min": 100,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "consenso de 2020: manter nível pré-HD de 15 a 20 mg/L. IDSA 2009: ataque de 20 mg/kg na última hora da HD e 500 mg nos últimos 30 minutos das sessões seguintes."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 7.5,
+       "max": 10,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "Consenso de 2020: ataque de 20 a 25 mg/kg antes. Supõe efluente de 20 a 25 mL/kg/h; dosar nível nas primeiras 24 h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "a fonte não traz dose; guiar pelo nível sérico."
+     }
+    },
+    "peso": "real",
+    "revisado": true
+   },
+   {
+    "id": "snc-local",
+    "cenario": "Meningite ou ventriculite",
+    "contexto": [
+     "cti"
+    ],
+    "etapa": "Intraventricular ou intratecal, 5 a 20 mg por dia",
+    "via": "Intraventricular ou intratecal",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 5,
+     "max": 20,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "observacoes": [
+     "Para casos refratários ou com dispositivo; formulação sem conservante. Segurança não estabelecida pela bula."
+    ],
+    "renal": {
+     "situacao": "texto",
+     "texto": "via local: a fonte não traz ajuste renal."
+    },
+    "revisado": true
+   },
+   {
+    "id": "cdiff",
+    "cenario": "Infecção por C. difficile",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Não fulminante, 125 mg a cada 6 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 125,
+     "max": 125,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "duracao": "10 dias.",
+    "observacoes": [
+     "Alternativa à fidaxomicina no primeiro episódio (atualização de 2021)."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Via enteral, absorção mínima; a diretriz não traz ajuste."
+    },
+    "revisado": true
+   },
+   {
+    "id": "cdiff-fulminante",
+    "cenario": "Infecção por C. difficile",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Fulminante, 500 mg a cada 6 h",
+    "via": "VO/SNE",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 500,
+     "max": 500,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "observacoes": [
+     "Choque, íleo ou megacólon. Com metronidazol IV."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Via enteral, absorção mínima; a diretriz não traz ajuste."
+    },
+    "revisado": true
+   },
+   {
+    "id": "cdiff-retal",
+    "cenario": "Infecção por C. difficile",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Fulminante com íleo, enema de 500 mg a cada 6 h",
+    "via": "VR",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 500,
+     "max": 500,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "observacoes": [
+     "Em cerca de 100 mL de SF, retido. Soma-se à via oral e ao metronidazol IV."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Via enteral, absorção mínima; a diretriz não traz ajuste."
+    },
+    "revisado": true
+   }
+  ],
+  "conferencia": {
+   "por": "médico responsável pelo banco",
+   "data": "2026-12-21"
+  }
+ },
+ {
+  "id": "azitromicina",
+  "nome": "Azitromicina",
+  "classe": "Antimicrobianos: macrolídeos, lincosamidas, oxazolidinonas e tetraciclinas",
+  "fontes": [],
+  "diluicoes": [],
+  "renal": {
+   "situacao": "sem_ajuste",
+   "texto": "Com TFG abaixo de 10, a exposição sobe 35% (bula); usar com cautela."
+  },
+  "hepatico": {
+   "situacao": "informado",
+   "texto": "Farmacocinética não estabelecida na disfunção hepática. Contraindicada se já causou icterícia colestática ou disfunção hepática."
+  },
+  "preparo": [
+   "Reconstituir 500 mg com 4,8 mL de água para injeção (100 mg/mL).",
+   "Diluir em 250 mL (2 mg/mL) e correr em 1 h, ou em 500 mL (1 mg/mL) e correr em 3 h. Nunca em bolus nem IM."
+  ],
+  "diluente": {
+   "texto": "SF 0,9% ou SG 5%, 250 a 500 mL (1 a 2 mg/mL).",
+   "aceitos": [
+    "SF",
+    "SG"
+   ],
+   "conc_max": 2,
+   "conc_unidade": "mg/mL"
+  },
+  "alertas": [
+   {
+    "texto": "Prolonga o QT, com risco de torsades: cuidado com QT longo, bradiarritmia, distúrbio eletrolítico e outros fármacos que prolongam o QT."
+   },
+   {
+    "texto": "Contraindicada em hipersensibilidade a macrolídeo."
+   }
+  ],
+  "esquemas": [
+   {
+    "id": "pac",
+    "cenario": "Pneumonia adquirida na comunidade",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Internado, 500 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 500,
+     "max": 500,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 180
+    },
+    "duracao": "A bula pede pelo menos 2 dias IV e completar 7 a 10 dias com 500 mg VO.",
+    "observacoes": [
+     "Com betalactâmico. Inclui a grave."
+    ],
+    "limites": [
+     {
+      "tipo": "concentracao",
+      "valor": 2,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Com TFG abaixo de 10, a exposição sobe 35% (bula); usar com cautela."
+    },
+    "revisado": true
+   },
+   {
+    "id": "pac-vo",
+    "cenario": "Pneumonia adquirida na comunidade",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Internado, 500 mg a cada 24 h",
+    "via": "VO/SNE",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 500,
+     "max": 500,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "observacoes": [
+     "Com betalactâmico."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Com TFG abaixo de 10, a exposição sobe 35% (bula); usar com cautela."
+    },
+    "revisado": true
+   },
+   {
+    "id": "pac-amb-1",
+    "cenario": "Pneumonia adquirida na comunidade",
+    "contexto": [
+     "emergencia"
+    ],
+    "etapa": "Ambulatorial, 500 mg no 1º dia",
+    "via": "VO",
+    "tipo": "bolus",
+    "dose": {
+     "min": 500,
+     "max": 500,
+     "unidade": "mg"
+    },
+    "duracao": "1º dia.",
+    "observacoes": [
+     "Com comorbidade, associar betalactâmico."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Com TFG abaixo de 10, a exposição sobe 35% (bula); usar com cautela."
+    },
+    "revisado": true
+   },
+   {
+    "id": "pac-amb-2",
+    "cenario": "Pneumonia adquirida na comunidade",
+    "contexto": [
+     "emergencia"
+    ],
+    "etapa": "Ambulatorial, 250 mg a cada 24 h do 2º dia em diante",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 250,
+     "max": 250,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Com TFG abaixo de 10, a exposição sobe 35% (bula); usar com cautela."
+    },
+    "revisado": true
+   },
+   {
+    "id": "dip",
+    "cenario": "Doença inflamatória pélvica",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "500 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 500,
+     "max": 500,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 180
+    },
+    "duracao": "1 a 2 dias IV; completar 7 dias com 250 mg VO por dia.",
+    "observacoes": [
+     "Associar anaerobicida se houver suspeita de anaeróbios."
+    ],
+    "limites": [
+     {
+      "tipo": "concentracao",
+      "valor": 2,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Com TFG abaixo de 10, a exposição sobe 35% (bula); usar com cautela."
+    },
+    "revisado": true
+   }
+  ],
+  "conferencia": {
+   "por": "médico responsável pelo banco",
+   "data": "2026-12-21"
+  }
+ },
+ {
+  "id": "clindamicina",
+  "nome": "Clindamicina",
+  "classe": "Antimicrobianos: macrolídeos, lincosamidas, oxazolidinonas e tetraciclinas",
+  "fontes": [],
+  "diluicoes": [],
+  "renal": {
+   "situacao": "sem_ajuste",
+   "texto": "HD e peritoneal não removem o fármaco."
+  },
+  "hepatico": {
+   "situacao": "informado",
+   "texto": "Sem ajuste na doença hepática (bula)."
+  },
+  "preparo": [
+   "Diluir 300 a 600 mg em 50 mL e 900 mg em 50 a 100 mL. Correr 300 mg em 10 minutos, 600 mg em 20, 900 mg em 30 e 1200 mg em 40.",
+   "Não passar de 1200 mg em 1 hora. IM: até 600 mg por aplicação."
+  ],
+  "diluente": {
+   "texto": "SF 0,9% ou SG 5%, até 18 mg/mL.",
+   "aceitos": [
+    "SF",
+    "SG"
+   ],
+   "conc_max": 18,
+   "conc_unidade": "mg/mL"
+  },
+  "alertas": [
+   {
+    "texto": "Colite por C. difficile, que pode ser fatal: suspender se houver diarreia."
+   },
+   {
+    "texto": "Potencializa bloqueador neuromuscular."
+   },
+   {
+    "texto": "Contraindicada em hipersensibilidade a clindamicina ou lincomicina."
+   }
+  ],
+  "esquemas": [
+   {
+    "id": "habitual",
+    "cenario": "Dose habitual",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Infecção não complicada, 600 mg a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 600,
+     "max": 600,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 20,
+     "max": 20
+    },
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 30,
+      "unidade": "mg/min"
+     },
+     {
+      "tipo": "concentracao",
+      "valor": 18,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "HD e peritoneal não removem o fármaco."
+    },
+    "revisado": true
+   },
+   {
+    "id": "habitual-vo",
+    "cenario": "Dose habitual",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Infecção não complicada, 450 mg a cada 8 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 450,
+     "max": 450,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "HD e peritoneal não removem o fármaco."
+    },
+    "revisado": true
+   },
+   {
+    "id": "necrosante",
+    "cenario": "Infecção necrosante, estreptococo do grupo A ou doença inflamatória pélvica",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "900 mg a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 900,
+     "max": 900,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 30
+    },
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 30,
+      "unidade": "mg/min"
+     },
+     {
+      "tipo": "concentracao",
+      "valor": 18,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "HD e peritoneal não removem o fármaco."
+    },
+    "revisado": true
+   },
+   {
+    "id": "osso",
+    "cenario": "Infecção óssea ou articular",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "600 mg a cada 8 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 600,
+     "max": 600,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "HD e peritoneal não removem o fármaco."
+    },
+    "revisado": true
+   },
+   {
+    "id": "pcp-600",
+    "cenario": "Pneumocistose, alternativa",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "600 mg a cada 6 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 600,
+     "max": 600,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "tempo_infusao_min": {
+     "min": 20,
+     "max": 20
+    },
+    "duracao": "21 dias.",
+    "observacoes": [
+     "Sempre com primaquina base 30 mg VO 1 vez ao dia. Testar G6PD antes."
+    ],
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 30,
+      "unidade": "mg/min"
+     },
+     {
+      "tipo": "concentracao",
+      "valor": 18,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "HD e peritoneal não removem o fármaco."
+    },
+    "revisado": true
+   },
+   {
+    "id": "pcp-900",
+    "cenario": "Pneumocistose, alternativa",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "900 mg a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 900,
+     "max": 900,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 30
+    },
+    "duracao": "21 dias.",
+    "observacoes": [
+     "Sempre com primaquina base 30 mg VO 1 vez ao dia. Testar G6PD antes."
+    ],
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 30,
+      "unidade": "mg/min"
+     },
+     {
+      "tipo": "concentracao",
+      "valor": 18,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "HD e peritoneal não removem o fármaco."
+    },
+    "revisado": true
+   },
+   {
+    "id": "pcp-vo-450",
+    "cenario": "Pneumocistose, alternativa",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "450 mg a cada 6 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 450,
+     "max": 450,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "duracao": "21 dias.",
+    "observacoes": [
+     "Sempre com primaquina base 30 mg VO 1 vez ao dia. Testar G6PD antes."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "HD e peritoneal não removem o fármaco."
+    },
+    "revisado": true
+   },
+   {
+    "id": "pcp-vo-600",
+    "cenario": "Pneumocistose, alternativa",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "600 mg a cada 8 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 600,
+     "max": 600,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "duracao": "21 dias.",
+    "observacoes": [
+     "Sempre com primaquina base 30 mg VO 1 vez ao dia. Testar G6PD antes."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "HD e peritoneal não removem o fármaco."
+    },
+    "revisado": true
+   },
+   {
+    "id": "bula-grave",
+    "cenario": "Dose de bula",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Grave, 1200 a 2700 mg/dia em 2 a 4 doses",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1200,
+     "max": 2700,
+     "unidade": "mg/dia"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 12
+    },
+    "observacoes": [
+     "Em risco de vida, a bula relata até 4800 mg/dia IV."
+    ],
+    "limites": [
+     {
+      "tipo": "velocidade",
+      "valor": 30,
+      "unidade": "mg/min"
+     },
+     {
+      "tipo": "concentracao",
+      "valor": 18,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "HD e peritoneal não removem o fármaco."
+    },
+    "revisado": true
+   }
+  ],
+  "conferencia": {
+   "por": "médico responsável pelo banco",
+   "data": "2026-12-21"
+  }
+ },
+ {
   "id": "linezolida",
   "nome": "Linezolida",
   "classe": "Antimicrobianos: macrolídeos, lincosamidas, oxazolidinonas e tetraciclinas",
@@ -14279,6 +33525,270 @@ const motor = criarMotor([
      "Em combinação, com tratamento observado. Em alguns esquemas ou se toxicidade: 300 mg/dia, ou 600 mg 3 a 4 vezes por semana.",
      "Abaixo de 50 kg, já se sugeriu iniciar com 450 mg/dia."
     ],
+    "revisado": true
+   }
+  ],
+  "conferencia": {
+   "por": "médico responsável pelo banco",
+   "data": "2026-12-21"
+  }
+ },
+ {
+  "id": "tigeciclina",
+  "nome": "Tigeciclina",
+  "classe": "Antimicrobianos: macrolídeos, lincosamidas, oxazolidinonas e tetraciclinas",
+  "fontes": [],
+  "diluicoes": [],
+  "renal": {
+   "situacao": "sem_ajuste",
+   "texto": "A HD não remove o fármaco de forma relevante (bula)."
+  },
+  "hepatico": {
+   "situacao": "informado",
+   "texto": "Child-Pugh C: ataque de 100 mg e manutenção de 25 mg a cada 12 h, com cautela. A e B: sem ajuste."
+  },
+  "preparo": [
+   "Reconstituir 50 mg com 5,3 mL de SF ou SG 5% (10 mg/mL). Levar 5 mL por frasco para 100 mL.",
+   "Correr em 30 a 60 minutos. A solução deve ser amarela a laranja; se não for, desprezar."
+  ],
+  "diluente": {
+   "texto": "SF 0,9% ou SG 5%, 100 mL, até 1 mg/mL.",
+   "aceitos": [
+    "SF",
+    "SG"
+   ],
+   "conc_max": 1,
+   "conc_unidade": "mg/mL"
+  },
+  "alertas": [
+   {
+    "texto": "Maior mortalidade que os comparadores em metanálise: reservar para quando não houver alternativa."
+   },
+   {
+    "texto": "Não indicada em pneumonia hospitalar ou associada à ventilação: menos cura e mais mortes na PAV com a dose de bula."
+   },
+   {
+    "texto": "Hipofibrinogenemia: dosar coagulação e fibrinogênio antes e durante. Pancreatite, inclusive fatal."
+   },
+   {
+    "texto": "Contraindicada em hipersensibilidade à tigeciclina."
+   }
+  ],
+  "esquemas": [
+   {
+    "id": "abdominal-ataque",
+    "cenario": "Infecção intra-abdominal complicada",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Ataque, 100 mg",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 100,
+     "max": 100,
+     "unidade": "mg"
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 60
+    },
+    "duracao": "Dose única.",
+    "limites": [
+     {
+      "tipo": "concentracao",
+      "valor": 1,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "A HD não remove o fármaco de forma relevante (bula)."
+    },
+    "revisado": true
+   },
+   {
+    "id": "abdominal",
+    "cenario": "Infecção intra-abdominal complicada",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Manutenção, 50 mg a cada 12 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 50,
+     "max": 50,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 60
+    },
+    "duracao": "5 a 14 dias.",
+    "limites": [
+     {
+      "tipo": "concentracao",
+      "valor": 1,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "A HD não remove o fármaco de forma relevante (bula)."
+    },
+    "revisado": true
+   },
+   {
+    "id": "pele-ataque",
+    "cenario": "Pele e partes moles, complicada",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Ataque, 100 mg",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 100,
+     "max": 100,
+     "unidade": "mg"
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 60
+    },
+    "duracao": "Dose única.",
+    "limites": [
+     {
+      "tipo": "concentracao",
+      "valor": 1,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "A HD não remove o fármaco de forma relevante (bula)."
+    },
+    "revisado": true
+   },
+   {
+    "id": "pele",
+    "cenario": "Pele e partes moles, complicada",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Manutenção, 50 mg a cada 12 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 50,
+     "max": 50,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 60
+    },
+    "duracao": "5 a 14 dias.",
+    "observacoes": [
+     "A bula não a indica em pé diabético."
+    ],
+    "limites": [
+     {
+      "tipo": "concentracao",
+      "valor": 1,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "A HD não remove o fármaco de forma relevante (bula)."
+    },
+    "revisado": true
+   },
+   {
+    "id": "resistente-ataque",
+    "cenario": "Enterobactéria ou Acinetobacter resistente a carbapenêmico",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Ataque, 200 mg",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 200,
+     "max": 200,
+     "unidade": "mg"
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 60
+    },
+    "duracao": "Dose única.",
+    "limites": [
+     {
+      "tipo": "concentracao",
+      "valor": 1,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "A HD não remove o fármaco de forma relevante (bula)."
+    },
+    "revisado": true
+   },
+   {
+    "id": "resistente",
+    "cenario": "Enterobactéria ou Acinetobacter resistente a carbapenêmico",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Manutenção, 100 mg a cada 12 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 100,
+     "max": 100,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "tempo_infusao_min": {
+     "min": 30,
+     "max": 60
+    },
+    "observacoes": [
+     "Dose alta, acima da bula.",
+     "Na enterobactéria resistente, a IDSA 2026 não a sugere em infecção urinária nem de corrente sanguínea; no Acinetobacter, prefere minociclina."
+    ],
+    "limites": [
+     {
+      "tipo": "concentracao",
+      "valor": 1,
+      "unidade": "mg/mL"
+     }
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "A HD não remove o fármaco de forma relevante (bula)."
+    },
     "revisado": true
    }
   ],
@@ -15191,6 +34701,1004 @@ const motor = criarMotor([
      "Uso off-label segundo a fonte.",
      "Com ciprofloxacino."
     ],
+    "revisado": true
+   }
+  ],
+  "conferencia": {
+   "por": "médico responsável pelo banco",
+   "data": "2026-12-21"
+  }
+ },
+ {
+  "id": "sulfametoxazol-trimetoprima",
+  "nome": "Sulfametoxazol-trimetoprima",
+  "classe": "Antimicrobianos: outros antibacterianos",
+  "fontes": [],
+  "diluicoes": [],
+  "componente": "trimetoprima",
+  "ampola": {
+   "quantidade": 80,
+   "unidade": "mg",
+   "nome": "ampola de 5 mL",
+   "nome_plural": "ampolas de 5 mL"
+  },
+  "renal": {
+   "situacao": "faixas",
+   "medida": "ClCr",
+   "faixas": [
+    {
+     "min": null,
+     "max": 15,
+     "acao": "dose",
+     "dose": {
+      "min": 2.5,
+      "max": 2.5,
+      "unidade": "mg/kg"
+     },
+     "intervalo_h": {
+      "min": 24,
+      "max": 24
+     },
+     "texto": "A bula não recomenda abaixo de 15; esta é a dose da UCSF."
+    },
+    {
+     "min": 15,
+     "max": 30,
+     "acao": "dose",
+     "dose": {
+      "min": 5,
+      "max": 5,
+      "unidade": "mg/kg/dia"
+     },
+     "intervalo_h": {
+      "min": 12,
+      "max": 24
+     }
+    },
+    {
+     "min": 30,
+     "max": null,
+     "acao": "sem_ajuste"
+    }
+   ],
+   "hdi": {
+    "acao": "dose",
+    "dose": {
+     "min": 2.5,
+     "max": 2.5,
+     "unidade": "mg/kg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "texto": "Uma dose agora e depois toda noite."
+   },
+   "crrt": {
+    "acao": "dose",
+    "dose": {
+     "min": 10,
+     "max": 10,
+     "unidade": "mg/kg/dia"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 12
+    },
+    "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+   },
+   "dp": {
+    "acao": "texto",
+    "texto": "as fontes usadas não trazem dose para peritoneal."
+   }
+  },
+  "hepatico": {
+   "situacao": "informado",
+   "texto": "A bula pede evitar na disfunção hepática. Sem número de ajuste."
+  },
+  "obesidade": {
+   "texto": "Peso real. Acima de 1,2 vez o ideal, peso ajustado.",
+   "faixas": [
+    {
+     "razao_ideal_min": 1.2,
+     "peso": "ajustado"
+    }
+   ]
+  },
+  "preparo": [
+   "Cada ampola de 5 mL (400 mg de SMX e 80 mg de TMP) em 125 mL de SG 5%: usar em até 6 h.",
+   "Com restrição hídrica, cada ampola em 75 mL: usar em até 2 h. Desprezar se turvar ou cristalizar. Correr em 60 a 90 minutos, sem bolus e sem IM."
+  ],
+  "diluente": {
+   "texto": "SG 5%, 125 mL por ampola de 5 mL (75 mL se houver restrição hídrica).",
+   "aceitos": [
+    "SG"
+   ]
+  },
+  "alertas": [
+   {
+    "texto": "Hipercalemia, mais em dose alta, na disfunção renal ou com outros fármacos que elevam o potássio. Hiponatremia também ocorre."
+   },
+   {
+    "texto": "A bula limita a 960 mg/dia de TMP. A diretriz de pneumocistose não traz teto, e a dose passa desse valor a partir de cerca de 48 a 64 kg."
+   },
+   {
+    "texto": "Contraindicado em alergia a sulfonamida ou trimetoprima, trombocitopenia imune prévia pelo fármaco e anemia megaloblástica por falta de folato."
+   }
+  ],
+  "esquemas": [
+   {
+    "id": "pcp",
+    "cenario": "Pneumocistose",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Tratamento, 15 a 20 mg/kg/dia de TMP em 3 ou 4 doses",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 15,
+     "max": 20,
+     "unidade": "mg/kg/dia"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 90
+    },
+    "duracao": "21 dias.",
+    "observacoes": [
+     "Dose em mg/kg em TMP. Cada ampola de 5 mL tem 80 mg de TMP.",
+     "Com PaO2 abaixo de 70 mmHg em ar ambiente ou gradiente A-a de 35 ou mais: prednisona 40 mg 2 vezes ao dia nos dias 1 a 5, 40 mg/dia do 6 ao 10 e 20 mg/dia do 11 ao 21. Metilprednisolona IV: 80% da dose."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 5,
+        "max": 5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "A bula não recomenda abaixo de 15; esta é a dose da UCSF."
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 7.5,
+        "max": 7.5,
+        "unidade": "mg/kg/dia"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Uma dose agora e depois toda noite."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 15,
+       "max": 15,
+       "unidade": "mg/kg/dia"
+      },
+      "intervalo_h": {
+       "min": 8,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "peso": "real",
+    "revisado": true
+   },
+   {
+    "id": "pcp-vo",
+    "cenario": "Pneumocistose",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Leve a moderada, 15 a 20 mg/kg/dia de TMP em 3 doses",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 15,
+     "max": 20,
+     "unidade": "mg/kg/dia"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "duracao": "21 dias.",
+    "observacoes": [
+     "Ou 2 comprimidos de 800+160 mg a cada 8 h."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 5,
+        "max": 5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "A bula não recomenda abaixo de 15; esta é a dose da UCSF."
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 7.5,
+        "max": 7.5,
+        "unidade": "mg/kg/dia"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Uma dose agora e depois toda noite."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 15,
+       "max": 15,
+       "unidade": "mg/kg/dia"
+      },
+      "intervalo_h": {
+       "min": 8,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "peso": "real",
+    "revisado": true
+   },
+   {
+    "id": "prof",
+    "cenario": "Pneumocistose",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Profilaxia, 800+160 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 160,
+     "max": 160,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "observacoes": [
+     "Dose em TMP. Opções da mesma diretriz: 400+80 mg por dia, ou 800+160 mg 3 vezes por semana."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "texto",
+       "texto": "80 mg de TMP 3 vezes por semana."
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 80,
+        "max": 80,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 80,
+       "max": 80,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "À noite; nos dias de HD, após a sessão."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 160,
+       "max": 160,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "resistente",
+    "cenario": "Gram-negativo resistente, fora de cistite, S. maltophilia ou B. cepacia",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "10 a 15 mg/kg/dia de TMP em 2 a 4 doses",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 10,
+     "max": 15,
+     "unidade": "mg/kg/dia"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 12
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 90
+    },
+    "observacoes": [
+     "Dose em mg/kg em TMP. Cada ampola de 5 mL tem 80 mg de TMP.",
+     "Só com sensibilidade confirmada. Na S. maltophilia invasiva, a IDSA 2026 só o aceita em combinação e usa 8 a 15 mg/kg/dia."
+    ],
+    "limites": [
+     {
+      "tipo": "por_dia",
+      "valor": 960,
+      "unidade": "mg/dia"
+     }
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 2.5,
+        "max": 2.5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "A bula não recomenda abaixo de 15; esta é a dose da UCSF."
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 5,
+        "max": 5,
+        "unidade": "mg/kg/dia"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 2.5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Uma dose agora e depois toda noite."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 10,
+       "max": 10,
+       "unidade": "mg/kg/dia"
+      },
+      "intervalo_h": {
+       "min": 8,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "peso": "real",
+    "revisado": true
+   },
+   {
+    "id": "gn",
+    "cenario": "Infecção sistêmica por gram-negativo ou Nocardia",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "10 mg/kg/dia de TMP em 2 ou 3 doses",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 10,
+     "max": 10,
+     "unidade": "mg/kg/dia"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 12
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 90
+    },
+    "observacoes": [
+     "Dose em mg/kg em TMP. Cada ampola de 5 mL tem 80 mg de TMP."
+    ],
+    "limites": [
+     {
+      "tipo": "por_dia",
+      "valor": 960,
+      "unidade": "mg/dia"
+     }
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 2.5,
+        "max": 2.5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "A bula não recomenda abaixo de 15; esta é a dose da UCSF."
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 5,
+        "max": 5,
+        "unidade": "mg/kg/dia"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2.5,
+       "max": 2.5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Uma dose agora e depois toda noite."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 10,
+       "max": 10,
+       "unidade": "mg/kg/dia"
+      },
+      "intervalo_h": {
+       "min": 8,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "peso": "real",
+    "revisado": true
+   },
+   {
+    "id": "snc",
+    "cenario": "Infecção do SNC",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "15 mg/kg/dia de TMP em 2 ou 3 doses",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 15,
+     "max": 15,
+     "unidade": "mg/kg/dia"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 12
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 90
+    },
+    "observacoes": [
+     "Dose em mg/kg em TMP. Cada ampola de 5 mL tem 80 mg de TMP.",
+     "Germe sensível; discutir com a infectologia."
+    ],
+    "limites": [
+     {
+      "tipo": "por_dia",
+      "valor": 960,
+      "unidade": "mg/dia"
+     }
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 5,
+        "max": 5,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "A bula não recomenda abaixo de 15; esta é a dose da UCSF."
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 7.5,
+        "max": 7.5,
+        "unidade": "mg/kg/dia"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 5,
+       "max": 5,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Uma dose agora e depois toda noite."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 15,
+       "max": 15,
+       "unidade": "mg/kg/dia"
+      },
+      "intervalo_h": {
+       "min": 8,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "peso": "real",
+    "revisado": true
+   },
+   {
+    "id": "osso",
+    "cenario": "Infecção óssea ou articular",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "8 mg/kg/dia de TMP em 2 ou 3 doses",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 8,
+     "max": 8,
+     "unidade": "mg/kg/dia"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 12
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 90
+    },
+    "observacoes": [
+     "Dose em mg/kg em TMP. Cada ampola de 5 mL tem 80 mg de TMP."
+    ],
+    "limites": [
+     {
+      "tipo": "por_dia",
+      "valor": 960,
+      "unidade": "mg/dia"
+     }
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "mg/kg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "A bula não recomenda abaixo de 15; esta é a dose da UCSF."
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 4,
+        "max": 4,
+        "unidade": "mg/kg/dia"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "mg/kg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Uma dose agora e depois toda noite."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 8,
+       "max": 8,
+       "unidade": "mg/kg/dia"
+      },
+      "intervalo_h": {
+       "min": 8,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "peso": "real",
+    "revisado": true
+   },
+   {
+    "id": "itu-grave",
+    "cenario": "Infecção urinária",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Grave, 8 a 10 mg/kg/dia de TMP em 2 a 4 doses",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 8,
+     "max": 10,
+     "unidade": "mg/kg/dia"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 12
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 90
+    },
+    "duracao": "14 dias.",
+    "observacoes": [
+     "Dose em mg/kg em TMP. Cada ampola de 5 mL tem 80 mg de TMP."
+    ],
+    "limites": [
+     {
+      "tipo": "por_dia",
+      "valor": 960,
+      "unidade": "mg/dia"
+     }
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "evitar",
+       "texto": "a bula não recomenda o uso com ClCr abaixo de 15."
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "fator",
+       "fator": 0.5
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "a UCSF usa 80 mg de TMP VO, uma dose agora e depois toda noite, na ITU."
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a UCSF usa 160 mg de TMP VO a cada 12 h na ITU."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "peso": "real",
+    "revisado": true
+   },
+   {
+    "id": "itu-vo",
+    "cenario": "Infecção urinária",
+    "contexto": [
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "800+160 mg a cada 12 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 160,
+     "max": 160,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "observacoes": [
+     "Dose em TMP. Também para pele e partes moles."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 80,
+        "max": 80,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 160,
+        "max": 160,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 80,
+       "max": 80,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Uma dose agora e depois toda noite."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 160,
+       "max": 160,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
     "revisado": true
    }
   ],
@@ -18204,6 +38712,3177 @@ const motor = criarMotor([
   }
  },
  {
+  "id": "ampicilina",
+  "nome": "Ampicilina",
+  "classe": "Antimicrobianos: penicilinas",
+  "fontes": [],
+  "diluicoes": [],
+  "renal": {
+   "situacao": "faixas",
+   "medida": "ClCr",
+   "faixas": [
+    {
+     "min": null,
+     "max": 15,
+     "acao": "dose",
+     "dose": {
+      "min": 2,
+      "max": 2,
+      "unidade": "g"
+     },
+     "intervalo_h": {
+      "min": 12,
+      "max": 12
+     }
+    },
+    {
+     "min": 15,
+     "max": 30,
+     "acao": "dose",
+     "dose": {
+      "min": 2,
+      "max": 2,
+      "unidade": "g"
+     },
+     "intervalo_h": {
+      "min": 8,
+      "max": 8
+     }
+    },
+    {
+     "min": 30,
+     "max": 50,
+     "acao": "dose",
+     "dose": {
+      "min": 2,
+      "max": 2,
+      "unidade": "g"
+     },
+     "intervalo_h": {
+      "min": 6,
+      "max": 6
+     }
+    },
+    {
+     "min": 50,
+     "max": null,
+     "acao": "sem_ajuste"
+    }
+   ],
+   "hdi": {
+    "acao": "dose",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    }
+   },
+   "crrt": {
+    "acao": "dose",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+   },
+   "dp": {
+    "acao": "texto",
+    "texto": "as fontes usadas não trazem dose; a bula informa que a peritoneal não remove a ampicilina."
+   }
+  },
+  "hepatico": {
+   "situacao": "nao_consta"
+  },
+  "preparo": [
+   "Reconstituir 1 g com 7,4 mL ou 2 g com 14,8 mL de água para injeção e injetar em 10 a 15 minutos. Mais rápido pode causar convulsão.",
+   "Para infusão: SF até 30 mg/mL, estável por 8 h; em SG 5% dura só 1 a 2 h."
+  ],
+  "diluente": {
+   "texto": "Preferir SF 0,9%, até 30 mg/mL (8 h). Em SG 5%, estável por 1 a 2 h.",
+   "aceitos": [
+    "SF"
+   ]
+  },
+  "alertas": [
+   {
+    "texto": "Contraindicada em hipersensibilidade prévia a qualquer penicilina."
+   }
+  ],
+  "esquemas": [
+   {
+    "id": "grave",
+    "cenario": "Dose habitual",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Infecção grave, 2 g a cada 4 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 4,
+     "max": 4
+    },
+    "tempo_infusao_min": {
+     "min": 10,
+     "max": 15
+    },
+    "observacoes": [
+     "Coluna da UCSF para infecções que não são urinárias."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 8,
+        "max": 8
+       }
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 6,
+        "max": 6
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      }
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 6,
+       "max": 6
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose; a bula informa que a peritoneal não remove a ampicilina."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "meningite",
+    "cenario": "Meningite bacteriana",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "2 g a cada 4 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 4,
+     "max": 4
+    },
+    "tempo_infusao_min": {
+     "min": 10,
+     "max": 15
+    },
+    "observacoes": [
+     "No empírico comunitário, com ceftriaxona 2 g a cada 12 h. Cobre Listeria.",
+     "A bula FDA traz 150 a 200 mg/kg/dia, a cada 3 a 4 h."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 8,
+        "max": 8
+       }
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 6,
+        "max": 6
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      }
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 6,
+       "max": 6
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose; a bula informa que a peritoneal não remove a ampicilina."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "endo-nativa",
+    "cenario": "Endocardite por enterococo sensível",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Valva nativa, 2 g a cada 4 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 4,
+     "max": 4
+    },
+    "tempo_infusao_min": {
+     "min": 10,
+     "max": 15
+    },
+    "duracao": "4 semanas se sintomas há menos de 3 meses, ou 6 se mais. Com ceftriaxona: 6 semanas.",
+    "observacoes": [
+     "Com gentamicina, ou com ceftriaxona 2 g a cada 12 h.",
+     "Com ClCr < 50, a fonte recomenda a dupla com ceftriaxona."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 8,
+        "max": 8
+       }
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 6,
+        "max": 6
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      }
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 6,
+       "max": 6
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose; a bula informa que a peritoneal não remove a ampicilina."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "endo-protese",
+    "cenario": "Endocardite por enterococo sensível",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Prótese, 2 g a cada 4 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 4,
+     "max": 4
+    },
+    "tempo_infusao_min": {
+     "min": 10,
+     "max": 15
+    },
+    "duracao": "6 semanas.",
+    "observacoes": [
+     "Com gentamicina, ou com ceftriaxona 2 g a cada 12 h.",
+     "Com ClCr < 50, a fonte recomenda a dupla com ceftriaxona."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 8,
+        "max": 8
+       }
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 6,
+        "max": 6
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      }
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 6,
+       "max": 6
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose; a bula informa que a peritoneal não remove a ampicilina."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "hacek",
+    "cenario": "Endocardite por HACEK",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "2 g a cada 4 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 4,
+     "max": 4
+    },
+    "tempo_infusao_min": {
+     "min": 10,
+     "max": 15
+    },
+    "duracao": "4 semanas em valva nativa; 6 em prótese.",
+    "observacoes": [
+     "Alternativa à ceftriaxona, só com isolado sensível."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 8,
+        "max": 8
+       }
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 6,
+        "max": 6
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      }
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 6,
+       "max": 6
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose; a bula informa que a peritoneal não remove a ampicilina."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "ics-enterococo",
+    "cenario": "Infecção de corrente sanguínea por enterococo sensível",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "2 g a cada 4 a 6 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 4,
+     "max": 6
+    },
+    "tempo_infusao_min": {
+     "min": 10,
+     "max": 15
+    },
+    "observacoes": [
+     "Inclui a relacionada a cateter."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 8,
+        "max": 8
+       }
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 6,
+        "max": 6
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      }
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 6,
+       "max": 6
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose; a bula informa que a peritoneal não remove a ampicilina."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "itu",
+    "cenario": "Infecção urinária",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "2 g a cada 6 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "tempo_infusao_min": {
+     "min": 10,
+     "max": 15
+    },
+    "observacoes": [
+     "Só com germe sensível."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 2,
+        "max": 2,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 8,
+        "max": 8
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Uma dose agora e depois toda noite."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 2,
+       "max": 2,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 8,
+       "max": 8
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose; a bula informa que a peritoneal não remove a ampicilina."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "resp",
+    "cenario": "Dose de bula",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Respiratória ou partes moles, 250 a 500 mg a cada 6 h",
+    "via": "IV ou IM",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 250,
+     "max": 500,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "duracao": "48 a 72 h além da melhora; 10 dias ou mais em estreptococo do grupo A.",
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "texto",
+       "texto": "a tabela renal usada não cobre esta dose baixa; individualizar."
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "a tabela renal usada não cobre esta dose baixa; individualizar."
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a tabela renal usada não cobre esta dose baixa; individualizar."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose; a bula informa que a peritoneal não remove a ampicilina."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "gi",
+    "cenario": "Dose de bula",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Gastrointestinal ou geniturinária, 500 mg a cada 6 h",
+    "via": "IV ou IM",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 500,
+     "max": 500,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "duracao": "48 a 72 h além da melhora.",
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 50,
+       "acao": "texto",
+       "texto": "a tabela renal usada não cobre esta dose baixa; individualizar."
+      }
+     ],
+     "hdi": {
+      "acao": "texto",
+      "texto": "a tabela renal usada não cobre esta dose baixa; individualizar."
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a tabela renal usada não cobre esta dose baixa; individualizar."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose; a bula informa que a peritoneal não remove a ampicilina."
+     }
+    },
+    "revisado": true
+   }
+  ],
+  "conferencia": {
+   "por": "médico responsável pelo banco",
+   "data": "2026-12-21"
+  }
+ },
+ {
+  "id": "ampicilina-sulbactam",
+  "nome": "Ampicilina-sulbactam",
+  "classe": "Antimicrobianos: penicilinas",
+  "fontes": [],
+  "diluicoes": [],
+  "renal": {
+   "situacao": "texto",
+   "texto": "Ajuste em cada esquema: a tabela muda no Acinetobacter."
+  },
+  "hepatico": {
+   "situacao": "informado",
+   "texto": "Child-Pugh A a C: sem ajuste."
+  },
+  "aviso": {
+   "texto": "Dose em gramas de ampicilina + sulbactam somados (3 g = 2 g + 1 g)."
+  },
+  "preparo": [
+   "Reconstituir 1,5 g com 3,2 mL ou 3 g com 6,4 mL de água para injeção. Diluir de preferência em SF 0,9%, de 3 a 45 mg/mL.",
+   "Injetar em 10 a 15 minutos ou correr em 15 a 30 minutos, salvo infusão estendida ou contínua."
+  ],
+  "diluente": {
+   "texto": "SF 0,9% é o preferido, de 3 a 45 mg/mL.",
+   "aceitos": [
+    "SF"
+   ]
+  },
+  "alertas": [
+   {
+    "texto": "Contraindicada em hipersensibilidade a betalactâmicos ou icterícia/disfunção hepática prévia pelo fármaco."
+   },
+   {
+    "texto": "Não misturar com aminoglicosídeo no mesmo equipo."
+   }
+  ],
+  "esquemas": [
+   {
+    "id": "acineto-estendida",
+    "cenario": "Acinetobacter baumannii multirresistente",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Estendida, 9 g a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 9,
+     "max": 9,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 240,
+     "max": 240
+    },
+    "observacoes": [
+     "Alternativa, sempre em combinação.",
+     "Ajuste renal por modelagem, sem dado clínico.",
+     "Albumina baixa ou MIC menor: dose menor pode bastar."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 8,
+        "max": 8
+       }
+      },
+      {
+       "min": 30,
+       "max": 60,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 6,
+        "max": 6
+       }
+      },
+      {
+       "min": 60,
+       "max": 90,
+       "acao": "dose",
+       "dose": {
+        "min": 6,
+        "max": 6,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 8,
+        "max": 8
+       }
+      },
+      {
+       "min": 90,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "Após a sessão nos dias de HD, se possível."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      }
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 6,
+       "max": 6
+      }
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "acineto-continua",
+    "cenario": "Acinetobacter baumannii multirresistente",
+    "contexto": [
+     "cti"
+    ],
+    "etapa": "Contínua, 27 g em 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 27,
+     "max": 27,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 1440,
+     "max": 1440
+    },
+    "observacoes": [
+     "Alternativa, sempre em combinação.",
+     "Ajuste renal por modelagem, sem dado clínico.",
+     "Depuração renal aumentada (ClCr urinário medido ≥ 130): 27 g em 24 h; 36 g já foi modelado para MIC elevada, sem dado clínico."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 6,
+        "max": 6,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 9,
+        "max": 9,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": 60,
+       "acao": "dose",
+       "dose": {
+        "min": 12,
+        "max": 12,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 60,
+       "max": 90,
+       "acao": "dose",
+       "dose": {
+        "min": 18,
+        "max": 18,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 90,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 6,
+       "max": 6,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD, se possível."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 6,
+       "max": 6,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      }
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 12,
+       "max": 12,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      }
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "acineto-4h",
+    "cenario": "Acinetobacter baumannii multirresistente",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Intermitente, 3 g a cada 4 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 4,
+     "max": 4
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "observacoes": [
+     "Alternativa, sempre em combinação.",
+     "Ajuste renal por modelagem, sem dado clínico.",
+     "Opção se não tolerar dose maior."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 8,
+        "max": 8
+       }
+      },
+      {
+       "min": 30,
+       "max": 60,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 6,
+        "max": 6
+       }
+      },
+      {
+       "min": 60,
+       "max": 90,
+       "acao": "sem_ajuste"
+      },
+      {
+       "min": 90,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "Após a sessão nos dias de HD, se possível."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      }
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 6,
+       "max": 6
+      }
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "pac",
+    "cenario": "Pneumonia adquirida na comunidade",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "3 g a cada 6 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "duracao": "3 a 4 dias se não grave; mínimo de 5 dias se grave.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Internado sem risco de P. aeruginosa. Em combinação quando indicado.",
+     "Depuração renal aumentada (ClCr urinário medido ≥ 130): 1,5 a 3 g a cada 4 a 6 h."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1.5,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 8,
+       "max": 12
+      }
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ou 1,5 g a cada 12 h."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "aspiracao-15",
+    "cenario": "Pneumonia aspirativa",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "1,5 g a cada 6 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1.5,
+     "max": 1.5,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "duracao": "Em geral 5 dias.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Comunitária, não grave.",
+     "Depuração renal aumentada (ClCr urinário medido ≥ 130): 1,5 a 3 g a cada 4 a 6 h."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 1.5,
+        "max": 1.5,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 1.5,
+        "max": 1.5,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1.5,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 8,
+       "max": 12
+      }
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1.5,
+       "max": 1.5,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "Ou 3 g a cada 24 h."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "aspiracao",
+    "cenario": "Pneumonia aspirativa",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "3 g a cada 6 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "duracao": "Em geral 5 dias.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Comunitária, não grave.",
+     "Depuração renal aumentada (ClCr urinário medido ≥ 130): 1,5 a 3 g a cada 4 a 6 h."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1.5,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 8,
+       "max": 12
+      }
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ou 1,5 g a cada 12 h."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "pav",
+    "cenario": "Pneumonia hospitalar ou associada à ventilação",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "3 g a cada 6 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "duracao": "Em geral 7 dias.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Em combinação quando indicado.",
+     "Depuração renal aumentada (ClCr urinário medido ≥ 130): 1,5 a 3 g a cada 4 a 6 h."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1.5,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 8,
+       "max": 12
+      }
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ou 1,5 g a cada 12 h."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "ics",
+    "cenario": "Infecção de corrente sanguínea",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "3 g a cada 6 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "duracao": "7 a 14 dias; 7 dias se Enterobacterales não complicada com boa resposta.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Dirigido, germe sensível.",
+     "Depuração renal aumentada (ClCr urinário medido ≥ 130): 1,5 a 3 g a cada 4 a 6 h."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1.5,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 8,
+       "max": 12
+      }
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ou 1,5 g a cada 12 h."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "pe-diabetico",
+    "cenario": "Pé diabético, moderado a grave",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "3 g a cada 6 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "duracao": "1 a 2 semanas sem osteomielite; até 4 se resposta lenta ou extensa.",
+    "observacoes": [
+     "Depuração renal aumentada (ClCr urinário medido ≥ 130): 1,5 a 3 g a cada 4 a 6 h."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1.5,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 8,
+       "max": 12
+      }
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ou 1,5 g a cada 12 h."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "mordedura-15",
+    "cenario": "Mordedura humana ou animal",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "1,5 g a cada 6 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1.5,
+     "max": 1.5,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "duracao": "5 a 14 dias.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alguns preferem 3 g.",
+     "Depuração renal aumentada (ClCr urinário medido ≥ 130): 1,5 a 3 g a cada 4 a 6 h."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 1.5,
+        "max": 1.5,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 1.5,
+        "max": 1.5,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1.5,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 8,
+       "max": 12
+      }
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 1.5,
+       "max": 1.5,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "Ou 3 g a cada 24 h."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "mordedura",
+    "cenario": "Mordedura humana ou animal",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "3 g a cada 6 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "duracao": "5 a 14 dias.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Alguns preferem 3 g.",
+     "Depuração renal aumentada (ClCr urinário medido ≥ 130): 1,5 a 3 g a cada 4 a 6 h."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1.5,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 8,
+       "max": 12
+      }
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ou 1,5 g a cada 12 h."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "sitio-cirurgico",
+    "cenario": "Infecção de sítio cirúrgico",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "3 g a cada 6 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "duracao": "Conforme extensão, gravidade e resposta.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Ex.: intestinal, geniturinário, parede abdominal. Conferir a sensibilidade local.",
+     "Depuração renal aumentada (ClCr urinário medido ≥ 130): 1,5 a 3 g a cada 4 a 6 h."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1.5,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 8,
+       "max": 12
+      }
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ou 1,5 g a cada 12 h."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "odontogenica",
+    "cenario": "Infecção odontogênica",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "3 g a cada 6 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "duracao": "7 a 14 dias no total.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Com tratamento cirúrgico.",
+     "Depuração renal aumentada (ClCr urinário medido ≥ 130): 1,5 a 3 g a cada 4 a 6 h."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1.5,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 8,
+       "max": 12
+      }
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ou 1,5 g a cada 12 h."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "endocardite-enterococo",
+    "cenario": "Endocardite, tratamento",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Enterococo, 3 g a cada 6 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "duracao": "6 semanas.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Enterococo produtor de betalactamase, sensível a aminoglicosídeo. Com gentamicina; alguns a usam só nas 2 primeiras semanas.",
+     "Depuração renal aumentada (ClCr urinário medido ≥ 130): 1,5 a 3 g a cada 4 a 6 h."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1.5,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 8,
+       "max": 12
+      }
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ou 1,5 g a cada 12 h."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "dip",
+    "cenario": "Doença inflamatória pélvica",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "3 g a cada 6 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "duracao": "Completar 14 dias; via oral após 24 a 48 h de melhora.",
+    "observacoes": [
+     "Alternativa, com doxiciclina. Inclui abscesso tubo-ovariano.",
+     "Depuração renal aumentada (ClCr urinário medido ≥ 130): 1,5 a 3 g a cada 4 a 6 h."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1.5,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 8,
+       "max": 12
+      }
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ou 1,5 g a cada 12 h."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "endometrite",
+    "cenario": "Endometrite puerperal",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "3 g a cada 6 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "duracao": "Até melhora e afebril por 24 a 48 h.",
+    "observacoes": [
+     "Alternativa.",
+     "Depuração renal aumentada (ClCr urinário medido ≥ 130): 1,5 a 3 g a cada 4 a 6 h."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1.5,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 8,
+       "max": 12
+      }
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ou 1,5 g a cada 12 h."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "antraz",
+    "cenario": "Antraz sistêmico",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "3 g a cada 6 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 6,
+     "max": 6
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "duracao": "2 semanas ou mais; 3 ou mais na meningite.",
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Em combinação e com antitoxina.",
+     "Depuração renal aumentada (ClCr urinário medido ≥ 130): 1,5 a 3 g a cada 4 a 6 h."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 15,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 15,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 3,
+        "max": 3,
+        "unidade": "g"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 1.5,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 24
+      },
+      "texto": "Após a sessão nos dias de HD."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 8,
+       "max": 12
+      }
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 3,
+       "max": 3,
+       "unidade": "g"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Ou 1,5 g a cada 12 h."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "profilaxia",
+    "cenario": "Profilaxia cirúrgica",
+    "contexto": [
+     "procedimento"
+    ],
+    "etapa": "3 g dose única",
+    "via": "IV",
+    "tipo": "bolus",
+    "dose": {
+     "min": 3,
+     "max": 3,
+     "unidade": "g"
+    },
+    "tempo_infusao_min": {
+     "min": 15,
+     "max": 30
+    },
+    "observacoes": [
+     "Uso off-label segundo a fonte.",
+     "Até 60 minutos antes da incisão. Repetir em 2 h se cirurgia longa ou sangramento excessivo."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Dose única; a fonte não traz ajuste."
+    },
+    "revisado": true
+   },
+   {
+    "id": "dp-continua",
+    "cenario": "Peritonite na diálise peritoneal",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "Contínua, em todas as trocas",
+    "via": "IP (dialisato)",
+    "tipo": "bolus",
+    "dose_texto": "Ataque de 1,5 g por litro de dialisato na primeira troca; depois 200 mg por litro em cada troca",
+    "duracao": "2 a 3 semanas ou mais. Sem melhora após 5 dias: retirar o cateter e tratar por 14 dias.",
+    "observacoes": [
+     "Preferir a via intraperitoneal à IV, salvo sepse."
+    ],
+    "renal": {
+     "situacao": "sem_ajuste",
+     "texto": "Dose já definida para paciente em diálise peritoneal."
+    },
+    "revisado": true
+   }
+  ],
+  "conferencia": {
+   "por": "médico responsável pelo banco",
+   "data": "2026-12-21"
+  }
+ },
+ {
+  "id": "oxacilina",
+  "nome": "Oxacilina",
+  "classe": "Antimicrobianos: penicilinas",
+  "fontes": [],
+  "diluicoes": [],
+  "renal": {
+   "situacao": "texto",
+   "texto": "a bula pede considerar redução da dose total na disfunção renal, por risco de neurotoxicidade, sem definir valores. Para a nafcilina, da mesma classe, a UCSF não ajusta."
+  },
+  "hepatico": {
+   "situacao": "nao_consta"
+  },
+  "preparo": [
+   "Reconstituir 1 g com 10 mL ou 2 g com 20 mL de SF ou água para injeção. Injetar em cerca de 10 minutos ou diluir para infusão em SF ou SG 5%.",
+   "IM: 1 g com 5,7 mL ou 2 g com 11,5 mL de água para injeção (250 mg por 1,5 mL)."
+  ],
+  "diluente": {
+   "texto": "SF 0,9% ou SG 5%.",
+   "aceitos": [
+    "SF",
+    "SG"
+   ]
+  },
+  "alertas": [
+   {
+    "texto": "Contraindicada em reação anafilática prévia a penicilina."
+   },
+   {
+    "texto": "Vigiar função renal, hepática e hemograma em uso prolongado; risco de nefrite intersticial e de tromboflebite, mais no idoso."
+   }
+  ],
+  "esquemas": [
+   {
+    "id": "ics",
+    "cenario": "Infecção de corrente sanguínea por MSSA",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "2 g a cada 4 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 4,
+     "max": 4
+    },
+    "duracao": "Em geral 4 a 6 semanas; 14 dias ou mais em casos selecionados não complicados.",
+    "observacoes": [
+     "Estafilococo sensível, inclui a relacionada a cateter (retirar o cateter)."
+    ],
+    "revisado": true
+   },
+   {
+    "id": "endo-nativa",
+    "cenario": "Endocardite por estafilococo sensível",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Valva nativa, 12 g/dia em 6 doses",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 12,
+     "max": 12,
+     "unidade": "g/dia"
+    },
+    "intervalo_h": {
+     "min": 4,
+     "max": 4
+    },
+    "duracao": "6 semanas; 2 na do lado direito não complicada.",
+    "observacoes": [
+     "A fonte aceita 4 a 6 doses por dia."
+    ],
+    "revisado": true
+   },
+   {
+    "id": "endo-protese",
+    "cenario": "Endocardite por estafilococo sensível",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Prótese, 12 g/dia em 6 doses",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 12,
+     "max": 12,
+     "unidade": "g/dia"
+    },
+    "intervalo_h": {
+     "min": 4,
+     "max": 4
+    },
+    "duracao": "6 semanas ou mais.",
+    "observacoes": [
+     "Em combinação (rifampicina e gentamicina no esquema clássico): conferir a diretriz AHA de 2026."
+    ],
+    "revisado": true
+   },
+   {
+    "id": "snc",
+    "cenario": "Meningite ou infecção do SNC por estafilococo sensível",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "2 g a cada 4 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 2,
+     "max": 2,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 4,
+     "max": 4
+    },
+    "observacoes": [
+     "Penetração baixa no liquor (1 a 2,8%)."
+    ],
+    "revisado": true
+   },
+   {
+    "id": "grave",
+    "cenario": "Infecção estafilocócica, dose de bula",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "Grave, 1 g a cada 4 a 6 h",
+    "via": "IV ou IM",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 1,
+     "max": 1,
+     "unidade": "g"
+    },
+    "intervalo_h": {
+     "min": 4,
+     "max": 6
+    },
+    "duracao": "14 dias ou mais na grave, e até 48 h após afebril, sem sintomas e com cultura negativa.",
+    "observacoes": [
+     "Nas infecções invasivas, as diretrizes usam doses maiores."
+    ],
+    "revisado": true
+   },
+   {
+    "id": "leve",
+    "cenario": "Infecção estafilocócica, dose de bula",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "Leve a moderada, 250 a 500 mg a cada 4 a 6 h",
+    "via": "IV ou IM",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 250,
+     "max": 500,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 4,
+     "max": 6
+    },
+    "duracao": "Até 48 h após afebril, sem sintomas e com cultura negativa.",
+    "revisado": true
+   }
+  ],
+  "conferencia": {
+   "por": "médico responsável pelo banco",
+   "data": "2026-12-21"
+  }
+ },
+ {
   "id": "piperacilina-tazobactam",
   "nome": "Piperacilina-tazobactam",
   "classe": "Antimicrobianos: penicilinas",
@@ -20771,6 +44450,2045 @@ const motor = criarMotor([
   }
  },
  {
+  "id": "ciprofloxacino",
+  "nome": "Ciprofloxacino",
+  "classe": "Antimicrobianos: quinolonas",
+  "fontes": [],
+  "diluicoes": [],
+  "renal": {
+   "situacao": "faixas",
+   "medida": "ClCr",
+   "faixas": [
+    {
+     "min": null,
+     "max": 30,
+     "acao": "dose",
+     "dose": {
+      "min": 400,
+      "max": 400,
+      "unidade": "mg"
+     },
+     "intervalo_h": {
+      "min": 24,
+      "max": 24
+     }
+    },
+    {
+     "min": 30,
+     "max": 50,
+     "acao": "dose",
+     "dose": {
+      "min": 400,
+      "max": 400,
+      "unidade": "mg"
+     },
+     "intervalo_h": {
+      "min": 12,
+      "max": 12
+     }
+    },
+    {
+     "min": 50,
+     "max": null,
+     "acao": "sem_ajuste"
+    }
+   ],
+   "hdi": {
+    "acao": "dose",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "texto": "À noite; nos dias de HD, após a sessão."
+   },
+   "crrt": {
+    "acao": "dose",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+   },
+   "dp": {
+    "acao": "texto",
+    "texto": "as fontes usadas não trazem dose para peritoneal."
+   }
+  },
+  "hepatico": {
+   "situacao": "informado",
+   "texto": "Sem número. Na infecção grave com disfunção renal e hepática juntas, a bula pede vigilância cuidadosa."
+  },
+  "preparo": [
+   "Bolsa pronta de 2 mg/mL. Correr em 60 minutos, de preferência em veia calibrosa."
+  ],
+  "alertas": [
+   {
+    "texto": "Fluoroquinolona: tendinite e ruptura de tendão, neuropatia periférica, efeitos no SNC (incluindo convulsão) e piora de miastenia gravis."
+   },
+   {
+    "texto": "Prolonga o QT. Evitar em QT longo, hipocalemia e com outros fármacos que prolongam o QT."
+   },
+   {
+    "texto": "Aneurisma ou dissecção de aorta: em quem tem ou tem risco, só sem alternativa."
+   },
+   {
+    "texto": "Contraindicado com tizanidina e em hipersensibilidade a quinolona. Com teofilina, há relato de reações graves e fatais."
+   }
+  ],
+  "esquemas": [
+   {
+    "id": "pav",
+    "cenario": "Pneumonia hospitalar ou associada à ventilação",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "400 mg a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "Em geral 7 dias.",
+    "observacoes": [
+     "Para P. aeruginosa, como segundo agente no empírico de alto risco."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 400,
+        "max": 400,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 400,
+        "max": 400,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 400,
+       "max": 400,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "À noite; nos dias de HD, após a sessão."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 400,
+       "max": 400,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 8,
+       "max": 8
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "grave",
+    "cenario": "Gram-negativo resistente, fora de cistite, ou P. aeruginosa em qualquer sítio",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "400 mg a cada 8 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 8
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "observacoes": [
+     "Só com sensibilidade confirmada."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 400,
+        "max": 400,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 400,
+        "max": 400,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 400,
+       "max": 400,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "À noite; nos dias de HD, após a sessão."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 400,
+       "max": 400,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 8,
+       "max": 8
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "grave-vo",
+    "cenario": "Gram-negativo resistente, fora de cistite, ou P. aeruginosa em qualquer sítio",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "750 mg a cada 12 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 750,
+     "max": 750,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "observacoes": [
+     "Só com sensibilidade confirmada.",
+     "Tomar 2 h antes ou 6 h depois de antiácido, sucralfato, cálcio, ferro ou zinco."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 500,
+        "max": 500,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 500,
+        "max": 500,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "À noite; nos dias de HD, após a sessão."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 250,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Após a diálise (bula do comprimido)."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "habitual",
+    "cenario": "Dose habitual",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "400 mg a cada 12 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 400,
+        "max": 400,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 400,
+       "max": 400,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "À noite; nos dias de HD, após a sessão."
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a UCSF usa 400 mg a cada 8 h na CRRT, em qualquer indicação."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "habitual-vo",
+    "cenario": "Dose habitual",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "500 mg a cada 12 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 500,
+     "max": 500,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "observacoes": [
+     "Tomar 2 h antes ou 6 h depois de antiácido, sucralfato, cálcio, ferro ou zinco."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 500,
+        "max": 500,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "À noite; nos dias de HD, após a sessão."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 250,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Após a diálise (bula do comprimido)."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "abdominal",
+    "cenario": "Infecção intra-abdominal complicada",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "400 mg a cada 12 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "7 a 14 dias na bula.",
+    "observacoes": [
+     "Sempre com metronidazol."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 400,
+        "max": 400,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 400,
+       "max": 400,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "À noite; nos dias de HD, após a sessão."
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a UCSF usa 400 mg a cada 8 h na CRRT, em qualquer indicação."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "osso",
+    "cenario": "Infecção óssea ou articular",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "400 mg a cada 8 a 12 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 12
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "4 a 8 semanas.",
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 400,
+        "max": 400,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 400,
+        "max": 400,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 12,
+        "max": 12
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 400,
+       "max": 400,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "À noite; nos dias de HD, após a sessão."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 400,
+       "max": 400,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 8,
+       "max": 8
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "itu",
+    "cenario": "Infecção urinária",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "200 a 400 mg a cada 8 a 12 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 200,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 8,
+     "max": 12
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "duracao": "7 a 14 dias.",
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 200,
+        "max": 400,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 18,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 400,
+       "max": 400,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "À noite; nos dias de HD, após a sessão."
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a UCSF usa 400 mg a cada 8 h na CRRT, em qualquer indicação."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "cistite-r",
+    "cenario": "Cistite por gram-negativo resistente",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "400 mg a cada 12 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 400,
+     "max": 400,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "observacoes": [
+     "Só com sensibilidade confirmada."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 400,
+        "max": 400,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 400,
+       "max": 400,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "À noite; nos dias de HD, após a sessão."
+     },
+     "crrt": {
+      "acao": "texto",
+      "texto": "a UCSF usa 400 mg a cada 8 h na CRRT, em qualquer indicação."
+     },
+     "dp": {
+      "acao": "texto",
+      "texto": "as fontes usadas não trazem dose para peritoneal."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "cistite-r-vo",
+    "cenario": "Cistite por gram-negativo resistente",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "500 mg a cada 12 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 500,
+     "max": 500,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 12,
+     "max": 12
+    },
+    "observacoes": [
+     "Só com sensibilidade confirmada.",
+     "Tomar 2 h antes ou 6 h depois de antiácido, sucralfato, cálcio, ferro ou zinco."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 30,
+       "acao": "dose",
+       "dose": {
+        "min": 500,
+        "max": 500,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       }
+      },
+      {
+       "min": 30,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "À noite; nos dias de HD, após a sessão."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 12,
+       "max": 12
+      },
+      "texto": "CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 250,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Após a diálise (bula do comprimido)."
+     }
+    },
+    "revisado": true
+   }
+  ],
+  "conferencia": {
+   "por": "médico responsável pelo banco",
+   "data": "2026-12-21"
+  }
+ },
+ {
+  "id": "levofloxacino",
+  "nome": "Levofloxacino",
+  "classe": "Antimicrobianos: quinolonas",
+  "fontes": [],
+  "diluicoes": [],
+  "renal": {
+   "situacao": "faixas",
+   "medida": "ClCr",
+   "faixas": [
+    {
+     "min": null,
+     "max": 20,
+     "acao": "dose",
+     "dose": {
+      "min": 500,
+      "max": 500,
+      "unidade": "mg"
+     },
+     "intervalo_h": {
+      "min": 48,
+      "max": 48
+     },
+     "texto": "Primeira dose de 750 mg. A tabela da bula vai até 10; a UCSF usa a mesma dose abaixo de 20."
+    },
+    {
+     "min": 20,
+     "max": 50,
+     "acao": "dose",
+     "dose": {
+      "min": 750,
+      "max": 750,
+      "unidade": "mg"
+     },
+     "intervalo_h": {
+      "min": 48,
+      "max": 48
+     }
+    },
+    {
+     "min": 50,
+     "max": null,
+     "acao": "sem_ajuste"
+    }
+   ],
+   "hdi": {
+    "acao": "dose",
+    "dose": {
+     "min": 500,
+     "max": 500,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 48,
+     "max": 48
+    },
+    "texto": "Primeira dose de 750 mg."
+   },
+   "crrt": {
+    "acao": "dose",
+    "dose": {
+     "min": 500,
+     "max": 500,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "texto": "Primeira dose de 750 mg. CRRT: supõe CVVHD de cerca de 2 L/h."
+   },
+   "dp": {
+    "acao": "dose",
+    "dose": {
+     "min": 500,
+     "max": 500,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 48,
+     "max": 48
+    },
+    "texto": "Primeira dose de 750 mg. Bula, para CAPD."
+   }
+  },
+  "hepatico": {
+   "situacao": "nao_consta"
+  },
+  "preparo": [
+   "Bolsa pronta de 5 mg/mL. Correr 500 mg em 60 minutos e 750 mg em 90. Mais rápido causa hipotensão.",
+   "Não correr na mesma linha com solução que tenha magnésio ou cálcio."
+  ],
+  "alertas": [
+   {
+    "texto": "Fluoroquinolona: tendinite e ruptura de tendão, neuropatia periférica, efeitos no SNC (incluindo convulsão) e piora de miastenia gravis."
+   },
+   {
+    "texto": "Prolonga o QT. Evitar em QT longo, hipocalemia e com outros fármacos que prolongam o QT."
+   },
+   {
+    "texto": "Aneurisma ou dissecção de aorta: em quem tem ou tem risco, só sem alternativa."
+   },
+   {
+    "texto": "Hipoglicemia e hiperglicemia, mais no diabético em tratamento."
+   },
+   {
+    "texto": "Contraindicado em hipersensibilidade a quinolona."
+   }
+  ],
+  "esquemas": [
+   {
+    "id": "pav",
+    "cenario": "Pneumonia hospitalar ou associada à ventilação",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "750 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 750,
+     "max": 750,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 90,
+     "max": 90
+    },
+    "duracao": "Em geral 7 dias.",
+    "observacoes": [
+     "Para P. aeruginosa, como segundo agente no empírico de alto risco; também serve em baixo risco sem fator para resistência."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "dose",
+       "dose": {
+        "min": 500,
+        "max": 500,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       },
+       "texto": "Primeira dose de 750 mg. A tabela da bula vai até 10; a UCSF usa a mesma dose abaixo de 20."
+      },
+      {
+       "min": 20,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 750,
+        "max": 750,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 48
+      },
+      "texto": "Primeira dose de 750 mg."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Primeira dose de 750 mg. CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 48
+      },
+      "texto": "Primeira dose de 750 mg. Bula, para CAPD."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "pac",
+    "cenario": "Pneumonia adquirida na comunidade",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "750 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 750,
+     "max": 750,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 90,
+     "max": 90
+    },
+    "duracao": "5 dias na bula, nesta dose.",
+    "observacoes": [
+     "Sozinho na não grave; na grave, com betalactâmico."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "dose",
+       "dose": {
+        "min": 500,
+        "max": 500,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       },
+       "texto": "Primeira dose de 750 mg. A tabela da bula vai até 10; a UCSF usa a mesma dose abaixo de 20."
+      },
+      {
+       "min": 20,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 750,
+        "max": 750,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 48
+      },
+      "texto": "Primeira dose de 750 mg."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Primeira dose de 750 mg. CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 48
+      },
+      "texto": "Primeira dose de 750 mg. Bula, para CAPD."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "pac-vo",
+    "cenario": "Pneumonia adquirida na comunidade",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "750 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 750,
+     "max": 750,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "5 dias na bula, nesta dose.",
+    "observacoes": [
+     "Separar por pelo menos 2 h de antiácido, cálcio, ferro e outros cátions."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "dose",
+       "dose": {
+        "min": 500,
+        "max": 500,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       },
+       "texto": "Primeira dose de 750 mg. A tabela da bula vai até 10; a UCSF usa a mesma dose abaixo de 20."
+      },
+      {
+       "min": 20,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 750,
+        "max": 750,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 48
+      },
+      "texto": "Primeira dose de 750 mg."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Primeira dose de 750 mg. CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 48
+      },
+      "texto": "Primeira dose de 750 mg. Bula, para CAPD."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "sm",
+    "cenario": "Stenotrophomonas maltophilia ou Burkholderia cepacia",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "750 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 750,
+     "max": 750,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 90,
+     "max": 90
+    },
+    "observacoes": [
+     "Só com sensibilidade confirmada. Na S. maltophilia invasiva, a IDSA 2026 só o aceita em combinação."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "dose",
+       "dose": {
+        "min": 500,
+        "max": 500,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       },
+       "texto": "Primeira dose de 750 mg. A tabela da bula vai até 10; a UCSF usa a mesma dose abaixo de 20."
+      },
+      {
+       "min": 20,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 750,
+        "max": 750,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 48
+      },
+      "texto": "Primeira dose de 750 mg."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Primeira dose de 750 mg. CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 48
+      },
+      "texto": "Primeira dose de 750 mg. Bula, para CAPD."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "itu",
+    "cenario": "ITU complicada ou pielonefrite",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "750 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 750,
+     "max": 750,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 90,
+     "max": 90
+    },
+    "duracao": "5 dias.",
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "dose",
+       "dose": {
+        "min": 500,
+        "max": 500,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       },
+       "texto": "Primeira dose de 750 mg. A tabela da bula vai até 10; a UCSF usa a mesma dose abaixo de 20."
+      },
+      {
+       "min": 20,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 750,
+        "max": 750,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 48
+      },
+      "texto": "Primeira dose de 750 mg."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Primeira dose de 750 mg. CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 48
+      },
+      "texto": "Primeira dose de 750 mg. Bula, para CAPD."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "itu-vo",
+    "cenario": "ITU complicada ou pielonefrite",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "750 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 750,
+     "max": 750,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "5 dias.",
+    "observacoes": [
+     "Separar por pelo menos 2 h de antiácido, cálcio, ferro e outros cátions."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "dose",
+       "dose": {
+        "min": 500,
+        "max": 500,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       },
+       "texto": "Primeira dose de 750 mg. A tabela da bula vai até 10; a UCSF usa a mesma dose abaixo de 20."
+      },
+      {
+       "min": 20,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 750,
+        "max": 750,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 48
+      },
+      "texto": "Primeira dose de 750 mg."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Primeira dose de 750 mg. CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 48
+      },
+      "texto": "Primeira dose de 750 mg. Bula, para CAPD."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "pele",
+    "cenario": "Pele e partes moles, complicada",
+    "contexto": [
+     "cti",
+     "enfermaria"
+    ],
+    "etapa": "750 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 750,
+     "max": 750,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 90,
+     "max": 90
+    },
+    "duracao": "7 a 14 dias.",
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "dose",
+       "dose": {
+        "min": 500,
+        "max": 500,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       },
+       "texto": "Primeira dose de 750 mg. A tabela da bula vai até 10; a UCSF usa a mesma dose abaixo de 20."
+      },
+      {
+       "min": 20,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 750,
+        "max": 750,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       }
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 48
+      },
+      "texto": "Primeira dose de 750 mg."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Primeira dose de 750 mg. CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 500,
+       "max": 500,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 48
+      },
+      "texto": "Primeira dose de 750 mg. Bula, para CAPD."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "itu-500",
+    "cenario": "Infecção urinária",
+    "contexto": [
+     "cti",
+     "enfermaria",
+     "emergencia"
+    ],
+    "etapa": "500 mg a cada 24 h",
+    "via": "IV",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 500,
+     "max": 500,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "tempo_infusao_min": {
+     "min": 60,
+     "max": 60
+    },
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "dose",
+       "dose": {
+        "min": 250,
+        "max": 250,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       },
+       "texto": "Primeira dose de 500 mg. A tabela da bula vai até 10; a UCSF usa a mesma dose abaixo de 20."
+      },
+      {
+       "min": 20,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 250,
+        "max": 250,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Primeira dose de 500 mg."
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 250,
+       "max": 250,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 48
+      },
+      "texto": "Primeira dose de 500 mg."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 250,
+       "max": 250,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Primeira dose de 750 mg. CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 250,
+       "max": 250,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 48
+      },
+      "texto": "Primeira dose de 500 mg. Bula, para CAPD."
+     }
+    },
+    "revisado": true
+   },
+   {
+    "id": "prostatite",
+    "cenario": "Prostatite bacteriana crônica",
+    "contexto": [
+     "enfermaria"
+    ],
+    "etapa": "500 mg a cada 24 h",
+    "via": "VO",
+    "tipo": "intermitente",
+    "dose": {
+     "min": 500,
+     "max": 500,
+     "unidade": "mg"
+    },
+    "intervalo_h": {
+     "min": 24,
+     "max": 24
+    },
+    "duracao": "28 dias.",
+    "observacoes": [
+     "Separar por pelo menos 2 h de antiácido, cálcio, ferro e outros cátions."
+    ],
+    "renal": {
+     "situacao": "faixas",
+     "medida": "ClCr",
+     "faixas": [
+      {
+       "min": null,
+       "max": 20,
+       "acao": "dose",
+       "dose": {
+        "min": 250,
+        "max": 250,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 48,
+        "max": 48
+       },
+       "texto": "Primeira dose de 500 mg. A tabela da bula vai até 10; a UCSF usa a mesma dose abaixo de 20."
+      },
+      {
+       "min": 20,
+       "max": 50,
+       "acao": "dose",
+       "dose": {
+        "min": 250,
+        "max": 250,
+        "unidade": "mg"
+       },
+       "intervalo_h": {
+        "min": 24,
+        "max": 24
+       },
+       "texto": "Primeira dose de 500 mg."
+      },
+      {
+       "min": 50,
+       "max": null,
+       "acao": "sem_ajuste"
+      }
+     ],
+     "hdi": {
+      "acao": "dose",
+      "dose": {
+       "min": 250,
+       "max": 250,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 48
+      },
+      "texto": "Primeira dose de 500 mg."
+     },
+     "crrt": {
+      "acao": "dose",
+      "dose": {
+       "min": 250,
+       "max": 250,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 24,
+       "max": 24
+      },
+      "texto": "Primeira dose de 750 mg. CRRT: supõe CVVHD de cerca de 2 L/h."
+     },
+     "dp": {
+      "acao": "dose",
+      "dose": {
+       "min": 250,
+       "max": 250,
+       "unidade": "mg"
+      },
+      "intervalo_h": {
+       "min": 48,
+       "max": 48
+      },
+      "texto": "Primeira dose de 500 mg. Bula, para CAPD."
+     }
+    },
+    "revisado": true
+   }
+  ],
+  "conferencia": {
+   "por": "médico responsável pelo banco",
+   "data": "2026-12-21"
+  }
+ },
+ {
   "id": "dexmedetomidina",
   "nome": "Dexmedetomidina",
   "classe": "Sedativos",
@@ -21745,5 +47463,5 @@ const motor = criarMotor([
   }
  }
 ]);
-global.MedicacoesCTI = Object.freeze({ versao: "20261221-2135", medicamentos: motor.medicamentos, calcular: motor.calcular, avaliarPaciente: motor.avaliarPaciente, diluir: motor.diluir, infusao: motor.infusao, unidadesInfusao: motor.unidadesInfusao, montarTela: criarTela(motor) });
+global.MedicacoesCTI = Object.freeze({ versao: "20261221-2245", medicamentos: motor.medicamentos, calcular: motor.calcular, avaliarPaciente: motor.avaliarPaciente, diluir: motor.diluir, infusao: motor.infusao, unidadesInfusao: motor.unidadesInfusao, montarTela: criarTela(motor) });
 })(typeof window !== 'undefined' ? window : globalThis);

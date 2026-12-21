@@ -9,8 +9,13 @@
  *  - sai o campo "fonte" (id, página, seção) de cada item que apontava para uma fonte retirada; na diluição que veio da
  *    fonte ele passa a apontar para a entrada neutra { id: "ref", curto: "referência" } (a tela usa esse rótulo na lista);
  *  - nos textos, o nome de uma fonte retirada sai: "O <nome> orienta…" vira "A fonte orienta…" e " (<nome>)" some.
- * Para com erro se sobrar o nome de alguma fonte retirada, ou se o arquivo não tiver o formato esperado. Descrição genérica
- * de bula dentro de um texto clínico ("na bula europeia", "outra bula europeia orienta…") não é citação: fica, e é só listada.
+ * Para com erro se sobrar o nome de uma fonte de acesso restrito (as monografias do UpToDate), em qualquer ponto do arquivo,
+ * ou se o arquivo não tiver o formato esperado.
+ * Desde o banco 20261221-2245 os textos clínicos comparam condutas de fontes públicas pelo nome ("a bula não recomenda abaixo
+ * de 15; esta é a dose da UCSF", "IDSA 2009: …", "bula EMA") e algumas fontes têm nome curto igual a um termo clínico
+ * ("Endocardite", "SNC"). Essas menções fazem parte do texto clínico, que este script não reescreve: ficam, e são só listadas
+ * no fim (decisão do Claude, 21/12/2026, que o autor pode mudar). A lista de fontes, os links e as referências de cada item
+ * saem do mesmo jeito.
  */
 "use strict";
 const fs = require("fs");
@@ -25,10 +30,13 @@ const ident = /^\[\n( +)\{/.exec(cru)[1].length;
 if (JSON.stringify(banco, null, ident) !== cru) throw new Error("formato inesperado: o banco não volta igual depois de lido (confira a indentação)");
 
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const rel = { medicamentos: banco.length, fontesRetiradas: 0, fontesMantidas: 0, referenciasRetiradas: 0, diluicoes: 0, textos: 0 }, sobras = [], genericas = new Set();
+const rel = { medicamentos: banco.length, fontesRetiradas: 0, fontesMantidas: 0, referenciasRetiradas: 0, diluicoes: 0, textos: 0 }, sobras = [], genericas = new Map();
+const RESTRITA = /uptodate/i;   // fonte de acesso restrito: o nome não pode ficar em nenhum texto
+const restrita = f => RESTRITA.test([f.curto, f.base, f.titulo, f.url].join(" "));
 for (const m of banco){
   const fora = new Map((m.fontes || []).filter(f => f.tipo !== "texto_usuario").map(f => [f.id, f]));
-  const nomes = [...new Set([...fora.values()].flatMap(f => [f.curto, f.base && f.base.split(",")[0], f.titulo]).filter(x => x && x.trim().length > 2).map(x => x.trim()))];
+  const nomesDe = fs2 => [...new Set(fs2.flatMap(f => [f.curto, f.base && f.base.split(",")[0], f.titulo]).filter(x => x && x.trim().length > 2).map(x => x.trim()))];
+  const nomes = nomesDe([...fora.values()]), fechados = new Set(nomesDe([...fora.values()].filter(restrita)));
   m.fontes = (m.fontes || []).filter(f => f.tipo === "texto_usuario");
   rel.fontesRetiradas += fora.size; rel.fontesMantidas += m.fontes.length;
   let stub = false;
@@ -49,7 +57,8 @@ for (const m of banco){
     }
     if (t !== s) rel.textos++;
     for (const n of nomes) if (new RegExp("(^|[^\\wÀ-ÿ])" + esc(n) + "(?![\\wÀ-ÿ])", "i").test(t)){
-      if (/^bula /i.test(n)) genericas.add(`${m.id}: "${t.slice(0, 120)}"`); else sobras.push(`${m.id}: "${n}" em "${t.slice(0, 120)}"`);
+      if (fechados.has(n)) sobras.push(`${m.id}: "${n}" em "${t.slice(0, 120)}"`);
+      else { if (!genericas.has(n)) genericas.set(n, new Set()); genericas.get(n).add(t); }
     }
     return t;
   };
@@ -59,10 +68,16 @@ for (const m of banco){
   }
   if (stub) m.fontes.push({ id: "ref", curto: "referência" });
 }
-if (sobras.length){ console.error("Sobrou o nome de uma fonte retirada; confira à mão:\n  " + sobras.join("\n  ")); process.exit(1); }
+if (sobras.length){ console.error("Sobrou o nome de uma fonte de acesso restrito; confira à mão:\n  " + sobras.join("\n  ")); process.exit(1); }
 const nota = " * Cópia publicada no site sem as referências das fontes (decisão do autor); doses e textos clínicos são os do arquivo gerado.\n";
 const cab = txt.slice(0, a), fimCab = cab.indexOf(" */");
 if (fimCab < 0) throw new Error("formato inesperado: cabeçalho");
-fs.writeFileSync(saida, cab.slice(0, fimCab) + nota + cab.slice(fimCab) + INI + JSON.stringify(banco, null, ident) + txt.slice(b + 2));
+const final = cab.slice(0, fimCab) + nota + cab.slice(fimCab) + INI + JSON.stringify(banco, null, ident) + txt.slice(b + 2);
+if (RESTRITA.test(final)) throw new Error("sobrou o nome de uma fonte de acesso restrito fora do banco (cabeçalho ou código); confira à mão");
+if (/https?:\/\//i.test(JSON.stringify(banco))) throw new Error("sobrou um endereço (link de fonte) no banco; confira à mão");
+fs.writeFileSync(saida, final);
 console.log(JSON.stringify(rel));
-if (genericas.size) console.log("Textos clínicos que falam de bula de forma genérica (mantidos):\n  " + [...genericas].join("\n  "));
+if (genericas.size){
+  console.log("Menções a fontes públicas dentro de textos clínicos (mantidas; nº de textos diferentes por nome):");
+  for (const [n, ts] of genericas) console.log("  " + n + ": " + ts.size + (process.env.MED_LISTA ? "\n    " + [...ts].map(x => x.slice(0, 160)).join("\n    ") : ""));
+}
