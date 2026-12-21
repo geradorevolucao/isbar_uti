@@ -262,9 +262,9 @@ body[data-view="list"] header.top,body[data-view="rx"] header.top{padding-bottom
 .hdr-volta{width:40px;height:40px;border:0;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer;border-radius:50%;margin-left:-8px}
 .hdr-volta svg{width:26px;height:26px}
 .hdr-volta[hidden]{display:none}
-body[data-view="ex"] #status,body[data-view="sc"] #status,body[data-view="list"] #status{display:none}
-body[data-view="ex"] .pt-row,body[data-view="sc"] .pt-row,body[data-view="list"] .pt-row{display:none}   /* extração e escores: o ⋯ não tem opção; pacientes: as opções ficam nos links da página */
-body[data-view="ex"] #vtitle,body[data-view="sc"] #vtitle,body[data-view="list"] #vtitle{font-weight:600;color:var(--ink)}
+body[data-view="ex"] #status,body[data-view="sc"] #status,body[data-view="med"] #status,body[data-view="list"] #status{display:none}
+body[data-view="ex"] .pt-row,body[data-view="sc"] .pt-row,body[data-view="med"] .pt-row,body[data-view="list"] .pt-row{display:none}   /* extração e escores: o ⋯ não tem opção; pacientes: as opções ficam nos links da página */
+body[data-view="ex"] #vtitle,body[data-view="sc"] #vtitle,body[data-view="med"] #vtitle,body[data-view="list"] #vtitle{font-weight:600;color:var(--ink)}
 .ex-steps[hidden]{display:none}
 #exP1{max-width:620px;margin:0 auto}
 .ex-h1{font-size:clamp(1.9rem,7.6vw,2.5rem);font-weight:800;color:var(--ink);margin:12px 0 14px;letter-spacing:-.01em}
@@ -375,8 +375,33 @@ body[data-view="ex"] #vtitle,body[data-view="sc"] #vtitle,body[data-view="list"]
 }
 .fd-abre{margin-left:auto}
 
-body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="ex"] .bottom,body[data-view="fd"] .bottom{display:none}
+body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="med"] .bottom,body[data-view="ex"] .bottom,body[data-view="fd"] .bottom{display:none}
 #ex{max-width:max(1100px,var(--wmax));margin:0 auto}
+/* Medicações do CTI (21/12/2026): a tela é desenhada pelo medicacoes-cti.js (arquivo gerado, ao lado do index.html), que traz o
+   próprio <style>; aqui ficam só as cores do tema (variáveis --mcti-*, previstas pelo módulo) e os fundos de aviso em rgba,
+   porque o estilo do módulo usa color-mix(), que os navegadores antigos do hospital não entendem */
+#med{max-width:760px;margin:0 auto}
+#med .med-h1{white-space:normal}
+#med .med-pac{background:var(--band);border-radius:var(--radius);padding:10px 12px;margin:0 0 14px;font-size:.9rem;display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center}
+#med .med-pac[hidden]{display:none}
+#med .med-pac span{flex:1 1 240px;min-width:0}
+#med .med-pac button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:.85rem}
+#med .med-box{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+#med .med-nota{font-size:.8rem;color:var(--muted);margin:12px 2px 0}
+#med .med-nota b{color:var(--ink)}
+#med .med-erro{background:var(--warn-bg);color:var(--warn);border-radius:var(--radius);padding:10px 12px;margin:0 0 12px;font-size:.9rem}
+#med .med-erro[hidden]{display:none}
+#med .mcti{--mcti-linha:var(--line);--mcti-fundo:var(--field);--mcti-aviso:#B26A00;--mcti-perigo:#C62828;--mcti-ok:var(--ok);max-width:none}
+#med .mcti-r{background:var(--calc-bg)}
+#med .mcti-av li,#med .mcti-sit[data-n=acima],#med .mcti-sit[data-n=abaixo]{background:rgba(178,106,0,.10)}
+#med .mcti-er li,#med .mcti-sit[data-n=maximo]{background:rgba(198,40,40,.10)}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) #med .mcti{--mcti-aviso:#E3B764;--mcti-perigo:#F28B82}
+  :root:not([data-theme="light"]) #med .mcti select option{color:#111;background:#fff}
+  :root:not([data-theme="light"]) #med .mcti-av li,:root:not([data-theme="light"]) #med .mcti-sit[data-n=acima],:root:not([data-theme="light"]) #med .mcti-sit[data-n=abaixo]{background:rgba(227,183,100,.14)}
+  :root:not([data-theme="light"]) #med .mcti-er li,:root:not([data-theme="light"]) #med .mcti-sit[data-n=maximo]{background:rgba(242,139,130,.14)}
+}
+
 .ex-form{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
 .ex-cab{margin:18px 2px 8px;font-weight:700;color:var(--accent)}
 .ex-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
@@ -1666,7 +1691,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
       <button class="hm-card" type="button" data-hm="all"><span class="hm-img"><svg viewBox="0 0 200 140" aria-hidden="true"><rect x="66" y="8" width="96" height="62" rx="8" fill="#C9D3DF"/><circle cx="90" cy="26" r="7" fill="#5B6B7F"/><path d="M78 46c2-10 22-10 24 0z" fill="#5B6B7F"/><rect x="50" y="22" width="104" height="72" rx="8" fill="#3B4F70"/><rect x="62" y="34" width="22" height="24" rx="3" fill="#9DB2CB"/><rect x="32" y="42" width="122" height="86" rx="10" fill="#EEF2F6" stroke="#C9D3DF" stroke-width="2"/><rect x="44" y="56" width="36" height="42" rx="4" fill="#fff" stroke="#C9D3DF"/><circle cx="62" cy="71" r="8" fill="#1F3A5F"/><path d="M47 97c2-13 28-13 30 0z" fill="#1F3A5F"/><rect x="88" y="62" width="48" height="6" rx="3" fill="#B9C4D1"/><rect x="88" y="76" width="36" height="6" rx="3" fill="#B9C4D1"/><rect x="44" y="108" width="74" height="6" rx="3" fill="#B9C4D1"/><circle cx="142" cy="52" r="13" fill="#E4705C"/><path d="M142 45v14M135 52h14" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span><span class="hm-t">Pacientes</span><span class="hm-s">Todos os prontuários<span data-hm-n="all"></span></span></button>
       <button class="hm-card" type="button" data-hm="ex"><span class="hm-img"><svg viewBox="0 0 200 140" aria-hidden="true"><rect x="108" y="8" width="72" height="96" rx="7" fill="#2F6E73"/><path d="M170 8v16h-16" fill="#9DB2CB"/><circle cx="160" cy="38" r="12" fill="#9DB2CB"/><path d="M160 38V26a12 12 0 0 1 12 12z" fill="#E4705C"/><rect x="72" y="18" width="80" height="106" rx="7" fill="#3B5E7A"/><path d="M82 74l14-14 12 10 16-20 14 9" fill="none" stroke="#9DB2CB" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="84" y="88" width="56" height="26" rx="3" fill="none" stroke="#9DB2CB" stroke-width="2"/><path d="M84 101h56M103 88v26M122 88v26" stroke="#9DB2CB" stroke-width="2"/><rect x="34" y="30" width="34" height="11" rx="3" fill="#1F3A5F"/><path d="M40 41h22v24l20 38a9 9 0 0 1-8 13H28a9 9 0 0 1-8-13l20-38z" fill="#1F3A5F"/><path d="M30 86h42l10 18a6 6 0 0 1-5 9H25a6 6 0 0 1-5-9z" fill="#E4705C"/><circle cx="46" cy="98" r="3" fill="#fff" opacity=".7"/><circle cx="58" cy="104" r="2" fill="#fff" opacity=".7"/></svg></span><span class="hm-t">Extração de exames</span><span class="hm-s">Tabelas e pendentes</span></button>
       <button class="hm-card" type="button" data-hm="sc"><span class="hm-img"><svg viewBox="0 0 200 140" aria-hidden="true"><rect x="64" y="8" width="76" height="124" rx="10" fill="#1F3A5F"/><rect x="72" y="18" width="60" height="28" rx="4" fill="#C9D3DF"/><path d="M76 36l8-5 6 4 8-12 8 13 6-5 8 4" fill="none" stroke="#1F3A5F" stroke-width="2.5" stroke-linejoin="round"/><rect x="74" y="56" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="88" y="56" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="102" y="56" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="116" y="56" width="10" height="11" rx="2" fill="#E4705C"/><rect x="74" y="71" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="88" y="71" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="102" y="71" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="116" y="71" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="74" y="86" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="88" y="86" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="102" y="86" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="116" y="86" width="10" height="11" rx="2" fill="#E4705C"/><rect x="74" y="101" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="88" y="101" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="102" y="101" width="10" height="11" rx="2" fill="#8C9BB0"/><rect x="116" y="101" width="10" height="11" rx="2" fill="#E4705C"/><path d="M38 64c-6-8-20-4-18 6 1 6 9 12 18 18 9-6 17-12 18-18 2-10-12-14-18-6z" fill="none" stroke="#E4705C" stroke-width="3"/><path d="M8 78h18l5-10 6 18 5-12 4 4h18" fill="none" stroke="#E4705C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M148 60h14M148 68h14" stroke="#E4705C" stroke-width="3" stroke-linecap="round"/><path d="M188 54h-16l10 12-10 12h16" fill="none" stroke="#E4705C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="hm-t">Escores e calculadoras</span><span class="hm-s" id="hmScN">38 calculadoras</span></button>
-      <button class="hm-card" type="button" data-hm="rx"><span class="hm-img"><svg viewBox="0 0 200 140" aria-hidden="true"><rect x="44" y="10" width="92" height="122" rx="8" fill="#F4F6F9" stroke="#C9D3DF" stroke-width="2"/><rect x="44" y="10" width="92" height="26" rx="8" fill="#1F3A5F"/><rect x="44" y="26" width="92" height="10" fill="#1F3A5F"/><path d="M56 18v10M56 18h5a3 3 0 0 1 0 6h-5M60 24l5 6M70 20l6 9M76 20l-6 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="56" y="48" width="8" height="8" rx="2" fill="#2F6E73"/><rect x="70" y="49" width="54" height="6" rx="3" fill="#B9C4D1"/><rect x="56" y="64" width="8" height="8" rx="2" fill="#2F6E73"/><rect x="70" y="65" width="42" height="6" rx="3" fill="#B9C4D1"/><rect x="56" y="80" width="8" height="8" rx="2" fill="#E4705C"/><rect x="70" y="81" width="50" height="6" rx="3" fill="#B9C4D1"/><rect x="56" y="96" width="8" height="8" rx="2" fill="#9DB2CB"/><rect x="70" y="97" width="36" height="6" rx="3" fill="#B9C4D1"/><rect x="56" y="114" width="40" height="5" rx="2.5" fill="#C9D3DF"/><g transform="rotate(-38 158 92)"><rect x="140" y="78" width="38" height="28" rx="14" fill="#E4705C"/><path d="M159 78h5a14 14 0 0 1 0 28h-5z" fill="#F4F6F9" stroke="#E4705C" stroke-width="2"/></g><circle cx="160" cy="36" r="13" fill="#9DB2CB"/><path d="M152 36h16" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></span><span class="hm-t">Prescrições</span><span class="hm-s">Importadas do MV<span data-hm-n="rx"></span></span></button>
+      <button class="hm-card" type="button" data-hm="med"><span class="hm-img"><svg viewBox="0 0 200 140" aria-hidden="true"><rect x="30" y="20" width="56" height="104" rx="10" fill="#F4F6F9" stroke="#C9D3DF" stroke-width="2"/><rect x="46" y="8" width="24" height="16" rx="4" fill="#1F3A5F"/><rect x="30" y="62" width="56" height="62" rx="10" fill="#9DB2CB"/><rect x="30" y="62" width="56" height="12" fill="#9DB2CB"/><rect x="40" y="38" width="36" height="16" rx="3" fill="#fff" stroke="#C9D3DF" stroke-width="1.5"/><path d="M46 46h24" stroke="#1F3A5F" stroke-width="3" stroke-linecap="round"/><path d="M58 124v10" stroke="#9DB2CB" stroke-width="4" stroke-linecap="round"/><g transform="rotate(38 142 70)"><rect x="128" y="26" width="28" height="70" rx="5" fill="#F4F6F9" stroke="#1F3A5F" stroke-width="2.5"/><rect x="130" y="56" width="24" height="38" rx="3" fill="#2F6E73"/><path d="M134 38h8M134 48h8M134 58h8M134 68h8" stroke="#1F3A5F" stroke-width="2" stroke-linecap="round"/><rect x="120" y="18" width="44" height="8" rx="4" fill="#1F3A5F"/><path d="M142 18V4M132 4h20" stroke="#1F3A5F" stroke-width="4" stroke-linecap="round"/><path d="M142 96v20" stroke="#5B6B7F" stroke-width="3" stroke-linecap="round"/></g><path d="M96 104c0 5-3.5 8-7 8s-7-3-7-8 7-14 7-14 7 9 7 14z" fill="#E4705C" transform="translate(14 8)"/></svg></span><span class="hm-t">Medicações</span><span class="hm-s" id="hmMedN">Doses por peso</span></button>
     </div>
     <div class="hm-links">
       <button class="hm-pill" type="button" id="homeAcct"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Conta e sincronização</span></button>
@@ -1677,7 +1702,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
 
 <header class="top">
   <div class="top-row">
-    <button type="button" class="hdr-volta" id="hdrVolta" data-views="ex sc list" title="Voltar ao menu" aria-label="Voltar ao menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" class="hdr-volta" id="hdrVolta" data-views="ex sc med list" title="Voltar ao menu" aria-label="Voltar ao menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button type="button" class="homebtn" id="homeBtn" title="Início" aria-label="Voltar à tela inicial">
       <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 55C14.5 43.5 5 34 5 22.5 5 13.6 11.8 7 20 7c5.2 0 9.5 2.7 12 6.8C34.5 9.7 38.8 7 44 7c8.2 0 15 6.6 15 15.5C59 34 49.5 43.5 32 55z" fill="var(--steel)"/><path d="M3 31h15l4-8 6 15 5-12 3 5h25" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
@@ -1704,6 +1729,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
         <button type="button" data-act="importmv" data-views="chart">Importar do MV (extrator, visão geral, prescrição ou laudo)</button>
         <button type="button" data-act="biomega" data-views="chart">Exames do Biomega</button>
         <button type="button" data-act="escores" data-views="chart">Calcular escores deste paciente</button>
+        <button type="button" data-act="meddoses" data-views="chart">Medicações do CTI (doses para este paciente)</button>
         <button type="button" data-act="ia-contexto" hidden>IA: atualizar o contexto</button>
         <button type="button" data-act="ia-escrita" hidden>IA: melhorar a escrita da evolução do dia</button>
         <button type="button" data-act="ia-condutas" hidden>IA: sugerir recomendações (com referências)</button>
@@ -1836,6 +1862,15 @@ body[data-view="list"] .bottom .in{max-width:960px}
   </div>
   </section>
   <section id="fd" data-views="fd" aria-label="Folha diária"></section>
+  <section id="med" data-views="med" aria-label="Medicações do CTI">
+    <!-- pedido do autor, 21/12/2026: banco de medicações do CTI com calculadora de dose por peso; a tela vem pronta do medicacoes-cti.js -->
+    <h1 class="ex-h1 med-h1">Medicações do CTI</h1>
+    <div class="med-erro" id="medErro" hidden></div>
+    <div class="med-pac" id="medPacBox" hidden><span id="medPacTxt"></span><button type="button" id="medSemPac">Calcular sem paciente</button></div>
+    <div class="med-box"><div id="medicacoes"></div></div>
+    <p class="med-nota" id="medNota"></p>
+  </section>
+
   <section id="sc" data-views="sc" aria-label="Escores e calculadoras">
     <!-- modelo do autor (05/12/2026): título, busca, paciente e módulos com ilustração; módulo → lista → calculadora -->
     <h1 class="ex-h1 sc-h1">Escores e calculadoras</h1>
@@ -2149,6 +2184,8 @@ body[data-view="list"] .bottom .in{max-width:960px}
 <div class="nova-versao" id="novaVersao" role="status" hidden><span>Há uma versão nova do Anamnesia.</span><button class="btn primary" type="button" id="novaVersaoGo">Recarregar</button></div>
 
 <!-- extrator do MV (arquivo mv-extrator.js do autor, colado sem mudanças): não roda aqui; o botão "Copiar extrator" de "Importar do MV" copia este texto para o autor colar no Console do MV -->
+<!-- Medicações do CTI: arquivo gerado, ao lado do index.html (funciona também aberto do disco); sem ele a tela só avisa -->
+<script src="medicacoes-cti.js?v=20261221-2135" defer></script>
 <script>
 (() => {
 "use strict";
@@ -2167,7 +2204,7 @@ if (!Element.prototype.replaceChildren) {
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-21d";
+const APP_VERSAO = "2026-12-21e";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -3862,6 +3899,7 @@ function onMenu(act){
     case "opencode": openCodeDlg(); break;
     case "biomega": openBioDlg(); break;
     case "escores": scPac = store.currentBy[store.mode] || ""; setView("sc"); break;
+    case "meddoses": saveNow(); medPac = store.currentBy[store.mode] || ""; setView("med"); break;
     case "colarmv": mvAbre(); break;
     case "importmv": imvAbre(); break;
     case "ia-contexto": iaAbrir("contexto"); break;
@@ -4805,7 +4843,7 @@ function cleanupBlankPatients(){
 }
 
 function setView(v){
-  if (v !== "list" && v !== "ck" && v !== "sc" && v !== "ex" && v !== "fd" && !cur()) v = "list";
+  if (v !== "list" && v !== "ck" && v !== "sc" && v !== "med" && v !== "ex" && v !== "fd" && !cur()) v = "list";
   if (v === "fd" && view !== "fd") fdEd.clear();   // o que foi digitado na folha diária não fica guardado (decisão do autor)
   if (v === "rx" && cur().tpl === "nota") v = "chart";   // prescrição: CTI e enfermaria (aba de volta a pedido do autor, 10/12/2026)
   if (v === "ps" && cur().tpl !== "cti") v = "chart";   // passômetro só no CTI
@@ -4825,7 +4863,7 @@ function setView(v){
   $("#btnAdm").hidden = !(v === "chart" && cur() && cur().tpl === "cti");
   menuState();
   $("#btnBack").textContent = backTo === "ck" ? "← Checklist" : "← Pacientes";
-  $("#btnBack").hidden = v === "ck" || v === "sc" || v === "ex" || v === "fd" || !$("#btnBack").dataset.views.split(" ").includes(v);
+  $("#btnBack").hidden = v === "ck" || v === "sc" || v === "med" || v === "ex" || v === "fd" || !$("#btnBack").dataset.views.split(" ").includes(v);
   if (v === "list"){
     $("#vtitle").textContent = "Anamnesia";   // modelo do autor (05/12/2026): o título fica na página
     document.title = "Anamnesia · Pacientes";
@@ -4842,6 +4880,10 @@ function setView(v){
     $("#vtitle").textContent = "Anamnesia";   // modelo do autor (05/12/2026): o título fica na página
     document.title = "Anamnesia · Escores";
     renderSc();
+  } else if (v === "med"){
+    $("#vtitle").textContent = "Anamnesia";
+    document.title = "Anamnesia · Medicações";
+    renderMed();
   } else if (v === "ck"){
     $("#vtitle").textContent = "Checklist do CTI";
     document.title = "Anamnesia · Checklist";
@@ -5113,6 +5155,7 @@ window.anamnesiaBack = () => {
   if (view === "chart" || view === "rx" || view === "ps" || view === "alta" || view === "interc"){ saveNow(); setView(backTo); return true; }
   if (view === "ex" && exStep > 1){ exIr(exStep - 1); return true; }
   if (view === "sc" && scVolta()) return true;
+  if (view === "med" && medVolta()) return true;
   if (view === "list" && lsVolta()) return true;
   showMenu(); return true;
 };
@@ -5752,6 +5795,52 @@ const SC = {
 /* ---------- tela ---------- */
 let scAtual = null, scPac = "", scMod = "", scQ = "";
 $("#hmScN").textContent = Object.keys(SC).length + " calculadoras";
+
+/* ---------------- MEDICAÇÕES DO CTI ---------------- */
+// Pedido do autor (21/12/2026): cartão "Medicações" na tela inicial (no lugar de "Prescrições", que fica só na ficha de cada
+// paciente) e ⋯ → "Medicações do CTI (doses para este paciente)". O banco, as contas e a tela vêm do medicacoes-cti.js
+// (objeto global MedicacoesCTI; arquivo gerado pela skill do autor: nenhuma dose é escrita nem recalculada aqui). O site
+// só abre a tela e, pelo prontuário, passa os dados do paciente. MED_VERSAO = a versão do arquivo publicada junto com este
+// index.html (trocar junto com o arquivo e com o "?v=" do <script>): se o navegador carregar outra, a tela avisa.
+const MED_VERSAO = "20261221-2135";
+let medPac = "", medMontado = null, medDom = false;   // medDom: o DOMContentLoaded já passou (o arquivo com "defer" já rodou ou falhou)
+function medDados(id){
+  const p = store.patients[id], d = (p && p.data) || {}, pac = {}, partes = [];
+  const n = (x, min, max) => { const m = String(x == null ? "" : x).replace(",", ".").match(/\d+(\.\d+)?/), v = m ? Number(m[0]) : NaN; return v >= min && v <= max ? v : null; };
+  const br = v => String(v).replace(".", ",");
+  const peso = n(d.peso, 20, 400), alt = n(d.altura, 100, 250), idade = n(d.idade, 12, 125), cr = scLabs(id).Cr;
+  if (peso !== null){ pac.peso = peso; partes.push("peso " + br(peso) + " kg"); }
+  if (alt !== null){ pac.altura = alt; partes.push("altura " + br(alt) + " cm"); }
+  if (idade !== null){ pac.idade = idade; partes.push(br(idade) + " anos"); }
+  if (d.sexo === "M" || d.sexo === "F"){ pac.sexo = d.sexo; partes.push(d.sexo === "M" ? "sexo masculino" : "sexo feminino"); }
+  if (cr && cr.v > 0){ pac.creatinina = cr.v; partes.push("creatinina " + br(cr.v) + " mg/dL (exame de " + cr.data + ")"); }
+  const txt = "Dados da ficha de " + (ptLabel(p) || "paciente sem nome") + ": " + (partes.length ? partes.join(" · ") : "nenhum dado para a conta")
+    + ". Diálise não vem da ficha. Confira antes de usar; os campos abaixo podem ser mudados.";
+  return { pac, txt };
+}
+function renderMed(){
+  const M = window.MedicacoesCTI, erro = $("#medErro");
+  if (!M || !M.montarTela){
+    erro.hidden = false; $("#medPacBox").hidden = true; $("#medNota").textContent = ""; medMontado = null;
+    // o arquivo é carregado com "defer": com a rede lenta, a tela pode ser aberta antes de ele chegar (aí o DOMContentLoaded redesenha)
+    erro.textContent = !medDom ? "Carregando o banco de medicações…"
+      : "O banco de medicações não carregou. Confira a conexão e recarregue a página"
+      + (location.protocol === "file:" ? " (aberto do disco, o arquivo medicacoes-cti.js precisa estar na mesma pasta do index.html)" : "") + ".";
+    return;
+  }
+  erro.hidden = M.versao === MED_VERSAO;
+  if (!erro.hidden) erro.textContent = "O banco de medicações carregado é de outra versão (" + M.versao + "; esta versão do site espera " + MED_VERSAO + "). Recarregue a página antes de usar.";
+  const p = medPac && store.patients[medPac]; if (!p) medPac = "";
+  const dados = p ? medDados(medPac) : null, chave = p ? medPac + "|" + JSON.stringify(dados.pac) : "";
+  $("#medPacBox").hidden = !p; if (p) $("#medPacTxt").textContent = dados.txt;
+  // monta de novo só quando muda o paciente ou os dados dele (para não herdar o peso do anterior); senão a tela fica como estava
+  if (medMontado !== chave){ M.montarTela("#medicacoes", p ? { paciente: dados.pac } : undefined); medMontado = chave; }
+  $("#medNota").textContent = "Banco de medicações do CTI (adultos), versão " + M.versao + ", " + M.medicamentos.length + " fármacos. As contas são feitas no aparelho; as diluições que você salvar ficam só neste navegador, sem dados de paciente.";
+}
+// seta do cabeçalho e voltar do Android: aberto pelo prontuário, volta para ele; pelo cartão, para o menu
+function medVolta(){ if (medPac && cur() && store.currentBy[store.mode] === medPac){ setView("chart"); return true; } return false; }
+$("#medSemPac").addEventListener("click", () => { medPac = ""; renderMed(); });
+document.addEventListener("DOMContentLoaded", () => { medDom = true; const M = window.MedicacoesCTI; if (M && M.medicamentos) $("#hmMedN").textContent = "Doses por peso • " + M.medicamentos.length + " fármacos"; if (view === "med") renderMed(); });
 function scVals(){
   const v = {};
   if (!scAtual) return v;
@@ -13222,12 +13311,13 @@ $("#homePop").addEventListener("click", e => { const b = e.target.closest("[data
   if (b.dataset.hmAcao === "acct") openAccountEntry(); else openCodeDlg(); });
 $("#homeMenuStep").addEventListener("click", e => {
   const b = e.target.closest("[data-hm]"); if (!b) return;
-  if (b.dataset.hm === "sc" || b.dataset.hm === "ex" || b.dataset.hm === "fd"){ hideHome(); setView(b.dataset.hm); return; }
+  if (b.dataset.hm === "med") medPac = "";   // pelo cartão, a tela abre sem paciente
+  if (b.dataset.hm === "sc" || b.dataset.hm === "med" || b.dataset.hm === "ex" || b.dataset.hm === "fd"){ hideHome(); setView(b.dataset.hm); return; }
   listFilter = b.dataset.hm; listQuery = ""; $("#search").value = "";
   hideHome(); setView("list");
 });
 $("#homeBtn").addEventListener("click", showMenu);
-$("#hdrVolta").addEventListener("click", () => { if (view === "sc" && scVolta()) return; if (view === "list" && lsVolta()) return; showMenu(); });
+$("#hdrVolta").addEventListener("click", () => { if (view === "sc" && scVolta()) return; if (view === "med" && medVolta()) return; if (view === "list" && lsVolta()) return; showMenu(); });
 document.addEventListener("keydown", e => {
   if (home.classList.contains("hide")) return;
   if (home.dataset.step === "welcome" && e.key === "Enter"){ e.preventDefault(); homeNext(); }
