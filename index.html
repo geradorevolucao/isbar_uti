@@ -2167,7 +2167,7 @@ if (!Element.prototype.replaceChildren) {
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-21c";
+const APP_VERSAO = "2026-12-21d";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -9986,7 +9986,7 @@ const BIO = (() => {
      maiúscula ("Hiv 1/2", "Pcr para sars-cov-2", "Hemoglobina a2", "Fator viii"); as siglas conhecidas, as palavras com letra
      e número ("A2", "B12", "ADAMTS13") e os algarismos romanos voltam à grafia usual. Só muda a caixa das letras. */
   const SIGLA_GRAFIA = { hbsag: "HBsAg", hbeag: "HBeAg", hbs: "HBs", hbc: "HBc", hbe: "HBe", igg: "IgG", igm: "IgM", iga: "IgA", ige: "IgE", cov: "CoV", rh: "Rh", ph: "pH", brcast: "BrCAST" };
-  const SIGLA_RE = /(^|[^A-Za-zÀ-ÿ0-9])(hiv|hcv|hbv|hav|htlv|cmv|ebv|hpv|vdrl|pcr|dna|rna|sars|cov|psa|cea|afp|tsh|fsh|pth|bnp|cpk|ck|mb|ldh|dhl|vhs|fan|anca|hla|ttpa|rni|inr|hdl|ldl|vldl|fta|g6pd|hbsag|hbeag|hbs|hbc|hbe|igg|igm|iga|ige|abo|rh|ph|brcast|eucast|clsi|ufc|ii|iii|iv|vi|vii|viii|ix|xi|xii|xiii)(?![A-Za-zÀ-ÿ0-9])/gi;
+  const SIGLA_RE = /(^|[^A-Za-zÀ-ÿ0-9])(hiv|hcv|hbv|hav|htlv|cmv|ebv|hpv|vdrl|pcr|dna|rna|sars|cov|psa|cea|afp|tsh|fsh|pth|bnp|cpk|ck|mb|ldh|dhl|vhs|fan|anca|hla|ttpa|rni|inr|hdl|ldl|vldl|fta|g6pd|hbsag|hbeag|hbs|hbc|hbe|igg|igm|iga|ige|abo|rh|ph|brcast|eucast|clsi|ufc|esbl|kpc|mrsa|vre|ndm|ii|iii|iv|vi|vii|viii|ix|xi|xii|xiii)(?![A-Za-zÀ-ÿ0-9])/gi;
   // só as siglas conhecidas, para os resultados em texto ("Amostra não reagente para HIV", "conforme o BrCAST")
   const siglasTxt = t => String(t || "").replace(SIGLA_RE, (m, a, w) => a + (SIGLA_GRAFIA[w.toLowerCase()] || w.toUpperCase()));
   // unidade escrita em maiúsculas dentro do valor ("INFERIOR A 1,0 MG/DL", ">100.000 UFC/ML") volta à grafia usual
@@ -10025,7 +10025,7 @@ const BIO = (() => {
   const A_FAZER = /^(cadastrado|pendente|aguardando|em analise|em processamento|em execucao|coletado|recebido|triado)\b/;
   // valor que é só asterisco: o laboratório não calculou ("RELAÇÃO PSA TOTAL E LIVRE: *"). Só o asterisco: um "-" pode
   // ser o resultado (negativo) em outro laudo
-  const SO_SINAL = /^\*+$/;
+  const SO_SINAL = /^(\*+|[-–—_.]{2,})$/;   // desde 21/12/2026 (2º diagnóstico real): "----" no VPM do hemograma
   const VALOR_NUMERICO = /^[<>=~]?\s*-?\d/;
   const STATUS_LAUDO = /\s*(\((assinado|impresso|em andamento|parcial)[^)]*\)|\bPA\d+\b)\s*/gi;
   const normalizar = t => asciiLower(t).replace(/\s+/g, " ").trim();
@@ -10100,7 +10100,13 @@ const BIO = (() => {
         // real: na "CETONURIA - PESQUISA" o resultado vem "PRESENTES" e a observação traz as cruzes, "PRESENTES ++")
         const obsMicro = /^observac/.test(normalizar(parametro)) && (LAUDO_MICRO.test(normalizar(laudo || grupo)) || FLUIDO_NAO_SANGUE.test(norm(laudo || grupo)));
         if (!parametro){ if (valor || calculado) nota("sem nome"); return; }
-        if (RUIDO.test(normalizar(parametro)) && !obsMicro){ nota("ruído"); return; }
+        // "MATERIAL" de uma cultura fica (2º diagnóstico real de 21/12/2026: a "CULTBH - CULTURA GERAL" não diz o material no
+        // título, e a linha "MATERIAL" era descartada); no antibiograma continua fora, porque a lista já começa pelo material
+        const nLaudo = normalizar(laudo || grupo);
+        // (material que o título já diz, como "SANGUE" na hemocultura, continua fora)
+        const nMat = normalizar(valor || calculado), matRep = !nMat || nLaudo.includes(nMat) || (/hemocult/.test(nLaudo) && /sangue/.test(nMat)) || (/urocult/.test(nLaudo) && /urina/.test(nMat));
+        const matCult = /^material\b/.test(normalizar(parametro)) && !matRep && /cultur|bacterioscop/.test(nLaudo) && !/antibiogram|\btsa\b|sensibilidade/.test(nLaudo);
+        if (RUIDO.test(normalizar(parametro)) && !obsMicro && !matCult){ nota("ruído"); return; }
         // Título do laudo = "COD - NOME" (com espaços em volta do hífen, como o portal manda), com a situação ("ABH", "NPC",
         // "PA2") na coluna seguinte e a situação de impressão ("IMPRESSO", "ASSINADO/PARCIAL") na outra. Revisão de 21/12/2026:
         // só a coluna Result era conferida, e o valor dos resultados vem na coluna Calcu; então um parâmetro com hífen no nome
@@ -10135,7 +10141,7 @@ const BIO = (() => {
           return;
         }
         // "FLAG" da hemocultura com "-" (e "FLAG OK" com "-" no antibiograma): marcador interno do laboratório, sem informação
-        if (/^flag\b/.test(normalizar(parametro)) && /^(-+|ok)?$/i.test(String(valor || calculado).trim())){ nota("ruído"); return; }
+        if (/^flag\b/.test(normalizar(parametro)) && /^([-.]*|ok)$/i.test(String(valor || calculado).trim())){ nota("ruído"); return; }
         // "RESULTADO 2" = 2º microrganismo da cultura (resposta real de 05/12/2026), tratado como o "RESULTADO"
         const pr = grupo && /^resultados?(?:\s+(\d+))?$/.exec(stripChars(normalizar(parametro), " :."));
         const nomeLido = parametro;
@@ -10175,7 +10181,7 @@ const BIO = (() => {
       for (let k = iniPed; k < resultados.length; k++){ const r = resultados[k]; if (r.pendente || !r.il) continue;
         if (!porLaudo.has(r.il)) porLaudo.set(r.il, []); porLaudo.get(r.il).push(r); }
       porLaudo.forEach(rs => { rs = rs.filter(r => !LAUDO_INTERNO.test(norm(r.exame)));   // lote e validade do kit não contam
-        if (rs.length === 1 && rs[0].grupo && /^leitura$/.test(stripChars(normalizar(rs[0].exame), " :."))) rs[0].exame = rs[0].grupo; });
+        if (rs.length === 1 && rs[0].grupo && /^(leitura|interpretacao|conclusao)$/.test(stripChars(normalizar(rs[0].exame), " :."))) rs[0].exame = rs[0].grupo; });
       // nenhum título de laudo reconhecido num pedido com resultados: formato novo do portal. Mostra as 3 primeiras linhas (só
       // nomes de exame, situação e valores; o down=D não traz nome nem prontuário) para o autor enviar ao Claude
       const uteis = linhas.filter(l => l.Parametro && !/^linha\d+$/i.test(String(l.Parametro).trim()));
@@ -10308,7 +10314,7 @@ const BIO = (() => {
     R("ferritina", "Ferritina"), R("saturacao da transferrina|indice de saturacao", "IST"), R("^ferro\\b", "Fe"), R("vitamina b12|cobalamina", "B12"),
     R("vitamina d|25 ?oh", "VitD"), R("acido folico|folato", "Folato"), R("procalcitonina", "PCT"), R("d ?dimero", "DD"), R("fibrinogenio", "Fibrinog"),
     R("\\bnt ?pro ?bnp\\b", "NT-proBNP"), R("\\bbnp\\b", "BNP"), R("\\bvhs\\b|hemossedimentacao", "VHS"), R("amonia", "NH3"), R("proteinas totais", "PT"),
-    R("^globulinas?\\b", "Glob"), R("^(relacao|razao|percentual)\\b.*\\bpsa\\b", "PSA livre/total"), R("\\bpsa livre\\b", "PSA livre"), R("\\bpsa\\b", "PSA"), R("beta ?hcg", "bHCG"), R("^bicarbonato\\b", "HCO3"),
+    R("^globulinas?\\b", "Glob"), R("^relacao a ?g$", "Relação A/G"), R("dimero ?d\\b|\\bd ?dimero", "D-dímero"), R("^(relacao|razao|percentual)\\b.*\\bpsa\\b", "PSA livre/total"), R("\\bpsa livre\\b", "PSA livre"), R("\\bpsa\\b", "PSA"), R("beta ?hcg", "bHCG"), R("^bicarbonato\\b", "HCO3"),
   ];
   const norm = t => asciiLower(t).replace(/[^a-z0-9%]+/g, " ").replace(/\s+/g, " ").trim();
   function procura(regras, ...textos){ for (const t of textos){ if (!t) continue; for (const [re, sigla] of regras) if (re.test(t)) return { achou: true, sigla }; } return { achou: false, sigla: null }; }
@@ -10355,6 +10361,8 @@ const BIO = (() => {
     const ab = abreviarDemais(r.exame); if (ab === IGNORAR) return ab;
     const e = norm(r.exame), ctx = ctxDe(r);
     if (e === "relacao") return /albumin/.test(ctx) ? "Rel alb/Cr" : /protein/.test(ctx) ? ab : "Relação";
+    // "HEMOCULTURA 2", "HEMOCULTURA 3": o número da amostra fica no nome (2º diagnóstico real de 21/12/2026)
+    if (ab === "Hemocultura"){ const n = /\bhemocultura (\d+)$/.exec(e); if (n) return `Hemocultura ${Number(n[1])}`; }
     return ab;
   }
   function demaisDe(r){
@@ -10368,7 +10376,14 @@ const BIO = (() => {
     return ab === "pH" ? "pH urina" : ab;   // pH fora da gasometria
   }
   function abreviarDemais(exame){
-    const r = procura(ABREVIACOES_DEMAIS, norm(exame)); if (r.achou) return r.sigla;
+    // carga viral não é a sorologia (2º diagnóstico real de 21/12/2026: "HEPATITE C QUANTITATIVO - CARGA VIRAL" com
+    // "NÃO DETECTADO" saía "Anti-HCV: neg", como se fosse o anticorpo)
+    const nx = norm(exame);
+    if (/carga viral/.test(nx)){
+      const v = /\bhiv\b/.test(nx) ? "HIV" : /\bhcv\b|hepatite c\b/.test(nx) ? "HCV" : /\bhbv\b|hepatite b\b/.test(nx) ? "HBV" : /\bcmv\b|citomegalovirus/.test(nx) ? "CMV" : "";
+      if (v) return v + " carga viral";
+    }
+    const r = procura(ABREVIACOES_DEMAIS, nx); if (r.achou) return r.sigla;
     const nome = rstripChars(String(exame).replace(/\s+/g, " ").trim(), ":");
     return isUpper(nome) && nome.length > 4 ? siglas(capitalize(nome)) : nome;
   }
@@ -10414,6 +10429,9 @@ const BIO = (() => {
       const n = numero(valor);
       if (n !== null && n < 1000) return Math.round(n * 1000).toLocaleString("en-US").replace(/,/g, ".");
     }
+    // ponto decimal do laboratório vira vírgula, como nos outros exames (2º diagnóstico real de 21/12/2026: a VHS vem "120.0");
+    // só com 1 ou 2 casas, porque 3 casas depois do ponto é milhar ("8.500")
+    if (/^[<>]?=?\s*-?\d+\.\d{1,2}$/.test(valor)) return valor.replace(".", ",");
     return valor;
   }
   function valorDoResultado(r, sigla){
@@ -10529,7 +10547,9 @@ const BIO = (() => {
       const jaVisto = new Map();
       for (let k = 0; k < outros.length; k++){
         const o = outros[k], ch = `${o[3] || o[1]}|${o[2].replace(/\*$/, "")}`, ant = jaVisto.get(ch);
-        if (/^observac/.test(norm(o[1]))) continue;
+        // culturas ficam todas: duas hemoculturas com o mesmo microrganismo são duas amostras positivas (correção de 21/12/2026:
+        // a versão 2026-12-21c mostrava uma só)
+        if (/^(observac|material)/.test(norm(o[1])) || LAUDO_MICRO.test(normalizar(o[0]))) continue;
         if (ant && ant[0] !== o[0]){ if (/\*$/.test(o[2]) && !/\*$/.test(ant[2])) ant[2] += "*"; outros.splice(k--, 1); } else if (!ant) jaVisto.set(ch, o);
       }
       const contagem = new Map(); outros.forEach(([g]) => contagem.set(g, (contagem.get(g) || 0) + 1));
@@ -10538,7 +10558,7 @@ const BIO = (() => {
         if (g && contagem.get(g) > 1){
           if (agrupados.has(g)) continue; agrupados.add(g);
           // "Urocultura: Escherichia coli" (antes "Urocultura: Urocultura Escherichia coli", com o "RESULTADO" trocado pelo nome)
-          itens.push(`${isUpper(g) ? siglas(pyTitle(g)) : g}: ` + outros.filter(o => o[0] === g).map(o => (norm(g) + " ").startsWith(norm(o[1]) + " ") ? o[2] : /^observac/.test(norm(o[1])) ? `${o[1]}: ${o[2]}` : `${o[1]} ${o[2]}`).join("; "));
+          itens.push(`${isUpper(g) ? siglas(pyTitle(g)) : g}: ` + outros.filter(o => o[0] === g).map(o => (norm(g) + " ").startsWith(norm(o[1]) + " ") ? o[2] : /^(observac|material)/.test(norm(o[1])) ? `${o[1]}: ${o[2]}` : `${o[1]} ${o[2]}`).join("; "));
         } else itens.push(`${st || s}: ${t}`);
       }
       if (itens.length) linhas.push(`(${data.slice(0, 5)}) - ` + itens.join(" | "));
@@ -10557,12 +10577,13 @@ const BIO = (() => {
 
   /* ---------------- series.py ---------------- */
   function series(resultados, minPontos = 2){
-    const m = new Map();
+    const m = new Map(), comQuant = new Set();   // pedidos cujo hemograma traz as contagens absolutas ("… QUANT.")
     for (const r of resultados){
       if (r.pendente) continue;
       let sigla = siglaDe(r);
       if (sigla === IGNORAR) continue;
       if (sigla === null){ sigla = demaisDe(r); if (sigla === IGNORAR) continue; }
+      if (DIFERENCIAL.has(sigla) && /\bquant/.test(norm(r.exame))) comQuant.add(`${r.data}|${r.solicitacao}`);
       let texto = formatarValor(valorDoResultado(r, sigla), sigla, r.unidade); const valor = numero(texto);
       if (valor === null || !numerico(texto)) continue;
       const lim = LIMITE.exec(texto); if (lim) texto = (/^(inf|men|aba)/i.test(lim[1]) ? "<" : ">") + lim[2];   // "INFERIOR A 0,5" → "<0,5", como no texto
@@ -10579,12 +10600,15 @@ const BIO = (() => {
       const ant = s.pontos.get(d.ord); if (ant && (ped < ant.ped || (ped === ant.ped && pri >= ant.pri))) continue;
       if (!s.unidade && unidade) s.unidade = unidade;
       const pct = DIFERENCIAL.has(sigla) && pri > 0 && !(r.calculado && valorDoResultado(r, sigla) === r.calculado);
-      s.pontos.delete(d.ord); s.pontos.set(d.ord, { data: r.data, valor, texto, ord: d.ord, alterado: !!r.alterado, ped, pri, pct });
+      s.pontos.delete(d.ord); s.pontos.set(d.ord, { data: r.data, valor, texto, ord: d.ord, alterado: !!r.alterado, ped, pri, pct, sol: `${r.data}|${r.solicitacao}` });
     }
     // diferencial do hemograma (diagnóstico real de 21/12/2026): quando a série tem contagens absolutas ("… QUANT.") e num
     // dia só veio o percentual, o percentual não entra no meio dos absolutos: zero por cento vira "0" e os outros ficam de fora
-    m.forEach(s => { if (!DIFERENCIAL.has(s.sigla)) return; const ps = [...s.pontos.values()]; if (!ps.some(p => p.pri === 0)) return;
-      ps.forEach(p => { if (!p.pct) return; if (p.valor === 0) p.texto = "0"; else s.pontos.delete(p.ord); }); });
+    // 2º diagnóstico real de 21/12/2026: num paciente a linha "BASOFILOS QUANT." não veio em nenhum hemograma (12 de 12 só
+    // com o percentual), então a regra por série não valia; o zero vira "0" sempre que o hemograma daquele pedido tem contagens
+    // absolutas, e o percentual diferente de zero só sai quando a série tem contagens absolutas em outros dias
+    m.forEach(s => { if (!DIFERENCIAL.has(s.sigla)) return; const ps = [...s.pontos.values()], abs = ps.some(p => p.pri === 0);
+      ps.forEach(p => { if (!p.pct) return; if (p.valor === 0 && (abs || comQuant.has(p.sol))) p.texto = "0"; else if (abs) s.pontos.delete(p.ord); }); });
     return [...m.values()].map(s => ({ ...s, pontos: [...s.pontos.values()].sort((a, b) => a.ord - b.ord) }))
       .filter(s => s.pontos.length >= minPontos)
       .sort((a, b) => b.pontos.length - a.pontos.length || (a.sigla < b.sigla ? -1 : a.sigla > b.sigla ? 1 : 0));
@@ -11276,7 +11300,7 @@ const exTxt = t => String(t).replace(/&lt;?\s*/gi, "<").replace(/&gt;?\s*/gi, ">
 // Forma, arranjo e Gram dos gêneros: Murray PR, Rosenthal KS, Pfaller MA. Medical Microbiology, 9ª ed., Elsevier, 2021;
 // Procop GW et al. Koneman's Color Atlas and Textbook of Diagnostic Microbiology, 7ª ed., Wolters Kluwer, 2017.
 // S/I/R como o laboratório libera (BrCAST/EUCAST 2024: "I" = sensível aumentando a exposição).
-const exNomeGrupo = g => { const t = String(g || "").replace(/\s*\((assinado|liberado|parcial|em andamento|conclu[ií]do)\)\s*$/i, "").trim(); return t === t.toUpperCase() ? BIO.siglas(t.toLowerCase().replace(/(^|\s|\/)([^\s\/]+)/g, (x, e, w) => e + (e && /^(de|da|do|das|dos|e|pelo|pela|para|com|a|ao|em)$/.test(w) ? w : w[0].toUpperCase() + w.slice(1)))) : t; };
+const exNomeGrupo = g => { const t = String(g || "").replace(/\s*\((assinado|liberado|parcial|em andamento|conclu[ií]do)\)\s*$/i, "").trim(); return t === t.toUpperCase() ? BIO.siglas(t.toLowerCase().replace(/(^|\s|\/)(\(?)([^\s\/]+)/g, (x, e, par, w) => e + par + (e && !par && /^(de|da|do|das|dos|e|pelo|pela|para|com|a|ao|em)$/.test(w) ? w : w[0].toUpperCase() + w.slice(1)))) : t; };
 const EX_MICRO = [
   [/streptococcus pneumoniae|\bs\.\s*pneumoniae\b|pneumococ/, { f: "coco", g: "+", a: "pares" }],
   [/staphylococc|estafilococ|\bs\.\s*(aureus|epidermidis|haemolyticus|hominis|capitis|lugdunensis)\b|\bscn\b|micrococc/, { f: "coco", g: "+", a: "cachos" }],
@@ -11349,7 +11373,7 @@ function exAbgTexto(txt){
 }
 // linha que abre outra cultura dentro do mesmo grupo do portal (ex.: "Hmc02bh - Hemocultura 2", resultado "PA2")
 const EX_SUBCULT = /^[a-z0-9]{2,8}\s*-\s*((hemo|uro)cultura.*|cultura.*|.*\bcultura\b.*)$/i;
-const exOrg = t => { const x = exTxt(String(t)).trim(); return x === x.toUpperCase() ? x.charAt(0) + x.slice(1).toLowerCase() : x; };
+const exOrg = t => { const x = exTxt(String(t)).trim(); return x === x.toUpperCase() ? (x.charAt(0) + x.slice(1).toLowerCase()).replace(/\b(esbl|kpc|mrsa|vre|ndm)\b/g, m => m.toUpperCase()) : x; };
 const EX_SIR_NOME = { S: "Sensível", I: "Sensível aumentando a exposição", R: "Resistente", N: "Ver nota" };
 // linhas = culturas e antibiogramas na ordem do laudo (liberados e "em andamento"); um cartão por cultura,
 // com o antibiograma da mesma cultura (pelo microrganismo ou pelo material) ou o que vem logo depois dela
