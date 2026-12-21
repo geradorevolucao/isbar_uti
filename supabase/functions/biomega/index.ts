@@ -76,7 +76,8 @@ function unescapeHtml(s: string): string {
       const n = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
       return Number.isFinite(n) && n > 0 && n < 0x110000 ? String.fromCodePoint(n) : m;
     }
-    return ENTIDADES[e] ?? m;
+    // "&LT;", "&GT;", "&AMP;" em maiúsculas (texto do portal em caixa alta): valem como as minúsculas (revisão de 21/12/2026)
+    return ENTIDADES[e] ?? (/^(LT|GT|AMP|QUOT|NBSP|APOS)$/.test(e) ? ENTIDADES[e.toLowerCase()] : undefined) ?? m;
   });
 }
 /** Remove tags HTML e entidades (&gt; &lt;) e normaliza espaços (limpar() de portal.py). */
@@ -330,9 +331,13 @@ class Sessao {
         if (vistos.has(chave)) continue;
         vistos.add(chave); pedidos.push(p); novos++;
       }
-      const registros = parseInt(j?.records ?? "0", 10) || 0;
+      const registros = parseInt(j?.records ?? "0", 10) || 0, paginas = parseInt(j?.total ?? "0", 10) || 0;
       this.registros = Math.max(this.registros, registros);
-      if (novos === 0 || pedidos.length >= registros || pagina >= (parseInt(j?.total ?? "1", 10) || 1)) break;
+      // Revisão de 21/12/2026: sem "records" e "total" na resposta, a listagem parava sempre na 1ª página (o que faltava
+      // contava como 0 registros e 1 página). Agora esses totais só encerram a leitura quando vêm; sem eles, para quando a
+      // página vem incompleta ou sem nada novo (o que também cobre o portal que repete o histórico inteiro em toda página).
+      if (novos === 0 || (registros > 0 && pedidos.length >= registros) || (paginas > 0 && pagina >= paginas)) break;
+      if (!registros && !paginas && lista(j?.rows).length < porPagina) break;
     }
     this.brutos = pedidos;
     // margem de uma janela inteira (90 dias): um pedido que entrou pouco antes do período e foi liberado dentro dele não conta
@@ -349,10 +354,17 @@ class Sessao {
       ztmCkImpresso: "N", ztmCkLiberado: "N", ztmCheckGridOcultaIngressos: "N", ztmOrder: "",
     });
     if (!this.formaResultados) this.formaResultados = this.ultimaForma;
-    return lista(j?.rows).map((row: any) => {
+    // Revisão de 21/12/2026: linha que é só um texto (mensagem do portal no lugar da grade) não vira resultado vazio; o texto
+    // segue como "mensagem" do pedido. As colunas "Omite" e "TemObs" passam a ser devolvidas (o app as mostra no diagnóstico
+    // da extração; até aqui só se viu "N" em "Omite").
+    const linhas: Record<string, string>[] = []; let mensagem = "";
+    for (const row of lista(j?.rows)) {
+      if (typeof row === "string" || typeof row === "number") { const m = limpar(row); if (m && !mensagem) mensagem = m.slice(0, 200); continue; }
       const d = linhaParaDict(row, COLUNAS_RESULTADO);
-      return { Parametro: limpar(d.Parametro), Result: limpar(d.Result), Calcu: limpar(d.Calcu), Unidmed: limpar(d.Unidmed), Flegui: limpar(d.Flegui) };
-    });
+      linhas.push({ Parametro: limpar(d.Parametro), Result: limpar(d.Result), Calcu: limpar(d.Calcu), Unidmed: limpar(d.Unidmed), Flegui: limpar(d.Flegui),
+        Omite: limpar(d.Omite), TemObs: limpar(d.TemObs) });
+    }
+    return { linhas, mensagem };
   }
 }
 
@@ -470,7 +482,8 @@ async function acaoResultados(s: Sessao, b: any) {
   for (const p of lote) {
     const infopac = String(p?.infopac ?? "");
     try {
-      out.push({ infopac, linhas: await s.resultadosDoPedido(infopac, unidade) });
+      const r = await s.resultadosDoPedido(infopac, unidade);
+      out.push({ infopac, linhas: r.linhas, mensagem: r.mensagem || undefined });
     } catch (e) {
       out.push({ infopac, erro: e instanceof ErroPortal ? e.message : "Falha ao ler o pedido." });
     }
