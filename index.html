@@ -2133,6 +2133,8 @@ body[data-view="list"] .bottom .in{max-width:960px}
         <div class="row bio-ins">
           <div class="fld w-l"><label for="bioAlvo">Inserir em</label><div class="inp"><select id="bioAlvo"></select></div></div>
         </div>
+        <label class="chk"><input type="checkbox" id="bioTroca"><span>Trocar os exames que já estão no campo</span></label>
+        <p class="sub" id="bioTrocaInfo" role="status"></p>
         <div class="acts">
           <button class="btn" type="button" id="bioDiag" title="Resumo técnico da busca, sem dados do paciente, para enviar ao Claude quando um exame faltar ou sair errado">Diagnóstico</button>
           <button class="btn" type="button" id="bioCopy">Copiar</button>
@@ -2165,7 +2167,7 @@ if (!Element.prototype.replaceChildren) {
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-21a";
+const APP_VERSAO = "2026-12-21b";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -10581,6 +10583,7 @@ function openBioDlg(){
   $("#bioGo").disabled = !session;
   bioPreencheUnidades();
   $("#bioAlvo").replaceChildren(...bioAlvos().map(a => el("option", { value: a.k, text: a.l })));
+  bioTrocaPadrao();
   if (bioUltimo && bioUltimo.pid === store.currentBy[store.mode]) bioMostra(); else { bioUltimo = null; $("#bioOut").hidden = true; }
   $("#bioDlg").showModal();
 }
@@ -10713,15 +10716,52 @@ function bioMostra(){
       el("p", { class: "bio-vals", text: s.pontos.map(p => `${p.data.slice(0, 5)} ${p.texto}`).join(" · ") }));
   }));
 }
+// Trocar os exames que já estão no campo (pedido do autor, 21/12/2026: cada "Inserir no prontuário" acrescentava o texto
+// no fim e os exames ficavam repetidos; ele busca sempre todos os exames). Com a caixa "Trocar…" marcada (padrão nos
+// campos de laboratório), saem do campo as linhas no formato que o próprio app escreve ("(dd/mm) - …", "dd/mm/aaaa: …"
+// e "* resultado sinalizado pelo laboratório") e o texto da busca entra no lugar da primeira delas; linha escrita em
+// outro formato não é apagada. Datas que estão no campo e não vieram na busca (período menor) pedem confirmação.
+const BIO_CAMPOS_LAB = ["ec_lab", "ext_lab"];
+const BIO_LINHA = /^\s*(?:[-•–]\s*)?(?:\(\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\)\s*[-–—:]|\d{2}\/\d{2}\/\d{4}\s*:)|^\s*\*\s*resultado sinalizado pelo laborat/i;
+function bioTrocaTxt(atual, txt){
+  const fica = [], sai = []; let pos = -1;
+  String(atual || "").split("\n").forEach(l => { if (BIO_LINHA.test(l)){ if (pos < 0) pos = fica.length; sai.push(l); } else fica.push(l); });
+  if (pos < 0) pos = fica.length;
+  const antes = fica.slice(0, pos).join("\n").trim(), depois = fica.slice(pos).join("\n").trim();
+  return { txt: [antes, txt].filter(Boolean).join("\n") + (depois ? "\n\n" + depois : ""), sai, fica: fica.filter(l => l.trim()).length };
+}
+function bioDiasDe(linhas){
+  const dias = [];
+  linhas.forEach(l => { const m = /^\s*(?:[-•–]\s*)?\(?(\d{1,2})\/(\d{1,2})/.exec(l); if (!m) return;
+    const d = ("0" + m[1]).slice(-2) + "/" + ("0" + m[2]).slice(-2); if (dias.indexOf(d) < 0) dias.push(d); });
+  return dias;
+}
+function bioTrocaPadrao(){ $("#bioTroca").checked = BIO_CAMPOS_LAB.indexOf($("#bioAlvo").value) >= 0; bioTrocaInfo(); }
+function bioTrocaInfo(){
+  const p = cur(), k = $("#bioAlvo").value, info = $("#bioTrocaInfo"); if (!info) return;
+  const atual = p && k ? String(p.data[k] || "").trim() : "";
+  if (!atual){ info.textContent = ""; return; }
+  if (!$("#bioTroca").checked){ info.textContent = "O texto entra no fim do campo, sem apagar nada."; return; }
+  const t = bioTrocaTxt(atual, ""), n = t.sai.length, pl = (q, um, mais) => q + " " + (q === 1 ? um : mais);
+  info.textContent = !n ? "O campo não tem exames no formato do Biomega: o texto entra no fim, sem apagar nada."
+    : "Ao inserir, " + (n === 1 ? "sai a linha" : "saem as " + n + " linhas") + " de exames que já " + (n === 1 ? "está" : "estão") + " no campo e entram os desta busca."
+      + (t.fica ? " " + pl(t.fica, "linha escrita em outro formato fica", "linhas escritas em outro formato ficam") + "." : "");
+}
 function bioInserir(){
   const p = cur(), k = $("#bioAlvo").value, txt = $("#bioTxt").value.trim();
   if (!p || !k || !txt) return;
   const atual = String(p.data[k] || "").trim();
-  p.data[k] = atual ? atual + "\n" + txt : txt;
+  let novo = atual ? atual + "\n" + txt : txt, trocou = 0;
+  if (atual && $("#bioTroca").checked){
+    const t = bioTrocaTxt(atual, txt), tem = bioDiasDe(txt.split("\n")), falta = bioDiasDe(t.sai).filter(d => tem.indexOf(d) < 0);
+    if (falta.length && !confirm("O campo tem exames de " + falta.join(", ") + ", que não vieram nesta busca (o período pode ser menor). Ao trocar, eles saem do campo.\n\nTrocar mesmo assim?")) return;
+    novo = t.txt; trocou = t.sai.length;
+  }
+  p.data[k] = novo;
   fillForm(); changed(); saveNow();
   $("#bioDlg").close();
   const f = document.getElementById("f_" + k); if (f) f.scrollIntoView({ block: "center" });
-  toast("Exames inseridos no prontuário");
+  toast(trocou ? "Exames trocados no prontuário" : "Exames inseridos no prontuário");
 }
 
 /* =====================================================================
@@ -12985,6 +13025,8 @@ $("#bioFmt").addEventListener("change", () => { $("#bioTxt").value = bioTexto();
 $("#bioMarcar").addEventListener("change", () => { $("#bioTxt").value = bioTexto(); });
 $("#bioCopy").addEventListener("click", async () => { toast(await copyText($("#bioTxt").value) ? "Exames copiados" : "Não foi possível copiar"); });
 $("#bioIns").addEventListener("click", bioInserir);
+$("#bioAlvo").addEventListener("change", bioTrocaPadrao);
+$("#bioTroca").addEventListener("change", bioTrocaInfo);
 $("#bioDiag").addEventListener("click", () => exDiagCopia(bioUltimo));
 $("#bioDlg").addEventListener("close", () => { $("#bioPass").value = ""; });
 $("#btnCopy").addEventListener("click", async () => { toast(await copyText($("#out").value) ? "Texto copiado" : "Não foi possível copiar"); });
