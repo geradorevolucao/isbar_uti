@@ -392,6 +392,14 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="med"] 
 @media (max-width:480px){#med .med-mods .hm-t{font-size:.95rem}}
 @media (max-width:385px){#med .med-mods .hm-t{font-size:.86rem}}
 @media (max-width:350px){#med .med-mods .hm-t{font-size:.8rem}#med .med-mods .hm-card{padding-left:10px;padding-right:10px}}
+#med .med-dva[hidden],#med .med-dva [hidden]{display:none}
+#med .med-dva .row{margin-bottom:10px}
+#med .med-dva-conc{margin:0 0 14px;font-size:.88rem;color:var(--ink)}
+#med .med-dva-conc button{margin-left:4px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer;font:inherit;font-size:.82rem}
+#med .med-dva-dica{margin:-2px 0 0;font-size:.82rem;color:var(--muted)}
+#med .med-dva-info{margin:14px 0 0}
+#med .med-dva-info p{margin:0 0 6px}
+#med .med-dva-info p:last-child{margin-bottom:0}
 #med .med-vazio .hm-img{opacity:.5}
 #med .med-vazio .sc-n{background:var(--line);color:var(--muted)}
 #med .med-nota{font-size:.8rem;color:var(--muted);margin:12px 2px 0}
@@ -1878,6 +1886,24 @@ body[data-view="list"] .bottom .in{max-width:960px}
     <div class="med-pac" id="medPacBox" hidden><span id="medPacTxt"></span><button type="button" id="medSemPac">Calcular sem paciente</button></div>
     <div class="sc-mods med-mods" id="medMods"></div>
     <div class="med-box" id="medCalc" hidden><div id="medicacoes"></div></div>
+    <!-- 21/12/2026, 3º pedido: drogas vasoativas do catálogo de infusões contínuas do prontuário do CTI (INF, grupo "Drogas vasoativas"); usadas enquanto o banco de medicações não tiver essa classe -->
+    <div class="med-box med-dva" id="medDva" hidden>
+      <div class="row">
+        <div class="fld w-full"><label for="mdDroga">Fármaco</label><div class="inp"><select id="mdDroga"></select></div></div>
+        <div class="fld w-full" id="mdPreBox" hidden><label for="mdPre">Diluição</label><div class="inp"><select id="mdPre"></select></div></div>
+        <div class="fld w-s"><label for="mdQtd">Quantidade na solução</label><div class="inp"><input id="mdQtd" type="text" inputmode="decimal" autocomplete="off"><span class="u" id="mdQtdU"></span></div></div>
+        <div class="fld w-s"><label for="mdVol">Volume total</label><div class="inp"><input id="mdVol" type="text" inputmode="decimal" autocomplete="off"><span class="u">mL</span></div></div>
+        <div class="fld w-s" id="mdPesoBox"><label for="mdPeso">Peso real</label><div class="inp"><input id="mdPeso" type="text" inputmode="decimal" autocomplete="off"><span class="u">kg</span></div></div>
+      </div>
+      <p class="med-dva-conc"><span id="mdConc"></span> <button type="button" id="mdPad" hidden>Voltar à diluição padrão</button></p>
+      <div class="row">
+        <div class="fld w-m"><label for="mdVazao">Vazão</label><div class="inp"><input id="mdVazao" type="text" inputmode="decimal" autocomplete="off"><span class="u">mL/h</span></div></div>
+        <div class="fld w-m"><label for="mdDose">Dose</label><div class="inp"><input id="mdDose" type="text" inputmode="decimal" autocomplete="off"><span class="u" id="mdDoseU"></span></div></div>
+      </div>
+      <p class="med-dva-dica">Preencha a vazão ou a dose; a outra é calculada.</p>
+      <div class="sc-res" id="mdRes" aria-live="polite"><div class="sc-res-v" id="mdResV"></div><div class="sc-res-d" id="mdResD"></div></div>
+      <div class="sc-fonte med-dva-info" id="mdInfo"></div>
+    </div>
     <p class="med-nota" id="medNota"></p>
   </section>
 
@@ -2195,7 +2221,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
 
 <!-- extrator do MV (arquivo mv-extrator.js do autor, colado sem mudanças): não roda aqui; o botão "Copiar extrator" de "Importar do MV" copia este texto para o autor colar no Console do MV -->
 <!-- Medicações do CTI: arquivo gerado, ao lado do index.html (funciona também aberto do disco); sem ele a tela só avisa -->
-<script src="medicacoes-cti.js?v=20261221-2135" defer></script>
+<script src="medicacoes-cti.js?v=20261221-2245" defer></script>
 <script>
 (() => {
 "use strict";
@@ -2214,7 +2240,7 @@ if (!Element.prototype.replaceChildren) {
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-21f";
+const APP_VERSAO = "2026-12-21g";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -5812,7 +5838,7 @@ $("#hmScN").textContent = Object.keys(SC).length + " calculadoras";
 // (objeto global MedicacoesCTI; arquivo gerado pela skill do autor: nenhuma dose é escrita nem recalculada aqui). O site
 // só abre a tela e, pelo prontuário, passa os dados do paciente. MED_VERSAO = a versão do arquivo publicada junto com este
 // index.html (trocar junto com o arquivo e com o "?v=" do <script>): se o navegador carregar outra, a tela avisa.
-const MED_VERSAO = "20261221-2135";
+const MED_VERSAO = "20261221-2245";
 // Classes da tela (2º pedido do autor, 21/12/2026): um cartão por classe, na ordem pedida por ele. A classe de cada fármaco é
 // a que o banco traz em "classe" (ex.: "Antimicrobianos: penicilinas"); aqui só se decide em qual cartão ela aparece. Classe
 // do banco que não couber em nenhum dos quatro ganha o cartão "Outros" (só aparece se existir), para nenhum fármaco sumir.
@@ -5832,7 +5858,7 @@ const MED_SVG = {
 };
 const medSvg = k => { const t = document.createElement("template"); t.innerHTML = `<svg viewBox="0 0 200 140" aria-hidden="true">${MED_SVG[k] || ""}</svg>`; return t.content.firstChild; };
 const medCatDe = classe => { const c = MED_CATS.find(x => x[2] && x[2].test(classe || "")); return c ? c[0] : "out"; };
-let medPac = "", medCat = "", medMontado = null, medGrupos = null, medDom = false;   // medDom: o DOMContentLoaded já passou (o arquivo com "defer" já rodou ou falhou)
+let medPac = "", medCat = "", medMontado = null, medGrupos = null, medDom = false, mdChave = null, mdMestre = "";   // medDom: o DOMContentLoaded já passou (o arquivo com "defer" já rodou ou falhou)
 function medDados(id){
   const p = store.patients[id], d = (p && p.data) || {}, pac = {}, partes = [];
   const n = (x, min, max) => { const m = String(x == null ? "" : x).replace(",", ".").match(/\d+(\.\d+)?/), v = m ? Number(m[0]) : NaN; return v >= min && v <= max ? v : null; };
@@ -5866,39 +5892,106 @@ function medFiltra(){
   if ([...sel.options].some(o => o.value === antes)) sel.value = antes;
   else if (sel.options.length){ sel.selectedIndex = 0; sel.dispatchEvent(new Event("change", { bubbles: true })); }
 }
-function renderMed(){
-  const M = window.MedicacoesCTI, erro = $("#medErro");
-  if (!M || !M.montarTela){
-    erro.hidden = false; $("#medPacBox").hidden = true; $("#medNota").textContent = ""; medMontado = null; medGrupos = null; medCat = "";
-    $("#medMods").hidden = true; $("#medCalc").hidden = true; $("#medTrilha").hidden = true; $("#medH1").textContent = "Medicações do CTI";
-    // o arquivo é carregado com "defer": com a rede lenta, a tela pode ser aberta antes de ele chegar (aí o DOMContentLoaded redesenha)
-    erro.textContent = !medDom ? "Carregando o banco de medicações…"
-      : "O banco de medicações não carregou. Confira a conexão e recarregue a página"
-      + (location.protocol === "file:" ? " (aberto do disco, o arquivo medicacoes-cti.js precisa estar na mesma pasta do index.html)" : "") + ".";
-    return;
+/* Drogas vasoativas (3º pedido do autor, 21/12/2026: "adicionar também as drogas vasoativas que já estão inseridas no site
+   dentro do prontuário de CTI"). O banco de medicações não tem essa classe; o cartão usa o catálogo de infusões contínuas
+   do prontuário do CTI (INF, grupo "Drogas vasoativas": diluições e doses conferidas pelo autor, referências em INF e
+   REFS_CTI). A dose sai da mesma função da ficha (infDose); a vazão para uma dose é a conta inversa (medDvaVazao). Nada é
+   guardado. Quando a skill gerar um banco com drogas vasoativas, o cartão passa a abrir a calculadora do banco. */
+const medDvaIds = () => Object.keys(INF).filter(k => INF[k].cat === "dva");
+const MED_DVA_REFS = [["Overgaard", "Overgaard"], ["ACC/AHA, 2017", "Whelton"], ["Surviving Sepsis", "Surviving Sepsis"]];   // fonte curta do INF → referência completa em REFS_CTI
+// vazão (mL/h) para uma dose na unidade da droga: o inverso de infDose (× peso quando é por kg, × 60 quando é por minuto, ÷ concentração)
+function medDvaVazao(c, dose, peso){
+  const [nu, ...rest] = c.m.un.split("/"); let x = dose;
+  if (rest.includes("kg")){ if (!(peso > 0)) return null; x *= peso; }
+  if (rest.includes("min")) x *= 60;
+  if (c.m.qun === "UI"){ if (nu !== "UI") return NaN; } else x = x * INF_EM_MCG[nu] / INF_EM_MCG[c.m.qun];
+  return x / c.por_mL;
+}
+function medDvaCalc(orig){
+  const id = $("#mdDroga").value, m = INF[id]; if (!m) return;
+  const br = v => String(v).replace(".", ",");
+  if (orig === "mdDroga" || orig === "mdPad"){
+    $("#mdQtd").value = br(m.qtd); $("#mdVol").value = br(m.vol);
+    if (orig === "mdDroga"){ $("#mdVazao").value = ""; $("#mdDose").value = ""; mdMestre = ""; }
   }
-  erro.hidden = M.versao === MED_VERSAO;
-  if (!erro.hidden) erro.textContent = "O banco de medicações carregado é de outra versão (" + M.versao + "; esta versão do site espera " + MED_VERSAO + "). Recarregue a página antes de usar.";
+  if (orig === "mdPre"){ const o = (m.pre || [])[$("#mdPre").value]; if (o){ $("#mdQtd").value = br(o[1]); $("#mdVol").value = br(o[2]); } }
+  if (orig === "mdVazao") mdMestre = $("#mdVazao").value.trim() ? "vazao" : "";
+  if (orig === "mdDose") mdMestre = $("#mdDose").value.trim() ? "dose" : "";
+  const d = { md_1_droga: id, md_1_qtd: $("#mdQtd").value, md_1_vol: $("#mdVol").value, peso: $("#mdPeso").value };
+  const c = infConc(d, "md", 1), porKg = m.un.split("/").includes("kg"), peso = num(d.peso);
+  $("#mdQtdU").textContent = m.qun; $("#mdDoseU").textContent = m.un; $("#mdPesoBox").hidden = !porKg;
+  // diluições prontas (dobutamina): a lista acompanha o que está nos campos
+  $("#mdPreBox").hidden = !m.pre;
+  if (m.pre){
+    if (orig === "mdDroga" || !$("#mdPre").options.length)
+      $("#mdPre").replaceChildren(...m.pre.map(([rot], i) => el("option", { value: String(i), text: rot })), el("option", { value: "x", text: "Outra (digitar abaixo)" }));
+    const i = m.pre.findIndex(([, q, v]) => q === c.qtd && v === c.vol); $("#mdPre").value = i < 0 ? "x" : String(i);
+  }
+  $("#mdConc").textContent = "Em uso: " + infConcTxt(c) + (c.padrao ? " (diluição padrão)" : " (diluição personalizada)") + ".";
+  $("#mdPad").hidden = c.padrao;
+  // conta: o campo digitado por último manda; o outro é calculado
+  let v = "", sub = "";
+  const contexto = () => [porKg && peso > 0 ? "peso " + br(peso) + " kg" : "", infConcTxt(c)].filter(Boolean).join(" · ");
+  if (mdMestre === "vazao"){
+    const r = infDose(d, "md", 1, $("#mdVazao").value);
+    if (r === "informe o peso"){ $("#mdDose").value = ""; sub = "Informe o peso: a dose desta droga é por kg."; }
+    else if (!r){ $("#mdDose").value = ""; sub = "Confira a vazão digitada."; }
+    else { $("#mdDose").value = r.slice(0, r.length - m.un.length - 1); v = r; sub = "com " + $("#mdVazao").value.trim() + " mL/h · " + contexto(); }
+  } else if (mdMestre === "dose"){
+    const dose = num($("#mdDose").value), x = dose >= 0 ? medDvaVazao(c, dose, peso) : NaN;
+    if (x === null){ $("#mdVazao").value = ""; sub = "Informe o peso: a dose desta droga é por kg."; }
+    else if (!isFinite(x)){ $("#mdVazao").value = ""; sub = "Confira a dose digitada."; }
+    else { const vz = fmtNum(Math.round(x * 100) / 100); $("#mdVazao").value = vz; v = vz + " mL/h"; sub = "para " + $("#mdDose").value.trim() + " " + m.un + " · " + contexto(); }
+  } else { $("#mdVazao").value = ""; $("#mdDose").value = ""; sub = "Preencha a vazão (mL/h) ou a dose (" + m.un + ")."; }
+  $("#mdResV").textContent = v; $("#mdResV").hidden = !v; $("#mdResD").textContent = sub;
+  // diluição padrão, doses usuais, como é a conta e a fonte: o mesmo texto do "ⓘ Diluição e doses" da ficha
+  const refs = MED_DVA_REFS.filter(([k]) => m.ref.includes(k)).map(([, k]) => REFS_CTI.find(r => r.includes(k))).filter(Boolean);
+  $("#mdInfo").replaceChildren(...infInfo(id).split("\n").map(l => el("p", { text: l })),
+    ...refs.map(r => { const x = el("p", {}); x.innerHTML = "Referência: " + r; return x; }));
+}
+function medDvaRender(pac, chave){
+  const sel = $("#mdDroga");
+  if (!sel.options.length){ sel.replaceChildren(...medDvaIds().map(k => el("option", { value: k, text: INF[k].nome }))); medDvaCalc("mdDroga"); }
+  if (mdChave !== chave){ mdChave = chave; $("#mdPeso").value = pac && pac.peso ? String(pac.peso).replace(".", ",") : ""; }   // outro paciente (ou nenhum): o peso é o dele
+  medDvaCalc("");
+}
+function renderMed(){
+  const M = window.MedicacoesCTI, ok = !!(M && M.montarTela), erro = $("#medErro");
   const p = medPac && store.patients[medPac]; if (!p) medPac = "";
   const dados = p ? medDados(medPac) : null, chave = p ? medPac + "|" + JSON.stringify(dados.pac) : "";
   $("#medPacBox").hidden = !p; if (p) $("#medPacTxt").textContent = dados.txt;
-  // quantos fármacos do banco há em cada cartão
-  const n = {}; M.medicamentos.forEach(m => { const c = medCatDe(m.classe); n[c] = (n[c] || 0) + 1; });
-  const cats = MED_CATS.filter(c => c[0] !== "out" || n.out);
-  if (medCat && !n[medCat]) medCat = "";
-  const atual = MED_CATS.find(c => c[0] === medCat);
-  $("#medTrilha").hidden = !medCat; $("#medMods").hidden = !!medCat; $("#medCalc").hidden = !medCat;
+  // quantos fármacos há em cada cartão: os do banco pela classe; as drogas vasoativas, enquanto o banco não tiver, pelo catálogo do prontuário do CTI
+  const n = {}; if (ok) M.medicamentos.forEach(m => { const c = medCatDe(m.classe); n[c] = (n[c] || 0) + 1; });
+  const dvaSite = !n.dva; if (dvaSite) n.dva = medDvaIds().length;
+  if (!ok){
+    // o arquivo é carregado com "defer": com a rede lenta, a tela pode ser aberta antes de ele chegar (aí o DOMContentLoaded redesenha)
+    erro.hidden = false; medMontado = null; medGrupos = null;
+    erro.textContent = !medDom ? "Carregando o banco de medicações…"
+      : "O banco de medicações não carregou. Confira a conexão e recarregue a página"
+      + (location.protocol === "file:" ? " (aberto do disco, o arquivo medicacoes-cti.js precisa estar na mesma pasta do index.html)" : "") + ". As drogas vasoativas, que são do catálogo do próprio site, continuam disponíveis.";
+  } else {
+    erro.hidden = M.versao === MED_VERSAO;
+    if (!erro.hidden) erro.textContent = "O banco de medicações carregado é de outra versão (" + M.versao + "; esta versão do site espera " + MED_VERSAO + "). Recarregue a página antes de usar.";
+  }
+  // sem o banco, só o cartão das drogas vasoativas (enquanto carrega, nenhum)
+  const cats = !ok ? (medDom ? MED_CATS.filter(c => c[0] === "dva") : []) : MED_CATS.filter(c => c[0] !== "out" || n.out);
+  if (medCat && !cats.some(c => c[0] === medCat && n[medCat])) medCat = "";
+  const atual = MED_CATS.find(c => c[0] === medCat), site = medCat === "dva" && dvaSite;
+  $("#medTrilha").hidden = !medCat; $("#medMods").hidden = !!medCat; $("#medCalc").hidden = !medCat || site; $("#medDva").hidden = !site;
   $("#medH1").textContent = atual ? atual[1] : "Medicações do CTI";
   if (!medCat){
     $("#medMods").replaceChildren(...cats.map(([k, nome]) => el("button", { class: "hm-card sc-mod" + (n[k] ? "" : " med-vazio"), type: "button", "data-medcat": k },
       el("span", { class: "hm-img" }, medSvg(k)), el("span", { class: "hm-t", text: nome }),
       el("span", { class: "sc-n", text: n[k] ? n[k] + (n[k] === 1 ? " fármaco" : " fármacos") : "Sem fármacos" }))));
-  } else {
+  } else if (site) medDvaRender(p ? dados.pac : null, chave);
+  else {
     // monta de novo só quando muda o paciente ou os dados dele (para não herdar o peso do anterior); senão a tela fica como estava
     if (medMontado !== chave){ M.montarTela("#medicacoes", p ? { paciente: dados.pac } : undefined); medMontado = chave; medGrupos = null; }
     medFiltra();
   }
-  $("#medNota").textContent = "Banco de medicações do CTI (adultos), versão " + M.versao + ", " + M.medicamentos.length + " fármacos. As contas são feitas no aparelho; as diluições que você salvar ficam só neste navegador, sem dados de paciente.";
+  $("#medNota").textContent = site ? "Drogas vasoativas: diluições e doses do catálogo de infusões contínuas do prontuário do CTI; a conta é a mesma da ficha (dose = vazão × concentração). Nada do que é digitado aqui é guardado."
+    : ok ? "Banco de medicações do CTI (adultos), versão " + M.versao + ", " + M.medicamentos.length + " fármacos. As contas são feitas no aparelho; as diluições que você salvar ficam só neste navegador, sem dados de paciente."
+      + (dvaSite ? " As drogas vasoativas vêm do catálogo de infusões contínuas do prontuário do CTI." : "") : "";
 }
 // seta do cabeçalho e voltar do Android: calculadora → cartões das classes → prontuário (se veio dele) ou menu
 function medVolta(){
@@ -5908,12 +6001,15 @@ function medVolta(){
 }
 $("#medSemPac").addEventListener("click", () => { medPac = ""; renderMed(); });
 $("#medTrilha").addEventListener("click", () => { medVolta(); });
+$("#medDva").addEventListener("input", e => { if (e.target.tagName === "INPUT") medDvaCalc(e.target.id); });
+$("#medDva").addEventListener("change", e => { if (e.target.tagName === "SELECT") medDvaCalc(e.target.id); });
+$("#mdPad").addEventListener("click", () => medDvaCalc("mdPad"));
 $("#medMods").addEventListener("click", e => {
   const b = e.target.closest("[data-medcat]"); if (!b) return;
   if (b.classList.contains("med-vazio")){ toast("“" + b.querySelector(".hm-t").textContent + "”: nenhum fármaco no banco de medicações ainda.", 3200); return; }
   medCat = b.dataset.medcat; renderMed(); window.scrollTo(0, 0);
 });
-document.addEventListener("DOMContentLoaded", () => { medDom = true; const M = window.MedicacoesCTI; if (M && M.medicamentos) $("#hmMedN").textContent = "Doses por peso • " + M.medicamentos.length + " fármacos"; if (view === "med") renderMed(); });
+document.addEventListener("DOMContentLoaded", () => { medDom = true; const M = window.MedicacoesCTI; if (M && M.medicamentos) $("#hmMedN").textContent = "Doses por peso • " + (M.medicamentos.length + (M.medicamentos.some(m => medCatDe(m.classe) === "dva") ? 0 : medDvaIds().length)) + " fármacos"; if (view === "med") renderMed(); });
 function scVals(){
   const v = {};
   if (!scAtual) return v;
