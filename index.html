@@ -2167,7 +2167,7 @@ if (!Element.prototype.replaceChildren) {
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-21b";
+const APP_VERSAO = "2026-12-21c";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -9977,13 +9977,23 @@ const BIO = (() => {
   const capitalize = s => s ? s[0].toUpperCase() + s.slice(1).toLowerCase() : s;
   // maiúscula no começo de cada frase (o texto dos laudos vem em maiúsculas e capitalize deixa o resto em minúsculas)
   const frases = s => String(s || "").replace(/([.!?]\s+)([a-zà-ÿ])/g, (x, p, c) => p + c.toUpperCase());
-  const pyTitle = s => s.replace(/[A-Za-zÀ-ÖØ-öø-ÿ]+/g, w => w[0].toUpperCase() + w.slice(1).toLowerCase());
+  // diagnóstico real de 21/12/2026: "Bacterioscopico De Urina", "Saturacao Da Transferrina", "Relação PSA Livre E Total"; a
+  // preposição no meio do nome fica em minúscula (só quando vem outra palavra depois: "Vitamina E" e "Hepatite A" não mudam)
+  const CONECTIVO = /^(de|da|do|das|dos|e|em|para|por|com|ao|na|no|pelo|pela)$/;
+  const pyTitle = s => s.replace(/[A-Za-zÀ-ÖØ-öø-ÿ]+/g, (w, i, t) => { const l = w.toLowerCase();
+    return i > 0 && CONECTIVO.test(l) && /^\s+[A-Za-zÀ-ÿ0-9]/.test(t.slice(i + w.length)) ? l : w[0].toUpperCase() + l.slice(1); });
   /* Siglas nos nomes de exame (revisão de 21/12/2026): o portal manda tudo em maiúsculas e o nome sai só com a inicial
      maiúscula ("Hiv 1/2", "Pcr para sars-cov-2", "Hemoglobina a2", "Fator viii"); as siglas conhecidas, as palavras com letra
      e número ("A2", "B12", "ADAMTS13") e os algarismos romanos voltam à grafia usual. Só muda a caixa das letras. */
-  const SIGLA_GRAFIA = { hbsag: "HBsAg", hbeag: "HBeAg", hbs: "HBs", hbc: "HBc", hbe: "HBe", igg: "IgG", igm: "IgM", iga: "IgA", ige: "IgE", cov: "CoV", rh: "Rh", ph: "pH" };
-  const SIGLA_RE = /(^|[^A-Za-zÀ-ÿ0-9])(hiv|hcv|hbv|hav|htlv|cmv|ebv|hpv|vdrl|pcr|dna|rna|sars|cov|psa|cea|afp|tsh|fsh|pth|bnp|cpk|ck|mb|ldh|dhl|vhs|fan|anca|hla|ttpa|rni|inr|hdl|ldl|vldl|fta|g6pd|hbsag|hbeag|hbs|hbc|hbe|igg|igm|iga|ige|abo|rh|ph|ii|iii|iv|vi|vii|viii|ix|xi|xii|xiii)(?![A-Za-zÀ-ÿ0-9])/gi;
-  const siglas = t => String(t || "").replace(SIGLA_RE, (m, a, w) => a + (SIGLA_GRAFIA[w.toLowerCase()] || w.toUpperCase()))
+  const SIGLA_GRAFIA = { hbsag: "HBsAg", hbeag: "HBeAg", hbs: "HBs", hbc: "HBc", hbe: "HBe", igg: "IgG", igm: "IgM", iga: "IgA", ige: "IgE", cov: "CoV", rh: "Rh", ph: "pH", brcast: "BrCAST" };
+  const SIGLA_RE = /(^|[^A-Za-zÀ-ÿ0-9])(hiv|hcv|hbv|hav|htlv|cmv|ebv|hpv|vdrl|pcr|dna|rna|sars|cov|psa|cea|afp|tsh|fsh|pth|bnp|cpk|ck|mb|ldh|dhl|vhs|fan|anca|hla|ttpa|rni|inr|hdl|ldl|vldl|fta|g6pd|hbsag|hbeag|hbs|hbc|hbe|igg|igm|iga|ige|abo|rh|ph|brcast|eucast|clsi|ufc|ii|iii|iv|vi|vii|viii|ix|xi|xii|xiii)(?![A-Za-zÀ-ÿ0-9])/gi;
+  // só as siglas conhecidas, para os resultados em texto ("Amostra não reagente para HIV", "conforme o BrCAST")
+  const siglasTxt = t => String(t || "").replace(SIGLA_RE, (m, a, w) => a + (SIGLA_GRAFIA[w.toLowerCase()] || w.toUpperCase()));
+  // unidade escrita em maiúsculas dentro do valor ("INFERIOR A 1,0 MG/DL", ">100.000 UFC/ML") volta à grafia usual
+  const UNID_NUM = { MG: "mg", NG: "ng", PG: "pg", MCG: "mcg", G: "g", UI: "UI", MUI: "mUI", U: "U", UFC: "UFC", MMOL: "mmol", MEQ: "mEq" };
+  const UNID_DEN = { DL: "dL", ML: "mL", L: "L", MM3: "mm³" };
+  const unidCaixa = t => String(t || "").replace(/(^|[^A-Za-zÀ-ÿ])(MG|NG|PG|MCG|G|UI|MUI|U|UFC|MMOL|MEQ)\s*\/\s*(DL|ML|L|MM3)(?![A-Za-zÀ-ÿ0-9])/g, (x, a, n, d) => a + UNID_NUM[n] + "/" + UNID_DEN[d]);
+  const siglas = t => siglasTxt(t)
     .replace(/(^|[^A-Za-zÀ-ÿ0-9])([A-Za-z]{1,7}\d+[A-Za-z0-9]*)(?![A-Za-zÀ-ÿ])/g, (m, a, w) => a + w.toUpperCase())
     .replace(/\b(fator) ([vx])\b/gi, (m, f, r) => f + " " + r.toUpperCase());
   const stripChars = (s, chars) => { let a = 0, b = s.length; while (a < b && chars.includes(s[a])) a++; while (b > a && chars.includes(s[b - 1])) b--; return s.slice(a, b); };
@@ -9998,7 +10008,7 @@ const BIO = (() => {
     [["colesterol", "hdl", "ldl", "vldl"], 8], [["triglicer"], 9], [["tsh"], 10], [["t4 livre"], 11],
   ];
   const PESO_PADRAO = 999;
-  const RUIDO = /^(linha\d+|assinatura automatica|flag ok|calculo do hemograma|metodo|material|observac|obs\b|responsavel tecnico|liberado por)/;
+  const RUIDO = /^(linha\d+|assinatura automatica|flag ok|calculo do hemograma|metodo|material|observac|obsevac|obs\b|responsavel tecnico|liberado por)/;
   const CABECALHO = /^[A-Z0-9ÇÁÉÍÓÚÀÂÊÔÃÕ]{1,6}\s*-\s*(.+)$/;
   // código de laudo mais longo ("HMC02BH - HEMOCULTURA 2", resposta real de 05/12/2026): só vale como título quando a linha traz
   // a coluna de situação do laudo ("PA2", "NPC", "ABH"), como todos os títulos do portal; antes a hemocultura não abria laudo e o
@@ -10007,9 +10017,15 @@ const BIO = (() => {
   // situação de impressão do laudo (3ª coluna do título: "IMPRESSO", "ASSINADO", "ASSINADO/PARCIAL"): também marca título,
   // mesmo se a coluna da situação vier com número (07/12/2026: ureia, creatinina e eletrólitos sumiram porque os títulos
   // não eram reconhecidos e "RESULTADO" ficava sem o nome do laudo)
-  const STATUS_COL = /^(impresso|assinado|liberado|parcial|em andamento|digitado|conferido|nao impresso|pendente|cancelado|em analise|em processamento|em execucao|aguardando|nao realizado|recolet\w*|coletado|recebido|triado)\b/;
+  const STATUS_COL = /^(impresso|assinado|liberado|parcial|em andamento|cadastrado|digitado|conferido|nao impresso|pendente|cancelado|em analise|em processamento|em execucao|aguardando|nao realizado|recolet\w*|coletado|recebido|triado)\b/;
   // observações das culturas e dos antibiogramas ficam ("POSSÍVEL CONTAMINANTE…"); nos outros exames continuam fora (RUIDO)
   const LAUDO_MICRO = /cultur|antibiogram|\btsa\b|sensibilidade|bacterioscop/;
+  // laudo ainda sem resultado (diagnóstico real de 21/12/2026: "RPTCR - … | ABH | CADASTRADO", sem linhas): entra como
+  // pendente, como o "EM ANDAMENTO"; se o laudo trouxer algum resultado, o pendente sai
+  const A_FAZER = /^(cadastrado|pendente|aguardando|em analise|em processamento|em execucao|coletado|recebido|triado)\b/;
+  // valor que é só asterisco: o laboratório não calculou ("RELAÇÃO PSA TOTAL E LIVRE: *"). Só o asterisco: um "-" pode
+  // ser o resultado (negativo) em outro laudo
+  const SO_SINAL = /^\*+$/;
   const VALOR_NUMERICO = /^[<>=~]?\s*-?\d/;
   const STATUS_LAUDO = /\s*(\((assinado|impresso|em andamento|parcial)[^)]*\)|\bPA\d+\b)\s*/gi;
   const normalizar = t => asciiLower(t).replace(/\s+/g, " ").trim();
@@ -10057,7 +10073,8 @@ const BIO = (() => {
       // iLaudo = nº do laudo dentro do pedido (vários "AUTO - ANTIBIOGRAMA AUTOMATIZADO ( MIC)" com o mesmo nome no mesmo pedido,
       // resposta real de 05/12/2026: o "CARBAPENEMASE POSITIVO" do 2º sumia como repetido); nRes = "RESULTADO n" em curso;
       // nomes = parâmetros já vistos no laudo (a urina I traz "LEUCÓCITOS" duas vezes: fita e sedimento)
-      let iLaudo = 0, nRes = 0, nomes = new Map(), nTit = 0, iniLaudo = resultados.length;
+      let iLaudo = 0, nRes = 0, nomes = new Map(), nTit = 0, iniLaudo = resultados.length, pendTit = null;
+      const iniPed = resultados.length;
       linhas.forEach((linha, ordemLinha) => {
         let parametro = linha.Parametro || "";
         const valor = semEntidade(linha.Result), calculado = semEntidade(linha.Calcu), unidadeMed = linha.Unidmed || "";
@@ -10079,7 +10096,9 @@ const BIO = (() => {
             alterado: false, flag: "", pendente: true, peso: PESO_PADRAO, seq: ordemPedido * 1e4 + ordemLinha, _ord: [-data.ord, PESO_PADRAO, ordemPedido, ordemLinha] });
           return;
         }
-        const obsMicro = /^observac/.test(normalizar(parametro)) && LAUDO_MICRO.test(normalizar(laudo || grupo));
+        // observações ficam nas culturas e antibiogramas e, desde 21/12/2026, nos laudos de urina e de líquidos (diagnóstico
+        // real: na "CETONURIA - PESQUISA" o resultado vem "PRESENTES" e a observação traz as cruzes, "PRESENTES ++")
+        const obsMicro = /^observac/.test(normalizar(parametro)) && (LAUDO_MICRO.test(normalizar(laudo || grupo)) || FLUIDO_NAO_SANGUE.test(norm(laudo || grupo)));
         if (!parametro){ if (valor || calculado) nota("sem nome"); return; }
         if (RUIDO.test(normalizar(parametro)) && !obsMicro){ nota("ruído"); return; }
         // Título do laudo = "COD - NOME" (com espaços em volta do hífen, como o portal manda), com a situação ("ABH", "NPC",
@@ -10097,17 +10116,22 @@ const BIO = (() => {
         // para os exames seguintes não herdarem o nome dele (ex.: o leucócito da urina ia para o hemograma)
         if (!titulo && SITUACAO_LAUDO.test(parametro.trim()) && STATUS_COL.test(normalizar(valor)) && !calculado){
           nota("título sem nome");
-          grupo = laudo = ""; iLaudo++; nRes = 0; nomes = new Map(); iniLaudo = resultados.length; return;
+          grupo = laudo = ""; iLaudo++; nRes = 0; nomes = new Map(); iniLaudo = resultados.length; pendTit = null; return;
         }
         if (titulo){
           nTit++;
           // "ANTIBIOGRAMA AUTOMATIZADO ( MIC) 05" (05/12/2026): o número no fim é do laboratório; fica "… (MIC)" como os outros
-          grupo = laudo = stripChars(titulo[1].replace(STATUS_LAUDO, "").trim(), " -").replace(/\(\s*MIC\s*\)\s*\d*$/i, "(MIC)");
-          iLaudo++; nRes = 0; nomes = new Map(); iniLaudo = resultados.length;
+          grupo = laudo = stripChars(titulo[1].replace(STATUS_LAUDO, "").trim(), " -").replace(/\(\s*MIC\s*\)\s*\d*$/i, "(MIC)").replace(/\s+/g, " ");
+          iLaudo++; nRes = 0; nomes = new Map(); iniLaudo = resultados.length; pendTit = null;
           nota("título");
           // a situação do laudo vem numa coluna à parte ("UROBH - UROCULTURA | PAD | EM ANDAMENTO")
-          if (/em andamento/i.test(`${titulo[1]} ${valor} ${calculado}`)) resultados.push({ data: data.br, solicitacao, grupo, laudo, exame: grupo, resultado: "pendente", calculado: "", unidade: "",
-            alterado: false, flag: "", pendente: true, peso: PESO_PADRAO, seq: ordemPedido * 1e4 + ordemLinha, _ord: [-data.ord, PESO_PADRAO, ordemPedido, ordemLinha] });
+          const andamento = /em andamento/i.test(`${titulo[1]} ${valor} ${calculado}`);
+          const aFazer = !andamento && (A_FAZER.test(normalizar(calculado)) || A_FAZER.test(normalizar(valor)));
+          if (andamento || aFazer){
+            const pend = { data: data.br, solicitacao, grupo, laudo, exame: grupo, resultado: "pendente", calculado: "", unidade: "",
+              alterado: false, flag: "", pendente: true, peso: PESO_PADRAO, seq: ordemPedido * 1e4 + ordemLinha, _ord: [-data.ord, PESO_PADRAO, ordemPedido, ordemLinha] };
+            resultados.push(pend); if (aFazer) pendTit = pend;
+          }
           return;
         }
         // "FLAG" da hemocultura com "-" (e "FLAG OK" com "-" no antibiograma): marcador interno do laboratório, sem informação
@@ -10116,6 +10140,7 @@ const BIO = (() => {
         const pr = grupo && /^resultados?(?:\s+(\d+))?$/.exec(stripChars(normalizar(parametro), " :."));
         const nomeLido = parametro;
         if (pr){ parametro = grupo; nRes = Number(pr[1] || 1); }
+        if (SO_SINAL.test(String(valor || calculado).trim())){ nota("sem valor", { p: nomeLido }); return; }
         if (!valor && !calculado){
           // numa cultura ou antibiograma, só abre subseção a linha que nomeia outra cultura ("CULTURA ANAERÓBIA"): um campo
           // vazio ("CONTAGEM DE COLÔNIAS", "TEMPO DE POSITIVIDADE") não muda o grupo das linhas seguintes
@@ -10137,11 +10162,20 @@ const BIO = (() => {
         const chave = JSON.stringify([data.br, solicitacao, iLaudo, parametro, valor, calculado, unidadeMed]);
         if (vistos.has(chave)){ nota("repetido"); return; }
         vistos.add(chave);
+        if (pendTit){ pendTit._tira = true; pendTit = null; }
         let peso = pesoClinico(parametro); if (peso === PESO_PADRAO) peso = pesoClinico(grupo);
         resultados.push({ data: data.br, solicitacao, grupo, laudo, exame: parametro, resultado: valor || calculado, calculado: valor ? calculado : "",
           unidade: unidadeMed, alterado: !!linha.Flegui, flag: linha.Flegui || "", omite: linha.Omite == null ? null : linha.Omite, par: nomeLido, col: valor && calculado ? "RC" : valor ? "R" : "C",
           pendente: false, peso, ped: ordemPedido, il: iLaudo, seq: ordemPedido * 1e4 + ordemLinha, _ord: [-data.ord, peso, ordemPedido, ordemLinha] });
       });
+      // "LEITURA" como único resultado do laudo é o resultado dele (diagnóstico real de 21/12/2026: o "ABS - HEPATITE B -
+      // ANTI-HBS" só traz "LEITURA", em mUI/mL; como a leitura dos outros laudos é o índice do aparelho, que fica de fora do
+      // texto, o anti-HBs sumia do formato prontuário). Com "RESULTADO" no mesmo laudo, nada muda.
+      const porLaudo = new Map();
+      for (let k = iniPed; k < resultados.length; k++){ const r = resultados[k]; if (r.pendente || !r.il) continue;
+        if (!porLaudo.has(r.il)) porLaudo.set(r.il, []); porLaudo.get(r.il).push(r); }
+      porLaudo.forEach(rs => { rs = rs.filter(r => !LAUDO_INTERNO.test(norm(r.exame)));   // lote e validade do kit não contam
+        if (rs.length === 1 && rs[0].grupo && /^leitura$/.test(stripChars(normalizar(rs[0].exame), " :."))) rs[0].exame = rs[0].grupo; });
       // nenhum título de laudo reconhecido num pedido com resultados: formato novo do portal. Mostra as 3 primeiras linhas (só
       // nomes de exame, situação e valores; o down=D não traz nome nem prontuário) para o autor enviar ao Claude
       const uteis = linhas.filter(l => l.Parametro && !/^linha\d+$/i.test(String(l.Parametro).trim()));
@@ -10152,6 +10186,7 @@ const BIO = (() => {
       }
     });
     if (!pedidos.length) avisos.push(`Nenhum pedido encontrado para este prontuário nos últimos ${dias} dias.`);
+    for (let k = resultados.length - 1; k >= 0; k--) if (resultados[k]._tira) resultados.splice(k, 1);
     resultados.sort((a, b) => { for (let i = 0; i < 4; i++) if (a._ord[i] !== b._ord[i]) return a._ord[i] - b._ord[i]; return 0; });
     resultados.forEach(r => delete r._ord);
     return { resultados, avisos, pedidos: pedidos.length, semTitulo, bruto };   // o sexo vem de prepararPedidos
@@ -10200,7 +10235,7 @@ const BIO = (() => {
   const ANEMIA = { F: 12.0, M: 13.0 }, ANEMIA_SEXO_DESCONHECIDO = 12.0, LEUCOPENIA = 4000, LEUCOCITOSE = 11000;
   const LAUDO_LONGO = /imunofenotipagem|mielograma|antibiograma|eletroforese|fator antinuclear|cariotipo|anatomo ?patologico|biopsia|imuno ?histoquimica|painel proliferativo|anticorpos (nucleares|nucleolares|citoplasmaticos)/;
   const TAMANHO_LAUDO = 150;
-  const LAUDO_INTERNO = /^(macro|alteracao|malignidade|numero interno|numero de bloco|n[oº°] (interno|de bloco|do bloco))$/;   // campos do sistema, fora do laudo impresso
+  const LAUDO_INTERNO = /^(macro|alteracao|malignidade|numero interno|numero de bloco|n[oº°] (interno|de bloco|do bloco)|lote|validade|kit|fabricante)$/;   // campos do sistema, fora do laudo impresso
   const TEXTO_CURTO = [
     [/^nao reagente$/, "NR"], [/^reagente$/, "R"], [/^indeterminado$/, "indet"],
     [/^negativo$|^nao detectado$/, "neg"], [/^positivo$|^detectado$/, "pos"], [/^parcial negativo$/, "parcial neg"],
@@ -10226,6 +10261,8 @@ const BIO = (() => {
   const REGRAS = [
     R("taxa de filtracao glomerular|\\btfg\\b|\\begfr\\b|ritmo de filtracao", IGNORAR),
     R("^(leitura|kit|lote|validade|flag|flagok|imagem|local de coleta|tempo de positividade|controle (minimo|maximo)|ig|gci|conclusao)\\b", IGNORAR),
+    // diagnóstico real de 21/12/2026: o "CONTROLE MÁXIMO" do TTPA veio uma vez como "CONTROLE MÍNIMOCONTROLE MÍNIMO…" e ia para a tabela
+    R("^controle ?(minimo|maximo)", IGNORAR),
     R("glicada|a1c", null), R("^chcm\\b|concentracao de hemoglobina", IGNORAR), R("^hcm\\b|hemoglobina corpuscular media", "HCM"),
     R("^vcm\\b|volume corpuscular", "VCM"), R("^rdw\\b", "RDW"), R("^(hematocrito|ht|hct)\\b", "Ht"),
     // hemoglobinas da eletroforese (A2, fetal, S…) e a hemoglobina livre não são a hemoglobina do hemograma (21/12/2026)
@@ -10265,13 +10302,13 @@ const BIO = (() => {
     R("hemocultura", "Hemocultura"), R("urocultura", "Urocultura"), R("fungos, ?cultura|cultura para fungos|fungos filamentosos", "Cultura fungos"),
     R("\\bb ?a ?a ?r\\b", "BAAR"), R("bacterioscopico", "Bacterioscopia"), R("antibiograma", "Antibiograma"),
     R("^ph$", "pH"), R("^cor$", "Cor"), R("^aspecto$", "Aspecto"), R("proteinuria", "Proteinúria"), R("creatinina urinaria", "Cr urin"), R("^relacao$", "Rel prot/Cr"),
-    R("glicada|a1c", "HbA1c"), R("(glicose|glicemia) media estimada", "Glic média estimada"), R("^(glicose|glicemia)\\b", "Glic"), R("colesterol total", "CT"), R("\\bvldl\\b", "VLDL"), R("\\bhdl\\b", "HDL"), R("\\bldl\\b", "LDL"),
+    R("glicada|a1c", "HbA1c"), R("(glicose|glicemia) media estimada", "Glic média estimada"), R("pos ?prandial", "Glic pós-prandial"), R("^(glicose|glicemia)\\b", "Glic"), R("colesterol total", "CT"), R("\\bvldl\\b", "VLDL"), R("\\bhdl\\b", "HDL"), R("\\bldl\\b", "LDL"),
     R("triglicer", "TG"), R("acido urico", "AU"), R("\\btsh\\b", "TSH"), R("t4 livre", "T4L"), R("^t3\\b", "T3"), R("amilase", "Amil"), R("lipase", "Lip"),
     R("ck ?mb", "CKMB"), R("\\bcpk\\b|creatinofosfoquinase|creatin[oa] ?quinase|^ck\\b", "CPK"), R("troponina", "Trop"), R("\\b(dhl|ldh)\\b|desidrogenase lac?tica|lactato desidrogenase", "DHL"),
     R("ferritina", "Ferritina"), R("saturacao da transferrina|indice de saturacao", "IST"), R("^ferro\\b", "Fe"), R("vitamina b12|cobalamina", "B12"),
     R("vitamina d|25 ?oh", "VitD"), R("acido folico|folato", "Folato"), R("procalcitonina", "PCT"), R("d ?dimero", "DD"), R("fibrinogenio", "Fibrinog"),
     R("\\bnt ?pro ?bnp\\b", "NT-proBNP"), R("\\bbnp\\b", "BNP"), R("\\bvhs\\b|hemossedimentacao", "VHS"), R("amonia", "NH3"), R("proteinas totais", "PT"),
-    R("^globulinas?\\b", "Glob"), R("\\bpsa\\b", "PSA"), R("beta ?hcg", "bHCG"), R("^bicarbonato\\b", "HCO3"),
+    R("^globulinas?\\b", "Glob"), R("^(relacao|razao|percentual)\\b.*\\bpsa\\b", "PSA livre/total"), R("\\bpsa livre\\b", "PSA livre"), R("\\bpsa\\b", "PSA"), R("beta ?hcg", "bHCG"), R("^bicarbonato\\b", "HCO3"),
   ];
   const norm = t => asciiLower(t).replace(/[^a-z0-9%]+/g, " ").replace(/\s+/g, " ").trim();
   function procura(regras, ...textos){ for (const t of textos){ if (!t) continue; for (const [re, sigla] of regras) if (re.test(t)) return { achou: true, sigla }; } return { achou: false, sigla: null }; }
@@ -10359,10 +10396,10 @@ const BIO = (() => {
   const UNID_MIL = /\bmil\b|\b10 ?3\b|\bx ?10\b|\bk\b/;
   function encurtarTexto(valor){
     const n = rstripChars(norm(valor), " ."), lim = LIMITE.exec(String(valor)), inc = NEG_INCUB.exec(n);
-    if (lim) return (/^(inf|men|aba)/i.test(lim[1]) ? "<" : ">") + lim[2];
+    if (lim) return (/^(inf|men|aba)/i.test(lim[1]) ? "<" : ">") + unidCaixa(lim[2]);
     if (inc) return `neg (${inc[1]} ${inc[2]})`;
     for (const [re, curto] of TEXTO_CURTO) if (re.test(n)) return n.replace(re, curto);
-    return isLower(valor) ? valor : capitalize(valor);
+    return isLower(valor) ? valor : siglasTxt(capitalize(valor));
   }
   // leucócitos e plaquetas em milhares viram o número inteiro ("8,5" → "8.500"). Revisão de 04/12/2026: número inteiro com
   // unidade absoluta (sem "mil"/10³) fica como veio; antes, leucócitos de 850/mm³ (neutropenia) viravam "850.000"
@@ -10424,7 +10461,7 @@ const BIO = (() => {
     resultados.forEach(r => { if (!porData.has(r.data)) porData.set(r.data, []); porData.get(r.data).push(r); });
     const linhas = [], laudos = new Map();
     for (const data of [...porData.keys()].sort((a, b) => dataOrd(a) - dataOrd(b))){
-      const valores = new Map(), outros = [], brutos = new Map(); let rg = "";
+      const valores = new Map(), outros = [], brutos = new Map(), comQuant = new Set(); let rg = "";
       for (const r of porData.get(data)){
         // dentro de um laudo longo (mielograma, anatomopatológico…) o nome é o do título, mesmo depois de uma subseção
         // (revisão de 21/12/2026: um campo vazio no meio do laudo dividia o laudo em dois, o 2º com o nome do campo)
@@ -10452,7 +10489,7 @@ const BIO = (() => {
         const sigla = siglaDe(r);
         if (sigla === IGNORAR) continue;
         let texto = formatarValor(valorDoResultado(r, sigla), sigla, r.unidade);
-        if (!VALOR_NUMERICO.test(texto)) texto = frases(encurtarTexto(texto));
+        if (!VALOR_NUMERICO.test(texto)) texto = frases(encurtarTexto(texto)); else texto = unidCaixa(texto);
         if (/^[<>]/.test(texto)) texto = texto.replace(/^([<>])\s+/, "$1");
         const unidade = (r.unidade || "").trim();
         if (UNIDADE_MANTIDA.has(sigla) && unidade && !texto.includes(unidade)) texto += unidade === "%" ? unidade : ` ${unidade}`;
@@ -10463,10 +10500,17 @@ const BIO = (() => {
         if (!valores.has(sigla)) valores.set(sigla, new Map());
         const porSol = valores.get(sigla), atual = porSol.get(r.solicitacao);
         if (atual === undefined || prioridade < atual[1]){
-          porSol.set(r.solicitacao, [texto, prioridade]);
+          // pct = diferencial em percentual (não é a contagem "QUANT." nem o valor absoluto da coluna Calcu do formato antigo)
+          porSol.set(r.solicitacao, [texto, prioridade, DIFERENCIAL.has(sigla) && prioridade > 0 && !(r.calculado && valorDoResultado(r, sigla) === r.calculado)]);
+          if (DIFERENCIAL.has(sigla) && prioridade === 0) comQuant.add(r.solicitacao);
           if (CONDICIONAIS[sigla]){ if (!brutos.has(sigla)) brutos.set(sigla, []); brutos.get(sigla).push(numero(texto)); }
         }
       }
+      // diagnóstico real de 21/12/2026: num hemograma em 16 a linha "BASOFILOS QUANT." não veio e o texto e a tabela
+      // mostravam o percentual ("0,0") no meio das contagens absolutas. Zero por cento é zero em número absoluto: sai "0".
+      // Percentual diferente de zero fica como veio no texto (na tabela, o dia fica sem valor: ver series).
+      valores.forEach((porSol, sg) => { if (DIFERENCIAL.has(sg)) porSol.forEach((v, sol) => {
+        if (v[2] && comQuant.has(sol) && numero(v[0]) === 0) v[0] = "0" + (/\*$/.test(v[0]) ? "*" : ""); }); });
       const val = s => valores.has(s) ? [...valores.get(s).values()].map(v => v[0]).join("/") : null;
       const itens = [], v1 = GASO_V.find(x => valores.has(x));
       for (const s of [...ORDEM, ...ORDEM_OUTROS.filter(x => valores.has(x))]){
@@ -10479,6 +10523,14 @@ const BIO = (() => {
           if (det.length) item += ` (${det.join("; ")})`;
         }
         itens.push(item);
+      }
+      // o mesmo exame com o mesmo valor em dois laudos diferentes do dia aparece uma vez só (diagnóstico real de 21/12/2026: o ferro
+      // sérico vem no laudo próprio e de novo dentro da "SATURACAO DA TRANSFERRINA"); fica o primeiro, com o "*" se algum tiver
+      const jaVisto = new Map();
+      for (let k = 0; k < outros.length; k++){
+        const o = outros[k], ch = `${o[3] || o[1]}|${o[2].replace(/\*$/, "")}`, ant = jaVisto.get(ch);
+        if (/^observac/.test(norm(o[1]))) continue;
+        if (ant && ant[0] !== o[0]){ if (/\*$/.test(o[2]) && !/\*$/.test(ant[2])) ant[2] += "*"; outros.splice(k--, 1); } else if (!ant) jaVisto.set(ch, o);
       }
       const contagem = new Map(); outros.forEach(([g]) => contagem.set(g, (contagem.get(g) || 0) + 1));
       const agrupados = new Set();
@@ -10514,6 +10566,7 @@ const BIO = (() => {
       let texto = formatarValor(valorDoResultado(r, sigla), sigla, r.unidade); const valor = numero(texto);
       if (valor === null || !numerico(texto)) continue;
       const lim = LIMITE.exec(texto); if (lim) texto = (/^(inf|men|aba)/i.test(lim[1]) ? "<" : ">") + lim[2];   // "INFERIOR A 0,5" → "<0,5", como no texto
+      texto = unidCaixa(texto);
       const d = parseData(r.data); if (!d) continue;
       let unidade = (r.unidade || "").trim(); if (unidade === "%" && !UNIDADE_MANTIDA.has(sigla)) unidade = "";
       if (!m.has(sigla)) m.set(sigla, { sigla, nome: siglas(capitalize(r.exame)), unidade, pontos: new Map() });
@@ -10525,8 +10578,13 @@ const BIO = (() => {
       const pri = /\bquant/.test(norm(r.exame)) ? 0 : (!(r.unidade || "").includes("%") || UNIDADE_MANTIDA.has(sigla)) ? 1 : 2, ped = r.ped ?? 0;
       const ant = s.pontos.get(d.ord); if (ant && (ped < ant.ped || (ped === ant.ped && pri >= ant.pri))) continue;
       if (!s.unidade && unidade) s.unidade = unidade;
-      s.pontos.delete(d.ord); s.pontos.set(d.ord, { data: r.data, valor, texto, ord: d.ord, alterado: !!r.alterado, ped, pri });
+      const pct = DIFERENCIAL.has(sigla) && pri > 0 && !(r.calculado && valorDoResultado(r, sigla) === r.calculado);
+      s.pontos.delete(d.ord); s.pontos.set(d.ord, { data: r.data, valor, texto, ord: d.ord, alterado: !!r.alterado, ped, pri, pct });
     }
+    // diferencial do hemograma (diagnóstico real de 21/12/2026): quando a série tem contagens absolutas ("… QUANT.") e num
+    // dia só veio o percentual, o percentual não entra no meio dos absolutos: zero por cento vira "0" e os outros ficam de fora
+    m.forEach(s => { if (!DIFERENCIAL.has(s.sigla)) return; const ps = [...s.pontos.values()]; if (!ps.some(p => p.pri === 0)) return;
+      ps.forEach(p => { if (!p.pct) return; if (p.valor === 0) p.texto = "0"; else s.pontos.delete(p.ord); }); });
     return [...m.values()].map(s => ({ ...s, pontos: [...s.pontos.values()].sort((a, b) => a.ord - b.ord) }))
       .filter(s => s.pontos.length >= minPontos)
       .sort((a, b) => b.pontos.length - a.pontos.length || (a.sigla < b.sigla ? -1 : a.sigla > b.sigla ? 1 : 0));
@@ -11433,7 +11491,9 @@ const exSerie = res => BIO.series(res.filter(r => !exEhCultura(r) && !exAmostra(
 // "Quebras cromossômicas" traz "Cultura sem agente indutor" no laudo (PDF do autor, 03/12/2026): citogenética não é cultura
 const exEhCultura = r => { const t = normTxt(`${r.grupo || ""} ${r.exame || ""}`); if (/cromossom|cariotip|citogenet/.test(t)) return false;
   return /cultur|antibiogram|bacterioscop|\bgram\b|teste de sensibilidade|\btsa\b|aspirado traqueal|ponta de cateter|lavado broncoalveolar|\bswab\b/.test(t)
-    || (!r.pendente && !BIO.numerico(String(r.resultado || "")) && !!exMicro(String(r.resultado || ""))); };
+    // o microrganismo no resultado só marca cultura fora dos laudos de urina e de líquidos (diagnóstico real de 21/12/2026:
+    // a linha "LEVEDURA: LEVEDURAS ++" da urina I saía do quadro da urina e virava um cartão de cultura)
+    || (!r.pendente && !BIO.numerico(String(r.resultado || "")) && !!exMicro(String(r.resultado || "")) && !EX_AMOSTRA.test(normTxt(`${r.laudo || ""} ${r.grupo || ""}`))); };
 // marcadores na tabela (pedido do autor, 27/11/2026): 🔥 potássio acima de 6, 🩸 hemoglobina abaixo de 7 e ⚠️ mudança brusca
 // em relação ao exame anterior (creatinina subindo, hemoglobina caindo). Limiares:
 //  - K > 6,0 mmol/L (limiar do autor; hipercalemia moderada a partir de 6,0 – UK Kidney Association, Clinical Practice
@@ -11596,7 +11656,8 @@ const exLaudGrupoNome = r => exLaudLongo(r) ? r.laudo : (r.grupo || r.exame);
 const exLaudUni = r => `${r.data.slice(0, 10)}|${Math.floor((r.seq || 0) / 1e4)}`;
 const exLaudRot = t => exNomeGrupo(String(t || "").trim().replace(/\s*:\s*$/, ""));
 // campos do sistema do laboratório que não saem no laudo impresso (prints do autor, 04/12/2026): ficam só na tela, à parte
-const EX_LAUD_INT = /^(macro|alteracao|malignidade|numero interno|numero de bloco|n[oº°] (interno|de bloco|do bloco))$/;
+// "Lote", "Validade" e "Kit" (do reagente, nas sorologias; diagnóstico real de 21/12/2026) também são campos internos
+const EX_LAUD_INT = /^(macro|alteracao|malignidade|numero interno|numero de bloco|n[oº°] (interno|de bloco|do bloco)|lote|validade|kit|fabricante)$/;
 const EX_LAUD_FORA = /^imagem/;   // "IMAGEMIMAGEM": lugar da imagem do cariótipo
 // texto longo em uma linha só: "#" e subtítulos em maiúsculas ("SÉRIE GRANULOCÍTICA:") começam linha nova
 const exLaudQuebra = t => t.length <= 80 ? t : t.replace(/\s*#\s*/g, "\n").replace(/([0-9%.;)\]])\s+(?=[A-ZÀ-Ú][A-ZÀ-Ú/ ]{3,40}:)/g, "$1\n").replace(/^\n+/, "");
@@ -11967,8 +12028,9 @@ function exDiagDestino(r){
   if (r.pendente) return "em andamento";
   if (exEhCultura(r)) return "culturas";
   const am = exAmostra(r); if (am) return "urina e líquidos";
-  if (exSemEvol(r)) return "outros exames (laudo sem evolução)";
-  if (!BIO.numerico(String(r.resultado))) return "outros exames (resultado em texto)";
+  const interno = EX_LAUD_INT.test(normTxt(r.exame).replace(/\s*:\s*$/, "")) ? " · campo interno do laboratório, fora do resumo" : "";
+  if (exSemEvol(r)) return "outros exames (laudo sem evolução)" + interno;
+  if (!BIO.numerico(String(r.resultado))) return "outros exames (resultado em texto)" + interno;
   let sig = BIO.siglaDe(r);
   if (sig === BIO.IGNORAR) return "OCULTO (regra)";
   if (sig === null){ sig = BIO.demaisDe(r); if (sig === BIO.IGNORAR) return "OCULTO (regra dos demais)"; return "tabela › demais: " + sig; }
