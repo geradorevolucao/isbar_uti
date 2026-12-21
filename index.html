@@ -387,6 +387,13 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="med"] 
 #med .med-pac span{flex:1 1 240px;min-width:0}
 #med .med-pac button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:.85rem}
 #med .med-box{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+#med .med-mods{grid-template-columns:repeat(2,minmax(0,1fr))}
+#med .med-mods .hm-t{overflow-wrap:anywhere}
+@media (max-width:480px){#med .med-mods .hm-t{font-size:.95rem}}
+@media (max-width:385px){#med .med-mods .hm-t{font-size:.86rem}}
+@media (max-width:350px){#med .med-mods .hm-t{font-size:.8rem}#med .med-mods .hm-card{padding-left:10px;padding-right:10px}}
+#med .med-vazio .hm-img{opacity:.5}
+#med .med-vazio .sc-n{background:var(--line);color:var(--muted)}
 #med .med-nota{font-size:.8rem;color:var(--muted);margin:12px 2px 0}
 #med .med-nota b{color:var(--ink)}
 #med .med-erro{background:var(--warn-bg);color:var(--warn);border-radius:var(--radius);padding:10px 12px;margin:0 0 12px;font-size:.9rem}
@@ -1864,10 +1871,13 @@ body[data-view="list"] .bottom .in{max-width:960px}
   <section id="fd" data-views="fd" aria-label="Folha diária"></section>
   <section id="med" data-views="med" aria-label="Medicações do CTI">
     <!-- pedido do autor, 21/12/2026: banco de medicações do CTI com calculadora de dose por peso; a tela vem pronta do medicacoes-cti.js -->
-    <h1 class="ex-h1 med-h1">Medicações do CTI</h1>
+    <!-- 21/12/2026, 2º pedido: primeiro os cartões das classes (drogas vasoativas, sedativos, analgesia, antimicrobianos); a classe abre a calculadora só com os fármacos dela -->
+    <button class="sc-trilha" type="button" id="medTrilha" hidden>‹ Medicações do CTI</button>
+    <h1 class="ex-h1 med-h1" id="medH1">Medicações do CTI</h1>
     <div class="med-erro" id="medErro" hidden></div>
     <div class="med-pac" id="medPacBox" hidden><span id="medPacTxt"></span><button type="button" id="medSemPac">Calcular sem paciente</button></div>
-    <div class="med-box"><div id="medicacoes"></div></div>
+    <div class="sc-mods med-mods" id="medMods"></div>
+    <div class="med-box" id="medCalc" hidden><div id="medicacoes"></div></div>
     <p class="med-nota" id="medNota"></p>
   </section>
 
@@ -2204,7 +2214,7 @@ if (!Element.prototype.replaceChildren) {
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-21e";
+const APP_VERSAO = "2026-12-21f";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -3899,7 +3909,7 @@ function onMenu(act){
     case "opencode": openCodeDlg(); break;
     case "biomega": openBioDlg(); break;
     case "escores": scPac = store.currentBy[store.mode] || ""; setView("sc"); break;
-    case "meddoses": saveNow(); medPac = store.currentBy[store.mode] || ""; setView("med"); break;
+    case "meddoses": saveNow(); medPac = store.currentBy[store.mode] || ""; medCat = ""; setView("med"); break;
     case "colarmv": mvAbre(); break;
     case "importmv": imvAbre(); break;
     case "ia-contexto": iaAbrir("contexto"); break;
@@ -5803,7 +5813,26 @@ $("#hmScN").textContent = Object.keys(SC).length + " calculadoras";
 // só abre a tela e, pelo prontuário, passa os dados do paciente. MED_VERSAO = a versão do arquivo publicada junto com este
 // index.html (trocar junto com o arquivo e com o "?v=" do <script>): se o navegador carregar outra, a tela avisa.
 const MED_VERSAO = "20261221-2135";
-let medPac = "", medMontado = null, medDom = false;   // medDom: o DOMContentLoaded já passou (o arquivo com "defer" já rodou ou falhou)
+// Classes da tela (2º pedido do autor, 21/12/2026): um cartão por classe, na ordem pedida por ele. A classe de cada fármaco é
+// a que o banco traz em "classe" (ex.: "Antimicrobianos: penicilinas"); aqui só se decide em qual cartão ela aparece. Classe
+// do banco que não couber em nenhum dos quatro ganha o cartão "Outros" (só aparece se existir), para nenhum fármaco sumir.
+const MED_CATS = [
+  ["dva", "Drogas vasoativas", /vasoativ|vasopressor|inotr[oó]pic|catecolamin/i],
+  ["sed", "Sedativos", /sedativ|hipn[oó]tic|anest[eé]sic/i],
+  ["analg", "Analgesia", /analg|opioid|opi[aá]ce/i],
+  ["atb", "Antimicrobianos", /antimicrob|antibi[oó]tic|antif[uú]ngic|antivir/i],
+  ["out", "Outros", null]
+];
+const MED_SVG = {
+  dva: `<path d="M6 92h22l7-14 8 30 9-46 8 30h12" fill="none" stroke="#E4705C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M58 40c-9-13-30-6-27 11 2 12 15 22 27 31 12-9 25-19 27-31 3-17-18-24-27-11z" fill="#E4705C" opacity=".22"/><rect x="104" y="30" width="86" height="80" rx="10" fill="#1F3A5F"/><rect x="114" y="40" width="66" height="26" rx="4" fill="#C9D3DF"/><path d="M120 58l8-8 7 5 9-10 8 7 8-6" fill="none" stroke="#1F3A5F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="114" y="76" width="40" height="12" rx="3" fill="#F4F6F9"/><rect x="114" y="76" width="24" height="12" rx="3" fill="#2F6E73"/><path d="M154 82h14" stroke="#9DB2CB" stroke-width="4" stroke-linecap="round"/><circle cx="174" cy="82" r="5" fill="#E4705C"/><rect x="114" y="94" width="12" height="8" rx="2" fill="#9DB2CB"/><rect x="130" y="94" width="12" height="8" rx="2" fill="#9DB2CB"/><rect x="146" y="94" width="12" height="8" rx="2" fill="#E4705C"/><path d="M88 82h16" stroke="#9DB2CB" stroke-width="3" stroke-linecap="round"/>`,
+  sed: `<path d="M96 18a50 50 0 1 0 46 76 42 42 0 0 1-46-76z" fill="#1F3A5F"/><circle cx="64" cy="46" r="3" fill="#9DB2CB"/><circle cx="40" cy="26" r="2.4" fill="#9DB2CB"/><circle cx="150" cy="34" r="2.4" fill="#9DB2CB"/><path d="M132 20h18l-18 20h18" fill="none" stroke="#E4705C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M160 50h12l-12 14h12" fill="none" stroke="#E4705C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="24" y="78" width="34" height="50" rx="7" fill="#F4F6F9" stroke="#C9D3DF" stroke-width="2"/><rect x="30" y="68" width="22" height="12" rx="3" fill="#2F6E73"/><rect x="24" y="100" width="34" height="28" rx="7" fill="#9DB2CB"/><rect x="24" y="100" width="34" height="8" fill="#9DB2CB"/><rect x="30" y="86" width="22" height="9" rx="2" fill="#fff" stroke="#C9D3DF" stroke-width="1.4"/>`,
+  analg: `<circle cx="42" cy="56" r="26" fill="#E4705C"/><circle cx="33" cy="50" r="3.2" fill="#fff"/><circle cx="51" cy="50" r="3.2" fill="#fff"/><path d="M31 70c6-8 16-8 22 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M27 42l9 4M57 42l-9 4" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="100" cy="56" r="26" fill="#9DB2CB"/><circle cx="91" cy="50" r="3.2" fill="#fff"/><circle cx="109" cy="50" r="3.2" fill="#fff"/><path d="M89 67h22" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="158" cy="56" r="26" fill="#2F6E73"/><circle cx="149" cy="50" r="3.2" fill="#fff"/><circle cx="167" cy="50" r="3.2" fill="#fff"/><path d="M147 63c6 9 16 9 22 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M20 108h150" stroke="#1F3A5F" stroke-width="4" stroke-linecap="round"/><path d="M160 98l14 10-14 10" fill="none" stroke="#1F3A5F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 102v12M100 102v12" stroke="#1F3A5F" stroke-width="3" stroke-linecap="round"/>`,
+  atb: `<circle cx="62" cy="64" r="50" fill="#F4F6F9" stroke="#C9D3DF" stroke-width="3"/><rect x="30" y="46" width="44" height="18" rx="9" fill="#2F6E73" transform="rotate(-24 52 55)"/><path d="M73 42c8-6 6-14 14-16M76 49c9-2 12-9 20-7" fill="none" stroke="#2F6E73" stroke-width="2.4" stroke-linecap="round"/><circle cx="46" cy="88" r="8" fill="#9DB2CB"/><circle cx="60" cy="94" r="8" fill="#9DB2CB"/><circle cx="74" cy="86" r="8" fill="#9DB2CB"/><circle cx="84" cy="66" r="6" fill="#E4705C" opacity=".55"/><g transform="rotate(-38 150 78)"><rect x="112" y="60" width="76" height="34" rx="17" fill="#fff" stroke="#1F3A5F" stroke-width="3"/><path d="M150 60h21a17 17 0 0 1 0 34h-21z" fill="#E4705C"/><path d="M150 60v34" stroke="#1F3A5F" stroke-width="3"/><rect x="112" y="60" width="76" height="34" rx="17" fill="none" stroke="#1F3A5F" stroke-width="3"/></g>`,
+  out: `<rect x="60" y="20" width="80" height="104" rx="10" fill="#F4F6F9" stroke="#C9D3DF" stroke-width="2"/><rect x="82" y="10" width="36" height="16" rx="4" fill="#1F3A5F"/><path d="M76 52h48M76 70h48M76 88h30" stroke="#9DB2CB" stroke-width="5" stroke-linecap="round"/><circle cx="124" cy="102" r="12" fill="#E4705C"/><path d="M118 102h12M124 96v12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`
+};
+const medSvg = k => { const t = document.createElement("template"); t.innerHTML = `<svg viewBox="0 0 200 140" aria-hidden="true">${MED_SVG[k] || ""}</svg>`; return t.content.firstChild; };
+const medCatDe = classe => { const c = MED_CATS.find(x => x[2] && x[2].test(classe || "")); return c ? c[0] : "out"; };
+let medPac = "", medCat = "", medMontado = null, medGrupos = null, medDom = false;   // medDom: o DOMContentLoaded já passou (o arquivo com "defer" já rodou ou falhou)
 function medDados(id){
   const p = store.patients[id], d = (p && p.data) || {}, pac = {}, partes = [];
   const n = (x, min, max) => { const m = String(x == null ? "" : x).replace(",", ".").match(/\d+(\.\d+)?/), v = m ? Number(m[0]) : NaN; return v >= min && v <= max ? v : null; };
@@ -5815,13 +5844,33 @@ function medDados(id){
   if (d.sexo === "M" || d.sexo === "F"){ pac.sexo = d.sexo; partes.push(d.sexo === "M" ? "sexo masculino" : "sexo feminino"); }
   if (cr && cr.v > 0){ pac.creatinina = cr.v; partes.push("creatinina " + br(cr.v) + " mg/dL (exame de " + cr.data + ")"); }
   const txt = "Dados da ficha de " + (ptLabel(p) || "paciente sem nome") + ": " + (partes.length ? partes.join(" · ") : "nenhum dado para a conta")
-    + ". Diálise não vem da ficha. Confira antes de usar; os campos abaixo podem ser mudados.";
+    + ". Diálise não vem da ficha. Confira antes de usar; os campos da calculadora podem ser mudados.";
   return { pac, txt };
+}
+// A lista "Fármaco" é a do módulo (um <optgroup> por classe do banco). Para mostrar só a classe do cartão, os grupos montados
+// pelo módulo são guardados e recolocados conforme a classe (os mesmos nós, nada é recriado); trocar de classe não desmonta
+// a tela, então peso, altura e os outros dados do paciente continuam preenchidos. Nada do módulo é alterado.
+function medFiltra(){
+  const og = $("#medicacoes optgroup"), sel = og ? og.parentNode : (medGrupos && medGrupos.sel);
+  if (!sel) return;
+  if (!medGrupos || medGrupos.sel !== sel){
+    medGrupos = { sel, gs: [...sel.children] };
+    medGrupos.gs.forEach(g => { g.dataset.classe = g.label || ""; });
+  }
+  const antes = sel.value, gs = medGrupos.gs.filter(g => medCatDe(g.dataset.classe) === medCat);
+  gs.forEach(g => {   // dentro de "Antimicrobianos", o grupo mostra só a subclasse ("Penicilinas")
+    const sub = g.dataset.classe.replace(/^[^:]+:\s*/, "");
+    g.label = sub !== g.dataset.classe ? sub.charAt(0).toUpperCase() + sub.slice(1) : g.dataset.classe;
+  });
+  sel.replaceChildren(...gs);
+  if ([...sel.options].some(o => o.value === antes)) sel.value = antes;
+  else if (sel.options.length){ sel.selectedIndex = 0; sel.dispatchEvent(new Event("change", { bubbles: true })); }
 }
 function renderMed(){
   const M = window.MedicacoesCTI, erro = $("#medErro");
   if (!M || !M.montarTela){
-    erro.hidden = false; $("#medPacBox").hidden = true; $("#medNota").textContent = ""; medMontado = null;
+    erro.hidden = false; $("#medPacBox").hidden = true; $("#medNota").textContent = ""; medMontado = null; medGrupos = null; medCat = "";
+    $("#medMods").hidden = true; $("#medCalc").hidden = true; $("#medTrilha").hidden = true; $("#medH1").textContent = "Medicações do CTI";
     // o arquivo é carregado com "defer": com a rede lenta, a tela pode ser aberta antes de ele chegar (aí o DOMContentLoaded redesenha)
     erro.textContent = !medDom ? "Carregando o banco de medicações…"
       : "O banco de medicações não carregou. Confira a conexão e recarregue a página"
@@ -5833,13 +5882,37 @@ function renderMed(){
   const p = medPac && store.patients[medPac]; if (!p) medPac = "";
   const dados = p ? medDados(medPac) : null, chave = p ? medPac + "|" + JSON.stringify(dados.pac) : "";
   $("#medPacBox").hidden = !p; if (p) $("#medPacTxt").textContent = dados.txt;
-  // monta de novo só quando muda o paciente ou os dados dele (para não herdar o peso do anterior); senão a tela fica como estava
-  if (medMontado !== chave){ M.montarTela("#medicacoes", p ? { paciente: dados.pac } : undefined); medMontado = chave; }
+  // quantos fármacos do banco há em cada cartão
+  const n = {}; M.medicamentos.forEach(m => { const c = medCatDe(m.classe); n[c] = (n[c] || 0) + 1; });
+  const cats = MED_CATS.filter(c => c[0] !== "out" || n.out);
+  if (medCat && !n[medCat]) medCat = "";
+  const atual = MED_CATS.find(c => c[0] === medCat);
+  $("#medTrilha").hidden = !medCat; $("#medMods").hidden = !!medCat; $("#medCalc").hidden = !medCat;
+  $("#medH1").textContent = atual ? atual[1] : "Medicações do CTI";
+  if (!medCat){
+    $("#medMods").replaceChildren(...cats.map(([k, nome]) => el("button", { class: "hm-card sc-mod" + (n[k] ? "" : " med-vazio"), type: "button", "data-medcat": k },
+      el("span", { class: "hm-img" }, medSvg(k)), el("span", { class: "hm-t", text: nome }),
+      el("span", { class: "sc-n", text: n[k] ? n[k] + (n[k] === 1 ? " fármaco" : " fármacos") : "Sem fármacos" }))));
+  } else {
+    // monta de novo só quando muda o paciente ou os dados dele (para não herdar o peso do anterior); senão a tela fica como estava
+    if (medMontado !== chave){ M.montarTela("#medicacoes", p ? { paciente: dados.pac } : undefined); medMontado = chave; medGrupos = null; }
+    medFiltra();
+  }
   $("#medNota").textContent = "Banco de medicações do CTI (adultos), versão " + M.versao + ", " + M.medicamentos.length + " fármacos. As contas são feitas no aparelho; as diluições que você salvar ficam só neste navegador, sem dados de paciente.";
 }
-// seta do cabeçalho e voltar do Android: aberto pelo prontuário, volta para ele; pelo cartão, para o menu
-function medVolta(){ if (medPac && cur() && store.currentBy[store.mode] === medPac){ setView("chart"); return true; } return false; }
+// seta do cabeçalho e voltar do Android: calculadora → cartões das classes → prontuário (se veio dele) ou menu
+function medVolta(){
+  if (medCat){ medCat = ""; renderMed(); window.scrollTo(0, 0); return true; }
+  if (medPac && cur() && store.currentBy[store.mode] === medPac){ setView("chart"); return true; }
+  return false;
+}
 $("#medSemPac").addEventListener("click", () => { medPac = ""; renderMed(); });
+$("#medTrilha").addEventListener("click", () => { medVolta(); });
+$("#medMods").addEventListener("click", e => {
+  const b = e.target.closest("[data-medcat]"); if (!b) return;
+  if (b.classList.contains("med-vazio")){ toast("“" + b.querySelector(".hm-t").textContent + "”: nenhum fármaco no banco de medicações ainda.", 3200); return; }
+  medCat = b.dataset.medcat; renderMed(); window.scrollTo(0, 0);
+});
 document.addEventListener("DOMContentLoaded", () => { medDom = true; const M = window.MedicacoesCTI; if (M && M.medicamentos) $("#hmMedN").textContent = "Doses por peso • " + M.medicamentos.length + " fármacos"; if (view === "med") renderMed(); });
 function scVals(){
   const v = {};
@@ -13311,7 +13384,7 @@ $("#homePop").addEventListener("click", e => { const b = e.target.closest("[data
   if (b.dataset.hmAcao === "acct") openAccountEntry(); else openCodeDlg(); });
 $("#homeMenuStep").addEventListener("click", e => {
   const b = e.target.closest("[data-hm]"); if (!b) return;
-  if (b.dataset.hm === "med") medPac = "";   // pelo cartão, a tela abre sem paciente
+  if (b.dataset.hm === "med"){ medPac = ""; medCat = ""; }   // pelo cartão, a tela abre sem paciente
   if (b.dataset.hm === "sc" || b.dataset.hm === "med" || b.dataset.hm === "ex" || b.dataset.hm === "fd"){ hideHome(); setView(b.dataset.hm); return; }
   listFilter = b.dataset.hm; listQuery = ""; $("#search").value = "";
   hideHome(); setView("list");
