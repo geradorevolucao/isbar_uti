@@ -397,7 +397,28 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="med"] 
 #med .med-dva-conc{margin:0 0 14px;font-size:.88rem;color:var(--ink)}
 #med .med-dva-conc button{margin-left:4px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer;font:inherit;font-size:.82rem}
 #med .med-dva-dica{margin:-2px 0 0;font-size:.82rem;color:var(--muted)}
-#med .med-dva-info{margin:14px 0 0}
+#med .med-dva-info{margin:0 0 4px}
+#med .med-dva-det{margin-top:14px}
+#med .med-det{border-top:1px solid var(--line)}
+#med .med-det>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 0;font-weight:600;font-size:.92rem;color:var(--accent)}
+#med .med-det>summary::-webkit-details-marker{display:none}
+#med .med-det>summary::before{content:"▸";display:inline-block;flex:none;transition:transform .15s;color:var(--muted)}
+#med .med-det[open]>summary::before{transform:rotate(90deg)}
+#med .med-det>ul{margin:0 0 12px}
+#med .mcti-r .mcti-d + .med-det,#med .mcti-r .mcti-s + .med-det,#med .mcti-r .mcti-av + .med-det,#med .mcti-r .mcti-er + .med-det{margin-top:14px}
+#med .mcti-r .med-det:first-child{border-top:0}
+#med .mcti-r .mcti-ref{margin-top:10px}
+#med .med-q{margin:0 0 10px}
+#med .med-q[hidden],#med .med-achados[hidden],#med .med-esq[hidden]{display:none}
+#med .med-achados{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+#med .med-achados button{display:inline-flex;flex-direction:column;align-items:flex-start;gap:1px;max-width:100%;min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:inherit;font-size:.92rem;font-weight:600;text-align:left;cursor:pointer}
+#med .med-achados button small{font-weight:400;font-size:.72rem;color:var(--muted)}
+#med .med-achados button.atual{border-color:var(--teal)}
+#med .med-achados p{margin:0;font-size:.88rem;color:var(--muted)}
+#med .med-esq p{margin:0 0 8px}
+#med .med-esq .med-esq-t{font-weight:700;color:var(--accent)}
+#med .med-esq ul{margin:0;padding-left:20px}
+#med .med-esq li{margin:4px 0}
 #med .med-dva-info p{margin:0 0 6px}
 #med .med-dva-info p:last-child{margin-bottom:0}
 #med .med-vazio .hm-img{opacity:.5}
@@ -1885,7 +1906,15 @@ body[data-view="list"] .bottom .in{max-width:960px}
     <div class="med-erro" id="medErro" hidden></div>
     <div class="med-pac" id="medPacBox" hidden><span id="medPacTxt"></span><button type="button" id="medSemPac">Calcular sem paciente</button></div>
     <div class="sc-mods med-mods" id="medMods"></div>
+    <!-- 21/12/2026, 4º pedido: busca dentro do bloco (escolhe o fármaco sem abrir o seletor), bloco "Esquemas" e informações do resultado recolhidas -->
+    <div class="ex-inp sc-q med-q" id="medQBox" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><input id="medQ" type="search" placeholder="Buscar fármaco neste bloco…" autocomplete="off" aria-label="Buscar fármaco neste bloco" enterkeyhint="search"></div>
+    <div class="med-achados" id="medAchados" aria-live="polite" hidden></div>
     <div class="med-box" id="medCalc" hidden><div id="medicacoes"></div></div>
+    <div class="med-box med-esq" id="medEsq" hidden>
+      <p class="med-esq-t">Nenhum esquema por enquanto.</p>
+      <p>Este bloco vai receber os esquemas que ainda serão incluídos:</p>
+      <ul><li>Correção de distúrbios hidroeletrolíticos</li><li>Infusão de amiodarona</li><li>Nutrição parenteral</li></ul>
+    </div>
     <!-- 21/12/2026, 3º pedido: drogas vasoativas do catálogo de infusões contínuas do prontuário do CTI (INF, grupo "Drogas vasoativas"); usadas enquanto o banco de medicações não tiver essa classe -->
     <div class="med-box med-dva" id="medDva" hidden>
       <div class="row">
@@ -1902,7 +1931,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
       </div>
       <p class="med-dva-dica">Preencha a vazão ou a dose; a outra é calculada.</p>
       <div class="sc-res" id="mdRes" aria-live="polite"><div class="sc-res-v" id="mdResV"></div><div class="sc-res-d" id="mdResD"></div></div>
-      <div class="sc-fonte med-dva-info" id="mdInfo"></div>
+      <details class="med-det med-dva-det"><summary>Diluição padrão, doses usuais e como é a conta</summary><div class="sc-fonte med-dva-info" id="mdInfo"></div></details>
     </div>
     <p class="med-nota" id="medNota"></p>
   </section>
@@ -2221,7 +2250,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
 
 <!-- extrator do MV (arquivo mv-extrator.js do autor, colado sem mudanças): não roda aqui; o botão "Copiar extrator" de "Importar do MV" copia este texto para o autor colar no Console do MV -->
 <!-- Medicações do CTI: arquivo gerado, ao lado do index.html (funciona também aberto do disco); sem ele a tela só avisa -->
-<script src="medicacoes-cti.js?v=20261221-2245" defer></script>
+<script src="medicacoes-cti.js?v=20261222-0048" defer></script>
 <script>
 (() => {
 "use strict";
@@ -2240,7 +2269,7 @@ if (!Element.prototype.replaceChildren) {
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-21g";
+const APP_VERSAO = "2026-12-22a";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -5838,27 +5867,31 @@ $("#hmScN").textContent = Object.keys(SC).length + " calculadoras";
 // (objeto global MedicacoesCTI; arquivo gerado pela skill do autor: nenhuma dose é escrita nem recalculada aqui). O site
 // só abre a tela e, pelo prontuário, passa os dados do paciente. MED_VERSAO = a versão do arquivo publicada junto com este
 // index.html (trocar junto com o arquivo e com o "?v=" do <script>): se o navegador carregar outra, a tela avisa.
-const MED_VERSAO = "20261221-2245";
+const MED_VERSAO = "20261222-0048";
 // Classes da tela (2º pedido do autor, 21/12/2026): um cartão por classe, na ordem pedida por ele. A classe de cada fármaco é
 // a que o banco traz em "classe" (ex.: "Antimicrobianos: penicilinas"); aqui só se decide em qual cartão ela aparece. Classe
 // do banco que não couber em nenhum dos quatro ganha o cartão "Outros" (só aparece se existir), para nenhum fármaco sumir.
+// 4º pedido (21/12/2026): sedativos e analgésicos num bloco só, "Sedoanalgesia"; bloco novo "Esquemas", que o autor vai
+// preencher depois (correção de distúrbios hidroeletrolíticos, infusão de amiodarona, nutrição parenteral): por enquanto
+// só recebe o que o banco trouxer com "esquema" na classe e, vazio, mostra o que está previsto.
 const MED_CATS = [
   ["dva", "Drogas vasoativas", /vasoativ|vasopressor|inotr[oó]pic|catecolamin/i],
-  ["sed", "Sedativos", /sedativ|hipn[oó]tic|anest[eé]sic/i],
-  ["analg", "Analgesia", /analg|opioid|opi[aá]ce/i],
+  ["sedo", "Sedoanalgesia", /sedativ|hipn[oó]tic|anest[eé]sic|analg|opioid|opi[aá]ce/i],
   ["atb", "Antimicrobianos", /antimicrob|antibi[oó]tic|antif[uú]ngic|antivir/i],
+  ["esq", "Esquemas", /esquema/i],
   ["out", "Outros", null]
 ];
 const MED_SVG = {
   dva: `<path d="M6 92h22l7-14 8 30 9-46 8 30h12" fill="none" stroke="#E4705C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M58 40c-9-13-30-6-27 11 2 12 15 22 27 31 12-9 25-19 27-31 3-17-18-24-27-11z" fill="#E4705C" opacity=".22"/><rect x="104" y="30" width="86" height="80" rx="10" fill="#1F3A5F"/><rect x="114" y="40" width="66" height="26" rx="4" fill="#C9D3DF"/><path d="M120 58l8-8 7 5 9-10 8 7 8-6" fill="none" stroke="#1F3A5F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><rect x="114" y="76" width="40" height="12" rx="3" fill="#F4F6F9"/><rect x="114" y="76" width="24" height="12" rx="3" fill="#2F6E73"/><path d="M154 82h14" stroke="#9DB2CB" stroke-width="4" stroke-linecap="round"/><circle cx="174" cy="82" r="5" fill="#E4705C"/><rect x="114" y="94" width="12" height="8" rx="2" fill="#9DB2CB"/><rect x="130" y="94" width="12" height="8" rx="2" fill="#9DB2CB"/><rect x="146" y="94" width="12" height="8" rx="2" fill="#E4705C"/><path d="M88 82h16" stroke="#9DB2CB" stroke-width="3" stroke-linecap="round"/>`,
-  sed: `<path d="M96 18a50 50 0 1 0 46 76 42 42 0 0 1-46-76z" fill="#1F3A5F"/><circle cx="64" cy="46" r="3" fill="#9DB2CB"/><circle cx="40" cy="26" r="2.4" fill="#9DB2CB"/><circle cx="150" cy="34" r="2.4" fill="#9DB2CB"/><path d="M132 20h18l-18 20h18" fill="none" stroke="#E4705C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M160 50h12l-12 14h12" fill="none" stroke="#E4705C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="24" y="78" width="34" height="50" rx="7" fill="#F4F6F9" stroke="#C9D3DF" stroke-width="2"/><rect x="30" y="68" width="22" height="12" rx="3" fill="#2F6E73"/><rect x="24" y="100" width="34" height="28" rx="7" fill="#9DB2CB"/><rect x="24" y="100" width="34" height="8" fill="#9DB2CB"/><rect x="30" y="86" width="22" height="9" rx="2" fill="#fff" stroke="#C9D3DF" stroke-width="1.4"/>`,
-  analg: `<circle cx="42" cy="56" r="26" fill="#E4705C"/><circle cx="33" cy="50" r="3.2" fill="#fff"/><circle cx="51" cy="50" r="3.2" fill="#fff"/><path d="M31 70c6-8 16-8 22 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M27 42l9 4M57 42l-9 4" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="100" cy="56" r="26" fill="#9DB2CB"/><circle cx="91" cy="50" r="3.2" fill="#fff"/><circle cx="109" cy="50" r="3.2" fill="#fff"/><path d="M89 67h22" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="158" cy="56" r="26" fill="#2F6E73"/><circle cx="149" cy="50" r="3.2" fill="#fff"/><circle cx="167" cy="50" r="3.2" fill="#fff"/><path d="M147 63c6 9 16 9 22 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M20 108h150" stroke="#1F3A5F" stroke-width="4" stroke-linecap="round"/><path d="M160 98l14 10-14 10" fill="none" stroke="#1F3A5F" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 102v12M100 102v12" stroke="#1F3A5F" stroke-width="3" stroke-linecap="round"/>`,
+  sedo: `<path d="M96 18a50 50 0 1 0 46 76 42 42 0 0 1-46-76z" fill="#1F3A5F"/><circle cx="64" cy="46" r="3" fill="#9DB2CB"/><circle cx="40" cy="26" r="2.4" fill="#9DB2CB"/><circle cx="150" cy="34" r="2.4" fill="#9DB2CB"/><path d="M132 20h18l-18 20h18" fill="none" stroke="#E4705C" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M160 50h12l-12 14h12" fill="none" stroke="#E4705C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="24" y="78" width="34" height="50" rx="7" fill="#F4F6F9" stroke="#C9D3DF" stroke-width="2"/><rect x="30" y="68" width="22" height="12" rx="3" fill="#2F6E73"/><rect x="24" y="100" width="34" height="28" rx="7" fill="#9DB2CB"/><rect x="24" y="100" width="34" height="8" fill="#9DB2CB"/><rect x="30" y="86" width="22" height="9" rx="2" fill="#fff" stroke="#C9D3DF" stroke-width="1.4"/>`,
   atb: `<circle cx="62" cy="64" r="50" fill="#F4F6F9" stroke="#C9D3DF" stroke-width="3"/><rect x="30" y="46" width="44" height="18" rx="9" fill="#2F6E73" transform="rotate(-24 52 55)"/><path d="M73 42c8-6 6-14 14-16M76 49c9-2 12-9 20-7" fill="none" stroke="#2F6E73" stroke-width="2.4" stroke-linecap="round"/><circle cx="46" cy="88" r="8" fill="#9DB2CB"/><circle cx="60" cy="94" r="8" fill="#9DB2CB"/><circle cx="74" cy="86" r="8" fill="#9DB2CB"/><circle cx="84" cy="66" r="6" fill="#E4705C" opacity=".55"/><g transform="rotate(-38 150 78)"><rect x="112" y="60" width="76" height="34" rx="17" fill="#fff" stroke="#1F3A5F" stroke-width="3"/><path d="M150 60h21a17 17 0 0 1 0 34h-21z" fill="#E4705C"/><path d="M150 60v34" stroke="#1F3A5F" stroke-width="3"/><rect x="112" y="60" width="76" height="34" rx="17" fill="none" stroke="#1F3A5F" stroke-width="3"/></g>`,
+  esq: `<path d="M50 8v12M40 8h20" stroke="#1F3A5F" stroke-width="4" stroke-linecap="round"/><rect x="24" y="20" width="52" height="68" rx="10" fill="#F4F6F9" stroke="#C9D3DF" stroke-width="2"/><path d="M24 52h52v26a10 10 0 0 1-10 10H34a10 10 0 0 1-10-10z" fill="#9DB2CB"/><path d="M34 34h14M34 42h8" stroke="#C9D3DF" stroke-width="3" stroke-linecap="round"/><path d="M50 88v22" stroke="#5B6B7F" stroke-width="3" stroke-linecap="round"/><path d="M57 124c0 5-3.5 8-7 8s-7-3-7-8 7-14 7-14 7 9 7 14z" fill="#E4705C"/><rect x="100" y="22" width="82" height="104" rx="10" fill="#1F3A5F"/><rect x="108" y="34" width="66" height="84" rx="5" fill="#F4F6F9"/><rect x="126" y="14" width="30" height="16" rx="5" fill="#9DB2CB"/><circle cx="120" cy="52" r="6" fill="#2F6E73"/><path d="M117 52l2.4 2.4 4-4.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M132 52h32" stroke="#9DB2CB" stroke-width="5" stroke-linecap="round"/><circle cx="120" cy="76" r="6" fill="#2F6E73"/><path d="M117 76l2.4 2.4 4-4.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M132 76h24" stroke="#9DB2CB" stroke-width="5" stroke-linecap="round"/><circle cx="120" cy="100" r="6" fill="none" stroke="#E4705C" stroke-width="2.4"/><path d="M132 100h28" stroke="#9DB2CB" stroke-width="5" stroke-linecap="round"/>`,
   out: `<rect x="60" y="20" width="80" height="104" rx="10" fill="#F4F6F9" stroke="#C9D3DF" stroke-width="2"/><rect x="82" y="10" width="36" height="16" rx="4" fill="#1F3A5F"/><path d="M76 52h48M76 70h48M76 88h30" stroke="#9DB2CB" stroke-width="5" stroke-linecap="round"/><circle cx="124" cy="102" r="12" fill="#E4705C"/><path d="M118 102h12M124 96v12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`
 };
 const medSvg = k => { const t = document.createElement("template"); t.innerHTML = `<svg viewBox="0 0 200 140" aria-hidden="true">${MED_SVG[k] || ""}</svg>`; return t.content.firstChild; };
+const medAbertos = new Set();   // títulos dos blocos do resultado que o autor abriu (só na memória da página)
 const medCatDe = classe => { const c = MED_CATS.find(x => x[2] && x[2].test(classe || "")); return c ? c[0] : "out"; };
-let medPac = "", medCat = "", medMontado = null, medGrupos = null, medDom = false, mdChave = null, mdMestre = "";   // medDom: o DOMContentLoaded já passou (o arquivo com "defer" já rodou ou falhou)
+let medPac = "", medCat = "", medMontado = null, medGrupos = null, medDom = false, mdChave = null, mdMestre = "", medSite = false;   // medDom: o DOMContentLoaded já passou (o arquivo com "defer" já rodou ou falhou)
 function medDados(id){
   const p = store.patients[id], d = (p && p.data) || {}, pac = {}, partes = [];
   const n = (x, min, max) => { const m = String(x == null ? "" : x).replace(",", ".").match(/\d+(\.\d+)?/), v = m ? Number(m[0]) : NaN; return v >= min && v <= max ? v : null; };
@@ -5973,28 +6006,33 @@ function renderMed(){
     erro.hidden = M.versao === MED_VERSAO;
     if (!erro.hidden) erro.textContent = "O banco de medicações carregado é de outra versão (" + M.versao + "; esta versão do site espera " + MED_VERSAO + "). Recarregue a página antes de usar.";
   }
-  // sem o banco, só o cartão das drogas vasoativas (enquanto carrega, nenhum)
-  const cats = !ok ? (medDom ? MED_CATS.filter(c => c[0] === "dva") : []) : MED_CATS.filter(c => c[0] !== "out" || n.out);
-  if (medCat && !cats.some(c => c[0] === medCat && n[medCat])) medCat = "";
-  const atual = MED_CATS.find(c => c[0] === medCat), site = medCat === "dva" && dvaSite;
-  $("#medTrilha").hidden = !medCat; $("#medMods").hidden = !!medCat; $("#medCalc").hidden = !medCat || site; $("#medDva").hidden = !site;
+  // sem o banco, só os cartões que não dependem dele: drogas vasoativas e esquemas (enquanto carrega, nenhum)
+  const cats = !ok ? (medDom ? MED_CATS.filter(c => c[0] === "dva" || c[0] === "esq") : []) : MED_CATS.filter(c => c[0] !== "out" || n.out);
+  if (medCat && !cats.some(c => c[0] === medCat && (n[medCat] || medCat === "esq"))) medCat = "";
+  const atual = MED_CATS.find(c => c[0] === medCat), site = medCat === "dva" && dvaSite, semEsq = medCat === "esq" && !n.esq;
+  medSite = site;
+  $("#medTrilha").hidden = !medCat; $("#medMods").hidden = !!medCat; $("#medCalc").hidden = !medCat || site || semEsq; $("#medDva").hidden = !site; $("#medEsq").hidden = !semEsq;
+  $("#medQBox").hidden = !medCat || semEsq; if ($("#medQBox").hidden && $("#medQ").value) $("#medQ").value = "";
   $("#medH1").textContent = atual ? atual[1] : "Medicações do CTI";
   if (!medCat){
+    const selo = k => k === "esq" ? (n[k] ? n[k] + (n[k] === 1 ? " esquema" : " esquemas") : "Em breve") : n[k] ? n[k] + (n[k] === 1 ? " fármaco" : " fármacos") : "Sem fármacos";
     $("#medMods").replaceChildren(...cats.map(([k, nome]) => el("button", { class: "hm-card sc-mod" + (n[k] ? "" : " med-vazio"), type: "button", "data-medcat": k },
-      el("span", { class: "hm-img" }, medSvg(k)), el("span", { class: "hm-t", text: nome }),
-      el("span", { class: "sc-n", text: n[k] ? n[k] + (n[k] === 1 ? " fármaco" : " fármacos") : "Sem fármacos" }))));
-  } else if (site) medDvaRender(p ? dados.pac : null, chave);
+      el("span", { class: "hm-img" }, medSvg(k)), el("span", { class: "hm-t", text: nome }), el("span", { class: "sc-n", text: selo(k) }))));
+  } else if (semEsq){ /* só o aviso do que está previsto */ }
+  else if (site) medDvaRender(p ? dados.pac : null, chave);
   else {
     // monta de novo só quando muda o paciente ou os dados dele (para não herdar o peso do anterior); senão a tela fica como estava
     if (medMontado !== chave){ M.montarTela("#medicacoes", p ? { paciente: dados.pac } : undefined); medMontado = chave; medGrupos = null; }
     medFiltra();
   }
-  $("#medNota").textContent = site ? "Drogas vasoativas: diluições e doses do catálogo de infusões contínuas do prontuário do CTI; a conta é a mesma da ficha (dose = vazão × concentração). Nada do que é digitado aqui é guardado."
+  medBusca();
+  $("#medNota").textContent = semEsq ? "" : site ? "Drogas vasoativas: diluições e doses do catálogo de infusões contínuas do prontuário do CTI; a conta é a mesma da ficha (dose = vazão × concentração). Nada do que é digitado aqui é guardado."
     : ok ? "Banco de medicações do CTI (adultos), versão " + M.versao + ", " + M.medicamentos.length + " fármacos. As contas são feitas no aparelho; as diluições que você salvar ficam só neste navegador, sem dados de paciente."
       + (dvaSite ? " As drogas vasoativas vêm do catálogo de infusões contínuas do prontuário do CTI." : "") : "";
 }
 // seta do cabeçalho e voltar do Android: calculadora → cartões das classes → prontuário (se veio dele) ou menu
 function medVolta(){
+  if (medCat && $("#medQ").value){ $("#medQ").value = ""; medBusca(); return true; }
   if (medCat){ medCat = ""; renderMed(); window.scrollTo(0, 0); return true; }
   if (medPac && cur() && store.currentBy[store.mode] === medPac){ setView("chart"); return true; }
   return false;
@@ -6006,9 +6044,61 @@ $("#medDva").addEventListener("change", e => { if (e.target.tagName === "SELECT"
 $("#mdPad").addEventListener("click", () => medDvaCalc("mdPad"));
 $("#medMods").addEventListener("click", e => {
   const b = e.target.closest("[data-medcat]"); if (!b) return;
-  if (b.classList.contains("med-vazio")){ toast("“" + b.querySelector(".hm-t").textContent + "”: nenhum fármaco no banco de medicações ainda.", 3200); return; }
-  medCat = b.dataset.medcat; renderMed(); window.scrollTo(0, 0);
+  if (b.classList.contains("med-vazio") && b.dataset.medcat !== "esq"){ toast("“" + b.querySelector(".hm-t").textContent + "”: nenhum fármaco no banco de medicações ainda.", 3200); return; }
+  medCat = b.dataset.medcat; $("#medQ").value = ""; renderMed(); window.scrollTo(0, 0);
 });
+/* Busca dentro do bloco (4º pedido do autor, 21/12/2026: "uma barra de busca dentro de cada bloco para eu não ter que ficar
+   clicando no seletor sempre"): procura no nome do fármaco e na subclasse (sem acento); o resultado aparece em botões, e
+   tocar num deles (ou Enter, no primeiro) escolhe o fármaco na lista da calculadora, como se fosse escolhido no seletor. */
+function medItens(){
+  if (!medCat) return [];
+  if (medSite) return medDvaIds().map(k => ({ id: k, nome: INF[k].nome, sub: "" }));
+  const sel = medGrupos && medGrupos.sel; if (!sel) return [];
+  const r = [], gs = [...sel.children];
+  gs.forEach(g => [...g.children].forEach(o => r.push({ id: o.value, nome: o.textContent, sub: gs.length > 1 ? g.label : "" })));
+  return r;
+}
+function medAcha(q){
+  q = scNorm(q); if (!q) return [];
+  const nota = x => { const n = scNorm(x.nome); return n.startsWith(q) ? 0 : n.split(/[^a-z0-9]+/).some(w => w.startsWith(q)) ? 1 : q.length < 3 ? 9 : n.includes(q) ? 2 : scNorm(x.sub).includes(q) ? 3 : 9; };   // com 1 ou 2 letras, só o começo das palavras do nome
+  return medItens().map((x, i) => [nota(x), i, x]).filter(a => a[0] < 9).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(a => a[2]);
+}
+function medBusca(){
+  const box = $("#medAchados"), q = $("#medQBox").hidden ? "" : $("#medQ").value.trim();
+  if (!q){ box.hidden = true; box.replaceChildren(); return; }
+  const achados = medAcha(q), atual = medSite ? $("#mdDroga").value : (medGrupos && medGrupos.sel ? medGrupos.sel.value : "");
+  box.hidden = false;
+  box.replaceChildren(...(achados.length ? achados.map(x => el("button", { type: "button", "data-medpick": x.id, class: x.id === atual ? "atual" : "" }, x.nome, x.sub ? el("small", { text: x.sub }) : null))
+    : [el("p", { text: "Nenhum fármaco com “" + q + "” neste bloco." })]));
+}
+function medEscolhe(id){
+  if (medSite){ const s = $("#mdDroga"); if (s.value !== id){ s.value = id; medDvaCalc("mdDroga"); } }
+  else { const s = medGrupos && medGrupos.sel; if (!s) return; if (s.value !== id){ s.value = id; s.dispatchEvent(new Event("change", { bubbles: true })); } }
+  $("#medQ").value = ""; $("#medQ").blur(); medBusca();
+}
+$("#medQ").addEventListener("input", medBusca);
+$("#medQ").addEventListener("keydown", e => { if (e.key !== "Enter") return; e.preventDefault(); const a = medAcha($("#medQ").value); if (a.length) medEscolhe(a[0].id); });
+$("#medAchados").addEventListener("click", e => { const b = e.target.closest("[data-medpick]"); if (b) medEscolhe(b.dataset.medpick); });
+/* Informações recolhidas (mesmo pedido: "as informações sobre como foram feitos os cálculos, observações de diluição, etc,
+   devem ficar escondidas com a opção de clicar em uma seta"). O módulo redesenha o resultado a cada mudança, com um título
+   (h4) e uma lista para cada bloco (Limites, Função renal, Administração, Observações, Como foi calculado…); aqui cada
+   par vira um <details> fechado, com o título à vista. A dose, os erros e os avisos em destaque continuam abertos, e o
+   texto de cada bloco é o do módulo, sem mudança. O que o autor abrir continua aberto enquanto a página estiver aberta. */
+function medRecolhe(){
+  document.querySelectorAll("#medicacoes .mcti-r > h4").forEach(h => {
+    const t = h.textContent, ul = h.nextElementSibling, d = el("details", { class: "med-det" }, el("summary", { text: t }));
+    if (medAbertos.has(t)) d.open = true;
+    d.addEventListener("toggle", () => { if (d.open) medAbertos.add(t); else medAbertos.delete(t); });
+    h.replaceWith(d); if (ul && ul.tagName === "UL") d.append(ul);
+  });
+}
+if (window.MutationObserver) new MutationObserver(medRecolhe).observe($("#medicacoes"), { childList: true, subtree: true });
+// O módulo redesenha o resultado no "input" de cada campo e de novo no "change" (ao sair do campo). Esse segundo desenho, com
+// os mesmos valores, trocava os blocos recolhidos no meio do toque na seta, e o primeiro toque depois de digitar se perdia.
+// Por isso o "change" de um campo de texto cujo valor já passou pelo "input" não chega ao módulo (o resultado já está certo).
+const medVisto = new WeakMap();
+$("#medicacoes").addEventListener("input", e => { if (e.target.tagName === "INPUT") medVisto.set(e.target, e.target.value); }, true);
+$("#medicacoes").addEventListener("change", e => { if (e.target.tagName === "INPUT" && medVisto.get(e.target) === e.target.value) e.stopPropagation(); }, true);
 document.addEventListener("DOMContentLoaded", () => { medDom = true; const M = window.MedicacoesCTI; if (M && M.medicamentos) $("#hmMedN").textContent = "Doses por peso • " + (M.medicamentos.length + (M.medicamentos.some(m => medCatDe(m.classe) === "dva") ? 0 : medDvaIds().length)) + " fármacos"; if (view === "med") renderMed(); });
 function scVals(){
   const v = {};
