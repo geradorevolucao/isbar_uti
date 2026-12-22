@@ -1,7 +1,7 @@
 // Service worker do Anamnesia: permite instalar como aplicativo e abrir sem internet.
 // Página: rede primeiro (sempre a versão mais nova quando há conexão), cópia guardada sem conexão.
 // Pedidos a outros endereços (Supabase etc.) passam direto, sem cache.
-const CACHE = "anamnesia-v5";
+const CACHE = "anamnesia-v6";
 const ASSETS = ["./", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png", "./medicacoes-cti.js"];
 
 self.addEventListener("install", e => {
