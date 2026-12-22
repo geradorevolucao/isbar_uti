@@ -1233,6 +1233,14 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .fd-g legend .btn{min-height:34px;padding:4px 12px;font-size:.8rem}
 .fd-g > .btn{min-height:38px;font-size:.82rem;white-space:normal;max-width:100%;text-align:left}
 .fd-exo{display:grid;gap:6px;width:100%}
+.fd-rlc{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;width:100%}
+.fd-rlc > span{font-weight:700}
+.fd-rln{display:inline-flex;align-items:center;gap:6px}
+.fd-rln .btn{min-height:38px;min-width:40px;padding:4px 10px;font-size:1rem;line-height:1}
+.fd-rln b{min-width:1.6em;text-align:center}
+#fdRLInfo{width:100%;margin:0}
+#fdRLInfo span{display:block}
+#fdRLInfo .av{color:var(--coral);font-weight:700}
 .fd-exo select{max-width:12em;padding:8px;border:1px solid var(--line);border-radius:var(--radius);background:var(--field);color:var(--ink);font:inherit}
 .fd-av{color:var(--accent)}
 .fd-acts{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
@@ -1316,12 +1324,12 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
    Quem cede espaço primeiro é o B (letra menor, fdCabe). Se nem assim o B couber, as linhas da R diminuem (até 4,6 mm) para o B
    sair inteiro (fd-aperta); se ainda faltar, a R fica com as linhas de 4,6 mm e o B avisa "continua na ficha" (fd-justa).
    Condutas digitadas que não cabem numa coluna: a lista volta a duas colunas (c2), para nenhuma ficar fora do papel.
-   A folha do CTI continua em duas colunas: o bloco A tem altura fixa e não sobra espaço para 10 linhas numa coluna */
+   CTI (pedido do autor, 22/12/2026, depois de ver a enfermaria): também numa coluna, com o número de linhas que ele escolher na tela
+   (fdRLin); o bloco A tem altura fixa, então quem cede é S e B (letra menor); se nem assim couberem, as linhas da R diminuem (fd-aperta)
+   e, por último, S e B saem cortados com a R nas linhas de 4,6 mm (fd-justa). A altura mínima da R vai no próprio quadro (fdRec) */
 .fd-rl{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr;grid-auto-rows:minmax(4.6mm,7mm);flex:1 1 auto;min-height:0}
 .fd-rl li{position:relative;border-bottom:.3mm solid #b9b9b9;padding:0 0 .4mm 3.6mm;display:flex;align-items:flex-end;min-height:4.6mm;font-size:9.5pt;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.fd-pag.cti .fd-rl{grid-auto-flow:column;grid-template-columns:1fr 1fr;column-gap:7mm;grid-auto-rows:auto}
-.fd-pag.cti .fd-rl li{min-height:5.6mm}
-.fd-pag.nv.fd-aperta .fd-b{flex-shrink:0}
+.fd-pag.nv.fd-aperta .fd-b,.fd-pag.cti.fd-aperta .fd-s,.fd-pag.cti.fd-aperta .fd-be{flex-shrink:0}
 .fd-pag.nv.fd-justa .fd-rl{grid-auto-rows:4.6mm}
 .fd-rl.c2{grid-auto-flow:column;grid-template-columns:1fr 1fr;column-gap:7mm}
 .fd-rl li::before{content:"•";position:absolute;left:.4mm;bottom:.2mm;color:#1F3A5F;font-weight:700}
@@ -1350,7 +1358,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .fd-pag.cti .fd-s{flex:0 1 auto;min-height:30mm;max-height:95mm}
 .fd-pag.cti .fd-be{flex:0 1 auto;min-height:20mm}
 .fd-pag.cti .fd-a{flex:0 0 auto;min-height:0;gap:0}
-.fd-pag.cti .fd-r{flex:1 20 auto;min-height:30mm}
+.fd-pag.cti .fd-r{flex:1 1 auto;min-height:30mm}
 .fd-ar{display:flex;align-items:baseline;gap:2mm 3.5mm;flex-wrap:nowrap;white-space:nowrap;line-height:4.4mm;height:4.4mm;min-width:0}
 .fd-ar.vp{font-size:7.1pt;gap:1.2mm}.fd-ar.vp .fd-ln{min-width:5mm;padding:0 .4mm}.fd-ar.vp .fd-un{margin:0 .4mm}.fd-ar.vp .fd-cl{margin-right:.6mm}
 .fd-a2{display:grid;grid-template-columns:1fr 1fr;column-gap:6mm;line-height:4.4mm;grid-auto-rows:4.4mm}
@@ -2280,7 +2288,7 @@ if (!Element.prototype.replaceChildren) {
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-22b";
+const APP_VERSAO = "2026-12-22c";
 const SYNC_URL = "https://lykqudxhjnvsiprrkinh.supabase.co";
 const SYNC_ANON_KEY = "sb_publishable_DR4jR2oJ8ll253P-7lwZsw_UhYI2KEI";   // chave publishable do projeto (pública por natureza)
 
@@ -12847,7 +12855,14 @@ function renderFd(){
         fdOpt.mg && fdOpt.fd && junta ? el("p", { class: "sub fd-av", text: "A avaliação está marcada na folha geral e a folha diária também está marcada: para sair uma folha só por paciente, desmarque “Folha diária (avaliação do paciente)”." }) : null),
       fdOpt.fd ? el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "Folha diária: blocos da folha" })),
         el("div", { class: "opts" }, ...FD_BLS.map(([k, t]) => el("label", { class: "opt" }, el("input", { type: "checkbox", "data-fdbl": k, checked: blOn[k] ? true : null }), el("span", { text: t })))),
-        el("p", { class: "sub", text: "Bloco desmarcado não aparece na folha, nem em branco: o espaço vai para os outros blocos." })) : null,
+        el("p", { class: "sub", text: "Bloco desmarcado não aparece na folha, nem em branco: o espaço vai para os outros blocos." }),
+        blOn.r ? el("div", { class: "fd-rlc" }, el("span", { text: "Linhas da Recomendação:" }),
+          ...[["cti", "CTI"], ["enf", "Enfermaria"]].filter(([m]) => pacs.some(([, p]) => p.tpl === m)).map(([m, t]) => el("span", { class: "fd-rln" }, t + " ",
+            el("button", { class: "btn", type: "button", "data-fdrl": m + ":-1", "aria-label": "Tirar uma linha da Recomendação (" + t + ")", disabled: fdRLin(m) <= FD_R_LIM[0] ? true : null, text: "−" }),
+            el("b", { text: String(fdRLin(m)) }),
+            el("button", { class: "btn", type: "button", "data-fdrl": m + ":1", "aria-label": "Pôr mais uma linha na Recomendação (" + t + ")", disabled: fdRLin(m) >= FD_R_LIM[1] ? true : null, text: "+" })))) : null,
+        blOn.r ? el("p", { class: "sub", text: "Linhas de 7 mm, numa coluna. No CTI, se sobrar espaço na folha, entram mais linhas. Mais linhas tiram espaço dos outros blocos: o aviso abaixo diz como a folha ficou." }) : null,
+        blOn.r ? el("p", { class: "sub", id: "fdRLInfo" }) : null) : null,
       fdOpt.fd && puxa.length ? el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "Folha diária: puxar da ficha" })),
         el("div", { class: "opts" }, ...puxa.map(k => chk(k, k === "i" ? "Identificação" : k === "s" ? "Situação" : "Background"))),
         el("button", { class: "btn", type: "button", "data-fdacao": "recarrega", text: "Desfazer as edições (voltar ao que está na ficha)" })) : null,
@@ -12867,6 +12882,7 @@ function renderFd(){
       fdOpt.fd ? fdFolhaTela(id) : null,
       fdOpt.mg ? (mgVale(store.patients[id]) ? mgSecao(store.patients[id], 12, id) : el("p", { class: "sub fd-av", text: ptLabel(store.patients[id]) + ": sem dados importados do MV (não sai a folha geral)." })) : null].filter(Boolean)));
   mgEdAjusta(box);
+  fdConfLogo(0);
 }
 // folha de um paciente na tela (editável)
 function fdFolhaTela(id, on, solto){
@@ -12899,7 +12915,7 @@ function fdFolhaTelaEnf(id, on, solto){
         el("div", { class: "fd-g4" }, ...[0, 1, 2, 3].map(n => el("label", {}, el("span", { text: (n + 1) + "ª" }), inp("g" + n, "Glicemia " + (n + 1)))))),
       el("div", { class: "fd-qs" }, ...FD_ENF_Q.map((q, n) => el("div", { class: "fd-q" }, el("span", { text: q }), sn("q" + n, "S"), sn("q" + n, "N")))),
       el("label", { class: "fd-v" }, el("span", { text: "Queixas e demandas espontâneas" }), area("a", 3, "fd-pauta", "Queixas e demandas espontâneas"))),
-    !on.r ? null : bl("r", "R", "Recomendação · condutas do dia", el("p", { class: "sub", text: "Uma conduta por linha: cada linha vira um tópico (•) na folha, numa coluna só." }), area("r", 10, "fd-pauta", "Condutas do dia")),
+    !on.r ? null : bl("r", "R", "Recomendação · condutas do dia", el("p", { class: "sub", text: "Uma conduta por linha: cada linha vira um tópico (•) na folha, numa coluna só." }), area("r", fdRLin("enf"), "fd-pauta", "Condutas do dia")),
     !on.at ? null : el("div", { class: "fd-ativ" }, el("b", { text: "✓ Atividades concluídas:" }),
       ...FD_ENF_AT.map((t, n) => el("label", { class: "fd-sn" }, el("input", { type: "checkbox", "data-fdsn": `${id}:c${n}`, value: "1", checked: fdTxt(id, "c" + n) === "1" ? true : null }), el("span", { text: t })))));
 }
@@ -12934,7 +12950,7 @@ function fdFolhaTelaCti(id, on, solto){
       sub("Drogas vasoativas (DVA em uso)"), g(...[1, 2, 3].flatMap(n => [inp("dva" + n, "DVA " + n, "", "fd-w2"), inp("dva" + n + "i", "Infusão", "mL/h")])),
       sub("Dieta e invasões"), op("via", "Nutrição / dieta: via", [["SNE", "SNE"], ["SNG", "SNG"], ["VO", "VO"], ["NPT", "NPT"]]),
       g(inp("form", "Fórmula e meta", "", "fd-w2"), inp("inv", "Invasões / acessos (CVC, CDL, PAI, SVD etc.)", "", "fd-w2"))),
-    !on.r ? null : el("div", { class: "fd-sb" }, tit("R", "Recomendação · condutas do dia"), el("p", { class: "sub", text: "Uma conduta por linha: cada linha vira um tópico (•) na folha, em duas colunas." }), area("r", 6, "Condutas do dia", "fd-pauta")),
+    !on.r ? null : el("div", { class: "fd-sb" }, tit("R", "Recomendação · condutas do dia"), el("p", { class: "sub", text: "Uma conduta por linha: cada linha vira um tópico (•) na folha, numa coluna só." }), area("r", fdRLin("cti"), "Condutas do dia", "fd-pauta")),
     !on.at ? null : el("div", { class: "fd-ativ" }, el("b", { text: "✓ Atividades concluídas:" }),
       ...FD_ENF_AT.map((t, n) => el("label", { class: "fd-sn" }, el("input", { type: "checkbox", "data-fdsn": `${id}:c${n}`, value: "1", checked: fdTxt(id, "c" + n) === "1" ? true : null }), el("span", { text: t })))));
   fdAutoMostra(box, id);
@@ -12947,9 +12963,25 @@ function fdAutoMostra(box, id){
 /* o que é digitado nos quadros (folha diária e avaliação dentro da folha geral, na tela da Folha diária e na janela da
    folha geral): só na memória (fdEd); o mesmo campo desenhado em duas folhas da tela fica igual nas duas */
 const fdAutoTodos = (raiz, k) => raiz.querySelectorAll(".fd-sheet.cti").forEach(sh => { if (k.indexOf(sh.dataset.fdpid + ":") === 0) fdAutoMostra(sh, sh.dataset.fdpid); });
+/* aviso embaixo do controle das linhas: monta a folha de papel fora da tela, mede e diz como ficou (linhas, letra de S e B, cortes) */
+let fdConfT = 0;
+function fdConfere(){
+  const box = $("#fdRLInfo"); if (!box || !fdOpt.fd || fdOcupado) return;
+  if (![...fdSel].some(id => store.patients[id])){ box.replaceChildren(el("span", { text: "Marque um paciente para ver como a folha fica." })); return; }
+  fdMontaPrint(null, true);
+  const num = n => String(n).replace(".", ","), nomes = l => l.map(x => ptLabel(store.patients[x.id])).join("; ");
+  box.replaceChildren(...[["cti", "CTI"], ["enf", "Enfermaria"]].map(([m, t]) => { const l = fdMedida.filter(x => x.tpl === m && x.r); if (!l.length) return null;
+    const li = [...new Set(l.map(x => x.linhas))].sort((a, b) => a - b), alt = Math.min(...l.map(x => x.alt)), le = l.filter(x => x.letra).map(x => x.letra);
+    const prob = [[l.filter(x => x.passa), "a folha passa de uma página"], [l.filter(x => x.corta), "texto da Situação ou do Background cortado (“continua na ficha”)"],
+      [l.filter(x => x.fora), "linhas da Recomendação fora do papel"], [l.filter(x => x.c2 && !x.fora), "condutas em duas colunas (não couberam numa)"], [l.filter(x => !x.c2 && x.alt < 6.9), "linhas mais baixas que 7 mm"]].filter(x => x[0].length);
+    return el("span", { class: prob.some(x => /passa|cortado|fora/.test(x[1])) ? "av" : null, text: t + ": " + (li.length > 1 ? li[0] + " a " + li[li.length - 1] : li[0]) + " linhas" + (alt >= 6.9 || l.every(x => x.c2) ? " de 7 mm" : " (a menor com " + num(alt) + " mm)") +
+      (le.length ? "; letra da Situação e do Background: " + (Math.min(...le) === Math.max(...le) ? num(Math.min(...le)) : num(Math.min(...le)) + " a " + num(Math.max(...le))) + " pt" : "") +
+      (prob.length ? ". " + prob.map(x => x[1][0].toUpperCase() + x[1].slice(1) + ": " + nomes(x[0])).join(". ") + "." : ". Tudo coube.") }); }).filter(Boolean));
+}
+const fdConfLogo = ms => { clearTimeout(fdConfT); fdConfT = setTimeout(fdConfere, ms); };
 function fdDigita(e){
   const t = e.target, k = t.dataset && t.dataset.fdk; if (!k) return;
-  fdEd.set(k, t.value);
+  fdEd.set(k, t.value); if (e.currentTarget.id === "fd") fdConfLogo(900);
   e.currentTarget.querySelectorAll("[data-fdk]").forEach(o => { if (o !== t && o.dataset.fdk === k) o.value = t.value; });
   fdAutoTodos(e.currentTarget, k);
 }
@@ -12977,6 +13009,8 @@ $("#fd").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
   if (b.dataset.fdmarca){ const l = fdPacs().filter(([, p]) => p.tpl === b.dataset.fdmarca).map(([id]) => id), todos = l.every(id => fdSel.has(id));
     l.forEach(id => todos ? fdSel.delete(id) : fdSel.add(id)); renderFd(); }
+  else if (b.dataset.fdrl){ const [m, d] = b.dataset.fdrl.split(":"), n = Math.min(FD_R_LIM[1], Math.max(FD_R_LIM[0], fdRLin(m) + Number(d)));
+    store.settings = store.settings || {}; store.settings.fdRL = Object.assign({}, store.settings.fdRL, { [m]: n }); saveSoon(); renderFd(); }
   else if (b.dataset.fdacao === "recarrega"){ [...fdEd.keys()].filter(k => /:(i|s|b)$/.test(k)).forEach(k => fdEd.delete(k)); renderFd(); }
   else if (b.id === "fdGo") fdGerar();
   else if (b.dataset.fdum) fdGerar(b.dataset.fdum);
@@ -13012,7 +13046,8 @@ function fdPagina(id, on, solto){
     el("div", { class: "fd-pt fd-pauta", text: txt(k) }));
   return p.tpl === "cti" ? fdPagCti(id, txt, bl, hoje, on, solto) : fdPagEnf(id, txt, bl, hoje, on, solto);
 }
-function fdMontaPrint(so){   // so = id de um paciente ("Imprimir só este paciente"); sem ele, todos os marcados
+let fdMedida = [];   // como ficou cada folha diária na última montagem (linhas da R, letra de S e B, cortes): alimenta o aviso da tela
+function fdMontaPrint(so, quieto){   // so = id de um paciente ("Imprimir só este paciente"); sem ele, todos os marcados; quieto = só medir
   const out = $("#fdPrint"), ids = fdPacs().map(([id]) => id).filter(id => so ? id === so : fdSel.has(id));
   const jan = exFolhaJan(), res = exFolhaResumo(jan), em = new Date(), semEx = [], blOn = fdBlOn();
   out.replaceChildren(...ids.flatMap(id => {
@@ -13025,31 +13060,42 @@ function fdMontaPrint(so){   // so = id de um paciente ("Imprimir só este pacie
   }));
   // medir com a largura da folha (A4 em pé, margens de 8 mm) e ajustar a letra de cada quadro
   out.classList.add("fd-medir");
+  // altura mínima exata da R: as linhas com 4,6 mm + o resto do quadro (título e margens), para a última linha nunca sair cortada
+  out.querySelectorAll(".fd-pag:not(.fd-solto) .fd-r").forEach(r => { const ul = r.querySelector(".fd-rl"); if (!ul) return;
+    r.style.minHeight = `calc(${(Number(r.dataset.alt) || 0) * 4.6}mm + ${Math.ceil(r.getBoundingClientRect().height - ul.getBoundingClientRect().height)}px)`; });
   out.querySelectorAll(".fd-pt").forEach(e => { if (e.textContent && !e.closest(".fd-solto") && !e.closest(".fd-pag.cti .fd-s, .fd-pag.cti .fd-be")) fdCabe(e, 6.5, e.closest(".fd-a,.fd-r") ? 11 : 9); });
   // CTI: S e B diminuem a letra juntos (a mesma nos dois), até os dois caberem
   out.querySelectorAll(".fd-pag.cti:not(.fd-solto)").forEach(f => {
     const es = [...f.querySelectorAll(".fd-s .fd-pt, .fd-be .fd-pt")], cabe = () => es.every(e => e.scrollHeight <= e.clientHeight + 1);
     let fs = 9; for (; fs >= 6.5; fs -= .25){ es.forEach(e => e.style.setProperty("--fs", fs + "pt")); if (cabe()) break; }
-    if (fs < 6.5) es.forEach(e => { if (e.scrollHeight > e.clientHeight + 1) e.classList.add("corta"); });
+    if (fs >= 6.5) return;
+    // não couberam nem com a menor letra: as linhas da R diminuem para S e B saírem inteiros; se ainda faltar, R no mínimo e S/B cortados
+    if (f.querySelector(".fd-rl")){ f.classList.add("fd-aperta"); if (cabe() && f.scrollHeight <= f.clientHeight + 1) return; f.classList.remove("fd-aperta"); f.classList.add("fd-justa"); }
+    es.forEach(e => { if (e.scrollHeight > e.clientHeight + 1) e.classList.add("corta"); });
   });
   // enfermaria: se o B não coube nem com a menor letra, as linhas da R diminuem para ele sair inteiro; se ainda faltar, B cortado e R no mínimo
   out.querySelectorAll(".fd-pag.enf:not(.fd-solto)").forEach(f => { const b = f.querySelector(".fd-b .fd-pt.corta"); if (!b || !f.querySelector(".fd-rl")) return;
     f.classList.add("fd-aperta"); b.style.setProperty("--fs", "6.5pt");
     if (f.scrollHeight <= f.clientHeight + 1) b.classList.remove("corta"); else { f.classList.remove("fd-aperta"); f.classList.add("fd-justa"); } });
-  // CTI: a R ocupa o que sobrou da folha, com linhas de 6 mm, em duas colunas
-  out.querySelectorAll(".fd-pag.cti:not(.fd-solto) .fd-rl").forEach(ul => { const px = 6 * 96 / 25.4, n = Math.max(5, Number(ul.dataset.min) || 0, Math.floor(ul.clientHeight / px));
-    const tx = [...ul.children].map(li => li.textContent).filter(Boolean);
-    ul.style.gridTemplateRows = `repeat(${n},1fr)`; ul.replaceChildren(...Array.from({ length: n * 2 }, (_, i) => el("li", { text: tx[i] || "" }))); });
-  // enfermaria sem o bloco A: a R ocupa o que sobrou da folha, numa coluna, com linhas de 7 mm
-  out.querySelectorAll(".fd-pag.enf.sem-a:not(.fd-solto) .fd-rl").forEach(ul => { const px = 7 * 96 / 25.4, cabem = Math.floor(ul.clientHeight / px), n = Math.max(FD_R_MIN, Number(ul.dataset.min) || 0, cabem);
+  // segurança: se a folha ainda passar da página, a R cede (linhas cortadas, com aviso na tela), para o fim da folha não sair cortado
+  out.querySelectorAll(".fd-pag:not(.fd-solto)").forEach(f => { const r = f.querySelector(".fd-r"); if (r && f.scrollHeight > f.clientHeight + 1) r.style.minHeight = "30mm"; });
+  // CTI (e a enfermaria sem o bloco A): a R ocupa o que sobrou da folha, numa coluna, com linhas de 7 mm (no mínimo as escolhidas na tela)
+  out.querySelectorAll(".fd-pag.cti:not(.fd-solto) .fd-rl, .fd-pag.enf.sem-a:not(.fd-solto) .fd-rl").forEach(ul => { const px = 7 * 96 / 25.4, cabem = Math.floor((ul.clientHeight + 1) / px), n = Math.max(Number(ul.dataset.pad) || 0, Number(ul.dataset.min) || 0, cabem);
     const tx = [...ul.children].map(li => li.textContent).filter(Boolean);
     if (n <= cabem) ul.style.gridAutoRows = "1fr"; ul.replaceChildren(...Array.from({ length: n }, (_, i) => el("li", { text: tx[i] || "" }))); });
-  // enfermaria: condutas digitadas que não couberam numa coluna → duas colunas, para nenhuma ficar fora do papel
-  out.querySelectorAll(".fd-pag.enf:not(.fd-solto) .fd-rl").forEach(ul => { const tx = [...ul.children].filter(li => li.textContent), u = tx[tx.length - 1];
+  // condutas digitadas que não couberam numa coluna → duas colunas, para nenhuma ficar fora do papel
+  out.querySelectorAll(".fd-pag:not(.fd-solto) .fd-rl").forEach(ul => { const tx = [...ul.children].filter(li => li.textContent), u = tx[tx.length - 1];
     if (!u || u.getBoundingClientRect().bottom <= ul.getBoundingClientRect().bottom + 1) return;
     if (ul.children.length % 2) ul.appendChild(el("li", { text: "" }));
-    ul.classList.add("c2"); ul.style.gridTemplateRows = `repeat(${ul.children.length / 2},minmax(4.6mm,7mm))`; });
+    ul.classList.add("c2"); ul.style.gridAutoRows = ""; ul.style.gridTemplateRows = `repeat(${ul.children.length / 2},minmax(4.6mm,7mm))`; });
+  // como ficou cada folha (para o aviso da tela)
+  const mm = px => Math.round(px * 25.4 / 96 * 10) / 10, pt = e => parseFloat(e.style.getPropertyValue("--fs")) || 9;
+  fdMedida = [...out.querySelectorAll(".fd-pag:not(.fd-solto)")].map(f => { const ul = f.querySelector(".fd-rl"), lis = ul ? [...ul.children] : [], fora = lis.filter(li => li.getBoundingClientRect().bottom > ul.getBoundingClientRect().bottom + 1);
+    const sb = [...f.querySelectorAll(".fd-s .fd-pt, .fd-b .fd-pt, .fd-be .fd-pt")].filter(e => e.textContent);
+    return { id: f.dataset.fdpg, tpl: f.classList.contains("cti") ? "cti" : "enf", r: !!ul, linhas: lis.length, alt: lis[0] ? mm(lis[0].getBoundingClientRect().height) : 0, c2: !!ul && ul.classList.contains("c2"),
+      fora: fora.length, letra: sb.length ? Math.min(...sb.map(pt)) : 0, corta: !!f.querySelector(".fd-s .corta, .fd-b .corta, .fd-be .corta"), passa: f.scrollHeight > f.clientHeight + 1 }; });
   out.classList.remove("fd-medir");
+  if (quieto) return;
   const m = $("#fdMsg"); if (m) m.textContent = semEx.length ? "Sem folha de exames: " + semEx.join("; ") + "." : "";
 }
 // CTI no modelo do autor (08/12/2026): I com os campos da ficha; S com problemas, contexto e antibióticos; B com as evoluções diárias;
@@ -13092,19 +13138,27 @@ function fdPagCti(id, txt, bl, hoje, on, solto){
     sub("Dieta e invasões"),
     row(op("Nutrição / dieta: via", t("via"), [["SNE", "SNE"], ["SNG", "SNG"], ["VO", "VO"], ["NPT", "NPT"]]), el("span", { class: "fd-un", text: "|" }), c("Fórmula e meta", t("form"), "", 0, "grow")),
     row(c("Invasões / acessos (CVC, CDL, PAI, SVD etc.)", t("inv"), "", 0, "grow")));
-  return el(solto ? "div" : "section", { class: "fd-pag nv cti" + (solto ? " fd-solto" : "") + (on.a ? "" : " sem-a") },
+  return el(solto ? "div" : "section", { class: "fd-pag nv cti" + (solto ? " fd-solto" : "") + (on.a ? "" : " sem-a"), "data-fdpg": id },
     solto ? null : el("div", { class: "fd-pcab" }, el("span", { class: "fd-pct" }, el("b", { text: "Folha diária · CTI" }), fdMarca()), el("span", { text: hoje })),
     on.i ? I : null, on.s ? S : null, on.b ? bl("be", "B", "Background · Evoluções diárias durante a internação no CTI") : null, on.a ? A : null,
-    on.r ? fdRec(txt, 5, 2) : null, ...(on.at ? fdAtiv(txt) : []));
+    on.r ? fdRec(txt, fdRLin("cti"), on.a ? 10 : 20) : null, ...(on.at ? fdAtiv(txt) : []));
 }
-const FD_R_MIN = 10;   // linhas da Recomendação na folha da enfermaria (antes 6 por coluna, em duas colunas); a do CTI não mudou (5 por coluna)
+/* linhas da Recomendação na folha, por módulo: o autor aumenta e diminui na tela (store.settings.fdRL = { enf, cti });
+   de início 10 na enfermaria e 6 no CTI (no CTI, se sobrar espaço na folha, entram mais) */
+const FD_R_DEF = { enf: 10, cti: 6 }, FD_R_LIM = [2, 30];
+const fdRLin = tpl => { const m = tpl === "cti" ? "cti" : "enf", o = store.settings && store.settings.fdRL, n = o && Number(o[m]);
+  return Number.isInteger(n) && n >= FD_R_LIM[0] && n <= FD_R_LIM[1] ? n : FD_R_DEF[m]; };
 const fdMarca = () => { const m = el("span", { class: "fd-marca" }); m.innerHTML = FD_LOGO + "<span>Anamnesia</span>"; return m; };
-// R em tópicos (min = linhas que a folha traz de início): enfermaria numa coluna só, uma linha por conduta; CTI em duas colunas (min por coluna)
-function fdRec(txt, min, cols){
+// R em tópicos, numa coluna só (min = linhas que a folha traz de início; com mais condutas digitadas, uma linha por conduta)
+function fdRec(txt, min, cap){
   const linhas = txt("r").split("\n").map(x => x.replace(/^\s*(?:[-•·*]|\d+[.)])\s*/, "").trim()).filter(Boolean);
-  const c = cols === 2 ? 2 : 1, nl = Math.max(min, Math.ceil(linhas.length / c));
-  return el("div", { class: "fd-pb fd-r" }, el("div", { class: "fd-ph" }, el("span", { class: "fd-l", text: "R" }), el("span", { text: "Recomendação · condutas do dia" })),
-    el("ul", { class: "fd-rl", "data-min": String(Math.ceil(linhas.length / c)), style: c === 2 ? `grid-template-rows:repeat(${nl},1fr)` : null }, ...Array.from({ length: nl * c }, (_, n) => el("li", { text: linhas[n] || "" }))));
+  const nl = Math.max(min, linhas.length);
+  // altura mínima do quadro = as linhas escolhidas com 4,6 mm cada (ou as condutas digitadas em duas colunas, se forem mais), até "cap"
+  // linhas: acima disso não há espaço na folha (CTI com o bloco A: 10; nos outros: 20) e o quadro corta linhas, em vez de a folha passar
+  // da página; a tela avisa. Aqui vai um valor aproximado; fdMontaPrint troca pelo exato, medindo o cabeçalho do quadro
+  const alt = Math.min(Math.max(min, Math.ceil(linhas.length / 2)), cap || 20);
+  return el("div", { class: "fd-pb fd-r", "data-alt": String(alt), style: `min-height:${(alt * 4.6 + 9).toFixed(1)}mm` }, el("div", { class: "fd-ph" }, el("span", { class: "fd-l", text: "R" }), el("span", { text: "Recomendação · condutas do dia" })),
+    el("ul", { class: "fd-rl", "data-min": String(linhas.length), "data-pad": String(min) }, ...Array.from({ length: nl }, (_, n) => el("li", { text: linhas[n] || "" }))));
 }
 const fdAtiv = txt => { const cb = (on, t) => el("span", { class: "fd-cbw" }, el("span", { class: "fd-cb" + (on ? " on" : ""), text: on ? "✓" : "" }), t);
   return [el("div", { class: "fd-ativ" }, el("b", { text: "✓ Atividades concluídas:" }), ...FD_ENF_AT.map((t, n) => cb(txt("c" + n) === "1", t))),
@@ -13122,20 +13176,20 @@ function fdPagEnf(id, txt, bl, hoje, on, solto){
         el("div", { class: "fd-eg4" }, ...[0, 1, 2, 3].map(n => el("span", {}, el("small", { text: (n + 1) + "ª:" }), el("span", { class: "fd-lin", text: txt("g" + n) })))))),
     el("div", { class: "fd-eq" }, ...FD_ENF_Q.map((q, n) => el("div", {}, "• " + q + " ", cb(txt("q" + n) === "S", "Sim"), cb(txt("q" + n) === "N", "Não")))),
     el("div", { class: "fd-eqx" }, el("div", { class: "fd-eqt", text: "Queixas e demandas espontâneas:" }), el("div", { class: "fd-pt fd-pauta", text: txt("a") })));
-  return el(solto ? "div" : "section", { class: "fd-pag nv enf" + (solto ? " fd-solto" : "") + (on.a ? "" : " sem-a") },
+  return el(solto ? "div" : "section", { class: "fd-pag nv enf" + (solto ? " fd-solto" : "") + (on.a ? "" : " sem-a"), "data-fdpg": id },
     solto ? null : el("div", { class: "fd-pcab" }, el("span", { class: "fd-pct" }, el("b", { text: "Folha diária · Enfermaria" }), fdMarca()), el("span", { text: hoje })),
     on.i ? bl("i", "I", "Identificação") : null, on.s ? bl("s", "S", "Situação · lista de problemas") : null, on.b ? bl("b", "B", "Background · contexto da internação e histórico prévio") : null,
-    on.a ? a : null, on.r ? fdRec(txt, FD_R_MIN) : null, ...(on.at ? fdAtiv(txt) : []));
+    on.a ? a : null, on.r ? fdRec(txt, fdRLin("enf")) : null, ...(on.at ? fdAtiv(txt) : []));
 }
 async function fdGerar(so){
   const ids = fdPacs().map(([id]) => id).filter(id => so ? id === so && fdSel.has(id) : fdSel.has(id)); if (!ids.length) return;
-  fdOcupado = true; const go = $("#fdGo"); if (go) go.disabled = true;
+  fdOcupado = true; clearTimeout(fdConfT); const go = $("#fdGo"); if (go) go.disabled = true;   // o aviso das linhas não remonta a folha durante a impressão
   try { if (fdOpt.ex) await fdExames(ids); fdMontaPrint(so); fdImprimindo = true; window.print(); }
   finally { fdOcupado = false; if (view === "fd"){ const g = $("#fdGo"); if (g) g.disabled = false; } }
 }
 let fdImprimindo = false;
 // Ctrl+P na tela da folha diária: monta com o que já foi buscado
-window.addEventListener("beforeprint", () => { if (view === "fd" && !fdImprimindo) fdMontaPrint(); fdImprimindo = false; });
+window.addEventListener("beforeprint", () => { clearTimeout(fdConfT); if (view === "fd" && !fdImprimindo) fdMontaPrint(); fdImprimindo = false; });
 
 
 /* =====================================================================
