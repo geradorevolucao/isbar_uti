@@ -807,6 +807,7 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="med"] 
 .imv-ver{color:var(--muted);font-size:.8rem}
 .imv-como .inp{margin:6px 0}.imv-como textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem}
 .imv-ext-l{display:flex;flex-wrap:wrap;gap:0 18px}
+#imvFimMg{height:auto;min-height:40px;padding:8px 12px;white-space:normal}
 .imv-fim{margin:0;padding-left:20px;font-size:.85rem;line-height:1.45;overflow-wrap:anywhere}.imv-fim li{margin:0 0 6px}.imv-fim li.nao{color:var(--muted)}
 .mv-rows .acr{color:var(--teal);font-size:.75rem}
 .imv-aviso{margin:10px 0 0;padding:8px 12px;border:1px solid var(--coral);border-radius:var(--radius);background:color-mix(in srgb,var(--coral) 12%,transparent);color:var(--ink);font-size:.85rem}
@@ -7518,17 +7519,21 @@ const mvDataCurta = t => {   // "17/11" ou "17/11/26": ano atual (ou o anterior,
    isso, 0 (texto sem corte). mvDesquebra: a linha cheia é colada à seguinte, a não ser que a seguinte comece como linha
    nova (marcador, número, "|", data, rótulo curto ou subtópico). Na dúvida entre colar e não colar, cola: nada se perde. */
 const MV_QUEBRA_NOVO = /^(?:[-–•»#·|>*]|l\s+[A-ZÀ-Ú]|\d{1,2}\s*[).]\s|\d{1,2}\s+[-–]\s|[a-e]\)\s|\(\d{1,2}\/\d{1,2}|\d{2}\/\d{2}(?:\/\d{2,4})?\s*[-–:]|[A-ZÀ-Ú][A-Za-zÀ-ú]{1,12}\s?:\s|(?:apresenta[cç][aã]o|etiologias?|proped[eê]utica|plano|condutas?)\s+[-–]\s)/i;
+/* linha de exame de imagem escrita pela importação (31/12/2026): a que termina em "· pedido N" (ou numa das marcas) está
+   completa, por mais longa que seja, e não recebe a linha seguinte; o pedaço que o MV cortou antes de "·" é continuação */
+const IMG_FIM = / · (?:pedido \S+|laudo no MV, não lido|internação anterior)$/, IMG_CONT = /^· (?:pedido \S|laudo no MV, não lido|internação anterior)/;
 const mvLinLarg = l => l.replace(/\s+$/, "").length;
 function mvLarg(textos){
-  const ls = textos.flatMap(t => String(t == null ? "" : t).replace(/\r/g, "").split("\n")), W = ls.reduce((a, l) => Math.max(a, mvLinLarg(l)), 0);
+  // a linha de exame de imagem que a importação escreveu e está inteira não é sinal de corte (com a marca, ela passa de 90 caracteres)
+  const ls = textos.flatMap(t => String(t == null ? "" : t).replace(/\r/g, "").split("\n")).filter(l => !IMG_FIM.test(l.trim())), W = ls.reduce((a, l) => Math.max(a, mvLinLarg(l)), 0);
   return W >= 90 && ls.filter(l => mvLinLarg(l) >= W * .8).length >= 2 ? W : 0;
 }
 function mvDesquebra(txt, W){
   const ls = String(txt == null ? "" : txt).replace(/\r/g, "").split("\n"); if (!W) return ls.join("\n");
   const out = []; let cheia = false;
   ls.forEach(l => { const r = l.replace(/\s+$/, ""), t = r.trim();
-    if (cheia && t && out.length && !MV_QUEBRA_NOVO.test(t)) out[out.length - 1] += " " + t; else out.push(r);
-    cheia = !!t && r.length >= W * .8; });
+    if (cheia && t && out.length && (!MV_QUEBRA_NOVO.test(t) || IMG_CONT.test(t))) out[out.length - 1] += " " + t; else out.push(r);
+    cheia = !!t && r.length >= W * .8 && !IMG_FIM.test(t); });
   return out.join("\n");
 }
 function mvJunta(ls, modo){   // modo (importação do MV): 1 = cada linha do texto é uma linha (sem juntar); 2 = junta, mas "|" no começo abre linha
@@ -7818,7 +7823,7 @@ function mvParse(txt, p, opt){
       vazio: () => String(d[k] == null ? "" : d[k]).trim() === "",
       // linha da ficha que é só o começo de uma linha nova (a mesma linha, cortada na largura do formulário do MV numa importação anterior): trocada no lugar
       junta(){ const at = String(d[k] || "").replace(/\s+$/, "").split("\n"), ja = new Set(at.map(l => l.trim())), falta = o.linhas.filter(l => !ja.has(l));
-        const resto = falta.filter(n => { const i = at.findIndex(l => l.trim().length >= 15 && l.trim().length < n.length && n.indexOf(l.trim()) === 0); if (i < 0) return true; at[i] = n; return false; });
+        const resto = falta.filter(n => { const i = at.findIndex(l => l.trim().length >= 15 && l.trim().length < n.length && n.indexOf(l.trim()) === 0 && !IMG_FIM.test(l.trim())); if (i < 0) return true; at[i] = n; return false; });
         return { at, falta, resto }; },
       completa(){ const q = this.junta(); return q.falta.length > 0 && !q.resto.length; },   // só completa linhas cortadas: nada novo entra, nada é apagado
       aplicar(){ const q = this.junta(); if (q.falta.length) d[k] = [...q.at, ...q.resto].filter((l, i, a) => l.trim() || (i > 0 && i < a.length - 1)).join("\n"); } }));
@@ -9011,7 +9016,7 @@ function imvConfere(M, d, cti){
 function imvCtx(p){
   const d = p.data, cti = p.tpl === "cti", mk = new Set();
   eachField(modelOf(TPL[p.tpl], d), f => keysOf(f).forEach(k => mk.add(k)));
-  const c = { p, d, cti, mk, ach: (...ks) => ks.find(k => mk.has(k)), rows: [], sobras: [], erros: [], avisos: [], nota: "", evNota: "", evAlerta: false, perTxt: "", doDia: "do dia" };
+  const c = { p, d, cti, mk, ach: (...ks) => ks.find(k => mk.has(k)), rows: [], sobras: [], erros: [], avisos: [], nota: "", itcFora: "", evNota: "", evAlerta: false, perTxt: "", doDia: "do dia" };
   c.linha = (rotulo, itens) => itens.length && c.rows.push({ rotulo,
     resumo: itens.map(x => `${x[2]}: ${x[3] || x[1]}`).join("\n"),
     vazio: () => itens.every(([k]) => d[k] == null || imvS(d[k]) === ""),
@@ -9387,22 +9392,112 @@ function imgResumo1(exame, texto){
    "- EXAME (data): resumo" (exames do mesmo pedido com o mesmo laudo viram uma linha só, "EXAME A + EXAME B").
    Ao reimportar: a linha de situação do pedido e o laudo inteiro de versões anteriores ("· laudo:" + linhas com recuo) são
    trocados pela linha resumida; um laudo já trazido não volta a ser só a situação (chaves "img|pedido|exame" em mv_chaves,
-   porque a linha resumida não leva o número do pedido). */
+   porque a linha resumida não leva o número do pedido).
+   Revisão de 31/12/2026 (extrator 1.12 em diante: a leitura do laudo pode falhar em parte dos exames de um pedido):
+   - a linha do pedido é escolhida pelo nome inteiro do exame (antes, por "contém": "TC ABDOME" casava com "TC ABDOME SUPERIOR";
+     e, com um exame só no conteúdo, só pelo nº do pedido, o que levava a linha de outro exame do mesmo pedido);
+   - a linha que já está igual no campo fica com o seu item (dois pedidos com o mesmo exame na mesma data não disputam a linha);
+   - quando o agrupamento dos laudos do pedido muda (um exame lido antes, os outros depois, ou o contrário), as linhas de laudo
+     antigas dos mesmos exames e da mesma data são absorvidas ou encolhidas, em vez de ficarem repetidas;
+   - laudo sem nº de pedido (PDF) troca a linha de situação do mesmo exame e da mesma data, quando é uma só, e guarda a chave;
+   - só o laudo inteiro do formato antigo ("· laudo:") leva junto as linhas com recuo; o que foi escrito depois de "· pedido N",
+     na mesma linha, não é da importação e passa para a linha de baixo; exame sem nº de pedido é achado com ou sem a marca;
+   - a linha do pedido em que o médico escreveu "…: achado" antes de "· pedido N" não é mais só a da importação: fica como
+     está, e a linha de situação entra ao lado (a importação nunca escreve ":" entre o nome do exame e o nº do pedido). */
+// nome do exame (entre os da lista) com que a linha começa: o mais longo, seguido de " — ", " (", " · " ou do fim da linha
+const imgNomeDa = (t, nomes) => { const r = normTxt(t).slice(2); let a = "", n = 0;
+  nomes.forEach(e => { const q = normTxt(e); if (q.length > n && r.startsWith(q) && /^(?: — | \(| · |$)/.test(r.slice(q.length))){ a = e; n = q.length; } });
+  return a; };
+// linha de laudo resumido, "- EXAME A + EXAME B (data)[ · internação anterior]: resumo" (suf = " (data)" ou ""): os exames, o
+// resto do cabeçalho e o resumo
+const imgCab = (t, suf) => { const k = t.indexOf(": "); if (!/^- /.test(t) || k < 0) return null; let h = t.slice(2, k);
+  if (h.endsWith(IMG_ANT)) h = h.slice(0, -IMG_ANT.length);
+  if (suf){ if (!h.endsWith(suf)) return null; h = h.slice(0, -suf.length); }
+  return h ? { S: h.split(" + "), fim: t.slice(2 + h.length, k + 2), corpo: t.slice(k + 2) } : null; };
+// a linha é a que a importação escreveu? Do fim do nome do exame até "fim" (o começo de "· pedido N", ou o fim da linha) não há
+// ":" de texto (o ":" entre dígitos é a hora de uma data, "solicitado 10/12/2026 08:00", e não conta)
+const imgDaImp = (t, fim, nomes) => !/:(?!\d)/.test(normTxt(t.slice(0, fim)).slice(2 + normTxt(imgNomeDa(t, nomes)).length));
+// linha de situação de um exame sem nº de pedido: começa pelo nome, não tem "· pedido" nem ":", traz as datas do exame e termina
+// nelas (ou nas marcas): o que o médico escrever depois, na mesma linha, tira a linha da troca
+const IMG_SIT_FIM = /\((?:solicitado|realizado) [^()]*\)(?: · laudo no MV, não lido)?(?: · internação anterior)?$/;
+const imgSemPed = (t, x) => { if (!/^- /.test(t) || / · pedido \S/.test(t)) return false; const n = imgNomeDa(t, x.exames); if (!n || !imgDaImp(t, t.length, x.exames)) return false;
+  if (x.rea || x.sol) return IMG_SIT_FIM.test(t) && t.includes(x.rea ? "realizado " + x.rea : "solicitado " + x.sol);
+  // sem datas não há mais nada que prenda a linha ao exame: só a linha no formato exato da importação ("- NOME — SITUAÇÃO", a situação em maiúsculas)
+  return normTxt(t.slice(2, 2 + n.length)) === normTxt(n) && /^(?: — [A-ZÀ-Ú0-9_]+(?: [A-ZÀ-Ú0-9_]+)*)?(?: · laudo no MV, não lido)?(?: · internação anterior)?$/.test(t.slice(2 + n.length)); };
 function imvImgAplica(d, ki, imgs){
-  const ls = imvS(d[ki]) ? String(d[ki]).replace(/\s+$/, "").split("\n") : [], ja = imvChaves(d), novas = [];
+  const L = (imvS(d[ki]) ? String(d[ki]).replace(/\s+$/, "").split("\n") : []).map(t => ({ t }));
+  const ja = imvChaves(d), novas = [], vivo = o => !o.del, chave = (ped, nome) => imvCh("img|" + ped + "|" + normTxt(nome));
+  const nomesDe = ped => imgs.filter(y => y.ped === ped).reduce((a, y) => a.concat(y.exames), []);
+  // a linha que já está igual no campo não se repete (dois itens iguais: o mesmo exame em dois pedidos, na mesma data e com o mesmo texto)
+  const jaHa = (t, o) => L.some(q => q !== o && vivo(q) && q.t === t);
+  // linha nova: as desta internação ficam antes das de internações anteriores
+  const poe = (x, t) => { if (jaHa(t)) return; const o = { t, dono: x }, a = x.ant ? -1 : L.findIndex(q => vivo(q) && IMG_ANT_RE.test(q.t)); if (a >= 0) L.splice(a, 0, o); else L.push(o); };
+  const troca = (x, alvo, t) => { if (jaHa(t, alvo)) alvo.del = true; else { alvo.t = t; alvo.dono = x; } };
+  // antes de trocar ou tirar uma linha do pedido: o laudo inteiro do formato antigo leva as linhas com recuo; o texto depois de
+  // "· pedido N" passa para a linha de baixo
+  const solta = (o, re) => { const m = re && re.exec(o.t), resto = m ? o.t.slice(m.index + m[0].length) : "", i = L.indexOf(o);
+    if (/^ · laudo:$/.test(resto)){ for (let f = i + 1; f < L.length && /^ {2}\S/.test(L[f].t); f++) L[f].del = true; }
+    else if (/[A-Za-zÀ-ú0-9]/.test(resto)) L.splice(i + 1, 0, { t: resto.trim() }); };
+  imgs.forEach(x => { const o = L.find(q => !q.dono && q.t === x.linhas[0]); x.igual = o || null; if (o) o.dono = x; });
   imgs.forEach(x => {
-    const re = x.ped ? new RegExp("· pedido " + x.ped.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?!\\d)") : null;
-    const multi = x.ped && imgs.filter(y => y.ped === x.ped).length > 1, idx = [];
-    if (re) ls.forEach((l, i) => { if (/^- /.test(l) && re.test(l) && (!multi || x.exames.some(e => normTxt(l).includes(normTxt(e))))) idx.push(i); });
-    if (!idx.length){ const i = x.laudo ? ls.findIndex(l => (x.pres || [x.pre]).some(q => l.startsWith(q))) : ls.indexOf(x.linhas[0]); if (i >= 0) idx.push(i); }
-    if (!x.laudo && (idx.some(i => /· laudo:$/.test(ls[i])) || x.chaves.some(k => ja.has(imvCh(k))))) return;
-    if (x.laudo) novas.push(...x.chaves);
-    // linha nova: as desta internação ficam antes das de internações anteriores
-    if (!idx.length){ const a = x.ant ? -1 : ls.findIndex(l => IMG_ANT_RE.test(l)); if (a >= 0) ls.splice(a, 0, ...x.linhas); else ls.push(...x.linhas); return; }
-    idx.slice().reverse().forEach((i, n) => { let f = i + 1; while (f < ls.length && /^ {2}\S/.test(ls[f])) f++;
-      if (n === idx.length - 1) ls.splice(i, f - i, ...x.linhas); else ls.splice(i, f - i); });
+    const re = x.ped ? new RegExp("· pedido " + x.ped.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?!\\d)") : null, nomes = x.ped ? nomesDe(x.ped) : x.exames;
+    const livre = o => vivo(o) && (!o.dono || o.dono === x);
+    // linhas do pedido (a de situação ou o laudo inteiro do formato antigo) que são dos exames deste item
+    const doPed = re ? L.filter(o => livre(o) && o !== x.igual && /^- /.test(o.t) && re.test(o.t) && imgDaImp(o.t, re.exec(o.t).index, nomes)) : [];
+    let alvos = doPed.filter(o => x.exames.includes(imgNomeDa(o.t, nomes)));
+    if (!x.laudo){
+      if (!re && !x.igual){   // exame sem nº de pedido: a linha de situação do mesmo exame e das mesmas datas (a situação e a marca podem ter mudado)
+        alvos = L.filter(o => livre(o) && imgSemPed(o.t, x));
+        if (!alvos.length && L.some(q => { const c = vivo(q) ? imgCab(q.t, x.rea ? " (" + x.rea + ")" : "") : null; return !!c && c.S.some(n => normTxt(n) === normTxt(x.exames[0])); })) return; }   // sem nº de pedido não há chave: o laudo do mesmo exame e da mesma data já está no campo
+      if (alvos.some(o => /· laudo:$/.test(o.t)) || x.chaves.some(k => ja.has(imvCh(k)))) return;   // um laudo já trazido não volta a ser só a situação
+      const alvo = x.igual || alvos[0];
+      alvos.forEach(o => { solta(o, re); if (o !== alvo) o.del = true; });
+      if (!alvo) poe(x, x.linhas[0]); else if (alvo !== x.igual) troca(x, alvo, x.linhas[0]);
+      return;
+    }
+    novas.push(...x.chaves);
+    const suf = x.data ? " (" + x.data + ")" : "", tem = n => ja.has(chave(x.ped, n));
+    const mesmo = x.igual || L.find(o => livre(o) && !doPed.includes(o) && x.pres.some(q => o.t.startsWith(q))) || null;   // a linha deste laudo, importada antes
+    let reS = re;
+    if (!re && x.exames.length === 1){   // laudo sem nº de pedido (PDF do laudo, ou exame que veio sem pedido): troca a linha de situação do mesmo exame e da mesma data, se for uma só, e guarda a chave do pedido dela
+      const tag = q => / · pedido ([^\s,;.)]+)/.exec(q);
+      const c = L.filter(o => { if (!livre(o) || o === mesmo || !/^- /.test(o.t) || !imgNomeDa(o.t, x.exames)) return false; const m = tag(o.t);
+        return (!!m || IMG_SIT_FIM.test(o.t)) && imgDaImp(o.t, m ? m.index : o.t.length, x.exames) && (!x.data || o.t.includes(x.data)); });
+      const comTag = c.filter(o => tag(o.t));
+      if (!comTag.length) alvos = c;   // exame sem nº de pedido: as linhas de situação dele
+      else if (c.length === 1){ alvos = c; const m = tag(c[0].t); reS = new RegExp("· pedido " + m[1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?!\\d)"); novas.push(chave(m[1], x.exames[0])); }
+    }
+    // linhas de laudo dos mesmos exames e da mesma data, escritas por esta importação com outro agrupamento (chaves do pedido)
+    const subs = []; let cobre = null;
+    if (re) L.forEach(o => { if (!livre(o) || o === mesmo || alvos.includes(o)) return; const c = imgCab(o.t, suf);
+      if (!c || !c.S.every(tem) || !c.S.some(n => x.exames.includes(n))) return;
+      const fica = c.S.filter(n => !x.exames.includes(n));
+      if (!fica.length){ if (c.S.length < x.exames.length || c.corpo === x.res || !mesmo) subs.push(o); }   // os exames desta linha estão todos na linha nova
+      else if (c.corpo === x.res && x.exames.every(n => c.S.includes(n))) cobre = cobre || o;             // a linha já diz o mesmo destes exames, junto com outros do pedido: fica como está
+      else o.t = "- " + fica.join(" + ") + c.fim + c.corpo;                                               // os exames deste item saem da linha: agora têm outro texto ou outro agrupamento
+    });
+    const cand = L.filter(o => o !== mesmo && (alvos.includes(o) || subs.includes(o))), alvo = mesmo || (cobre ? null : cand[0]);
+    // laudo colado ou em PDF: a marca "internação anterior" da linha que ele troca continua
+    const linha = x.antInd && [mesmo].concat(alvos).some(o => o && IMG_ANT_RE.test(o.t)) ? x.linhaAnt : x.linhas[0];
+    cand.forEach(o => { if (alvos.includes(o)) solta(o, reS); if (o !== alvo) o.del = true; });
+    if (!alvo){ if (!cobre) poe(x, linha); } else if (alvo !== x.igual) troca(x, alvo, linha);
   });
-  d[ki] = ls.join("\n");
+  // linhas de laudo do mesmo pedido que dizem o mesmo (mesma data e mesmo texto): fica a que reúne mais exames; a repetida sai
+  const chv = new Set(ja); novas.forEach(k => chv.add(imvCh(k)));
+  imgs.forEach(x => { if (!x.laudo || !x.ped) return; const suf = x.data ? " (" + x.data + ")" : "";
+    const os = L.filter(vivo).map(o => ({ o, c: imgCab(o.t, suf) })).filter(q => q.c && q.c.S.every(n => chv.has(chave(x.ped, n))));
+    // a linha que sobrou de um agrupamento maior com exatamente os exames deste item e o mesmo texto fica na ordem do item
+    // (senão a importação seguinte, igual, ainda trocaria a ordem dos nomes)
+    if (x.exames.length > 1) os.forEach(a => { if (a.o.t === x.linhas[0] || (a.o.dono && a.o.dono !== x)) return;
+      if (a.c.corpo === x.res && a.c.S.length === x.exames.length && a.c.S.every(n => x.exames.includes(n)) && !jaHa(x.linhas[0], a.o)){ a.o.t = x.linhas[0]; a.o.dono = x; } });
+    os.forEach((a, i) => { if (a.o.dono && a.o.dono.ped !== x.ped) return;
+      if (os.some((b, j) => j !== i && !b.o.del && b.c.corpo === a.c.corpo && a.c.S.every(n => b.c.S.includes(n)) &&
+        (a.c.S.length < b.c.S.length || (!a.o.dono && (!!b.o.dono || j < i))))) a.o.del = true; });
+  });
+  // o campo só é regravado quando alguma linha muda: a linha em branco que o médico deixou no fim não conta como mudança
+  // (senão a reimportação do mesmo conteúdo ainda mostrava "Exames de imagem" na prévia)
+  const novo = L.filter(vivo).map(o => o.t).join("\n"), atual = d[ki] == null ? "" : String(d[ki]);
+  if (novo !== atual.replace(/\s+$/, "")) d[ki] = novo;
   if (novas.length) imvChavesPoe(d, novas);
 }
 // radiografia: na Santa Casa não é laudada (autor, 15/12/2026); sem laudo, não entra no campo Imagem
@@ -9414,7 +9509,7 @@ function imvLaudoAviso(m){
   let t = `Laudos de imagem que não vieram (os exames têm laudo no MV): ${n}. Motivo informado pelo extrator: ` + ks.map(k => (ks.length > 1 ? m[k] + " × " : "") + k).join(" | ") + ".";
   if (tem(/conectar laudos/)) t += " O que fazer: no painel do extrator, no MV, clique em “Conectar laudos”, cole o código no Console da aba que abrir (F12 → Console → Ctrl+V → Enter), deixe essa aba aberta, espere “Laudos lidos” no painel e copie o resultado de novo antes de importar aqui.";
   if (tem(/fora do periodo/)) t += " Para ler os laudos de toda a internação, desmarque “laudos só do período” no extrator.";
-  if (tem(/nao foi possivel ler/)) t += " Onde o motivo é “não foi possível ler”, o exame tem laudo no MV e a leitura falhou: no painel do extrator, clique em “Tentar de novo” na faixa amarela e copie o resultado de novo; se continuar faltando, abra o PDF do laudo aqui em “Abrir arquivo”.";
+  if (tem(/nao foi possivel ler/)) t += " Onde o motivo é “não foi possível ler”, o exame tem laudo no MV e a leitura falhou: no painel do extrator, clique no botão da faixa amarela (“Tentar de novo”; se a aba de laudos tiver sido fechada, o botão aparece como “Conectar laudos”) e copie o resultado de novo; se continuar faltando, abra o PDF do laudo aqui em “Abrir arquivo”.";
   return t;
 }
 /* exames de internações anteriores (extrator 1.9: desta_internacao = false; escolha do autor, 18/12/2026): entram no mesmo
@@ -9434,25 +9529,27 @@ function imvImagens(c, lista){
     if (x.laudo && imvS(x.laudo.texto)){
       const data = imvS(x.laudo.data), res = imgResumo(nome, x.laudo.texto) || imgJunta(String(x.laudo.texto).split("\n"));
       const igual = ped ? imgs.find(y => y.laudo && y.ped === ped && y.res === res && y.data === data) : null;   // mesmo pedido, mesmo laudo
-      if (igual){ igual.exames.push(nome); igual.chaves.push(...chave); }
-      else imgs.push({ ped, exames: [nome], chaves: chave, laudo: true, data, res, ant });
+      if (igual){ if (!igual.exames.includes(nome)){ igual.exames.push(nome); igual.chaves.push(...chave); } }   // o mesmo exame duas vezes no pedido, com o mesmo laudo, entra uma vez
+      else imgs.push({ ped, exames: [nome], chaves: chave, laudo: true, data, res, ant, antInd: x.ant == null });   // antInd: o laudo colado ou em PDF não diz de que internação é
       return;
     }
     const ds = [imvS(x.sol) && "solicitado " + imvS(x.sol), imvS(x.rea) && "realizado " + imvS(x.rea)].filter(Boolean).join("; ");
-    imgs.push({ ped, exames: [nome], chaves: chave, laudo: false, ant, linhas: ["- " + nome + (imvS(x.status) ? " — " + imvS(x.status) : "") + (ds ? " (" + ds + ")" : "") + (imvS(x.obs) ? IMG_NLIDO : "") + (ant ? IMG_ANT : "") + (ped ? " · pedido " + ped : "")] });
+    imgs.push({ ped, exames: [nome], chaves: chave, laudo: false, ant, rea: imvS(x.rea), sol: imvS(x.sol), linhas: ["- " + nome + (imvS(x.status) ? " — " + imvS(x.status) : "") + (ds ? " (" + ds + ")" : "") + (imvS(x.obs) ? IMG_NLIDO : "") + (ant ? IMG_ANT : "") + (ped ? " · pedido " + ped : "")] });
   });
   // a linha sem a marca também é procurada (pres), para trocar no lugar um laudo importado antes desta mudança
-  imgs.forEach(x => { if (!x.laudo) return; const base = "- " + x.exames.join(" + ") + (x.data ? " (" + x.data + ")" : ""); x.pre = base + (x.ant ? IMG_ANT : "") + ":"; x.pres = [x.pre, base + ":"]; x.linhas = [x.pre + " " + x.res]; });
+  imgs.forEach(x => { if (!x.laudo) return; const base = "- " + x.exames.join(" + ") + (x.data ? " (" + x.data + ")" : ""); x.pre = base + (x.ant ? IMG_ANT : "") + ":"; x.pres = [x.pre, base + ":"].concat(x.antInd ? [base + IMG_ANT + ":"] : []);
+    x.linhas = [x.pre + " " + x.res]; x.linhaAnt = base + IMG_ANT + ": " + x.res; });
   const nAnt = imgs.filter(x => x.ant).length;
   if (nAnt){ const at = imgs.filter(x => !x.ant), an = imgs.filter(x => x.ant); imgs.length = 0; imgs.push(...at, ...an); }
   if (!imgs.length) return;
   if (!ki){ c.sobras.push(...imgs.map(x => "Imagem " + x.linhas.join("\n"))); return; }
-  const nl = imgs.filter(x => x.laudo).length;
+  // na prévia não aparece a linha de situação do exame cujo laudo já entrou nesta ficha (ela não volta a ser só a situação)
+  const nl = imgs.filter(x => x.laudo).length, jaI = imvChaves(d), mostra = imgs.filter(x => x.laudo || !x.chaves.some(k => jaI.has(imvCh(k))));
   c.rows.push({ rotulo: "Exames de imagem → " + (cti ? "Imagem" : "Exames complementares › Imagem"),
     acrescenta: "Acrescenta à lista (a linha do mesmo exame é atualizada; um laudo já trazido não volta a ser só a situação); o resto do campo fica como está" +
       (nAnt ? `. Exames de internações anteriores (${nAnt}): entram depois dos desta internação, marcados “internação anterior”` : "") +
       (nl ? ". Laudo resumido por regras fixas: a conclusão/impressão do próprio laudo ou, sem ela, só as frases que descrevem alteração; no ecocardiograma, na cintilografia e na manometria, os parâmetros escritos no laudo vão na frente. Confira com o laudo no MV" : ""),
-    resumo: imgs.map(x => x.linhas[0]).join("\n"),
+    resumo: (mostra.length ? mostra : imgs).map(x => x.linhas[0]).join("\n"),
     vazio: () => true, aplicar(){ imvImgAplica(d, ki, imgs); } });
 }
 /* intercorrências/interconsultas do dia: enfermaria → aba Interconsultas (sem repetir); CTI → quadro "Do MV" */
@@ -9460,14 +9557,52 @@ function imvInterc(c, P){
   const { d, cti } = c;
   const its = (imvFn("mvInterconsultas") ? window.mvInterconsultas(P) : []).filter(x => imvS(x.texto));
   if (!its.length) return;
-  const ja = imvChaves(d), novos = its.filter(x => !ja.has(imvCh(x.chave)));
+  // enfermaria: o registro cujo cabeçalho já está na aba não entra de novo, mesmo sem a chave (ficha que veio do CTI e teve o
+  // texto antigo apagado no quadro "Do MV", o que tira as chaves "itc|")
+  const naAba = x => { if (cti) return false; const cab = imvCh("[" + x.data_hora + " — " + x.autor);   // depois do autor vem " (conselho)", " — registro ainda aberto…" ou "]"
+    for (let i = 1; i <= icN(d); i++){ const h = imvCh(String(d[`itc_${i}_txt`] || "").split("\n")[0]); if (h.startsWith(cab) && /^(?:\(|—|\])/.test(h.slice(cab.length).replace(/^\s+/, ""))) return true; }
+    return false; };
+  const ja = imvChaves(d), novos = its.filter(x => !ja.has(imvCh(x.chave)) && !naAba(x));
   const resumo = l => l.map(x => `${x.especialidade || "Sem especialidade"} – ${x.data_hora || "sem hora"}${x.autor ? " – " + x.autor : ""}${x.aberta ? " (registro ainda aberto no MV)" : ""}${x.fora_do_periodo === true ? " (anterior ao período)" : ""}`).join("\n");
   /* extrator 1.14: com período de menos de 3 dias vêm também as dos dias anteriores, até completar 3 dias (fora_do_periodo);
      entram como as outras, com a data de cada uma, e as chaves "itc|hora|autor" não deixam repetir ao reimportar */
   const nF = l => l.filter(x => x.fora_do_periodo === true).length, de = l => c.doDia + (nF(l) ? ` e dos dias anteriores (${nF(l)} de antes do período)` : "");
+  /* registro que entrou quando ainda estava aberto no MV (cabeçalho "… — registro ainda aberto no MV]") e que agora vem com outro
+     texto: fechado, ou ainda aberto e mais completo (a 1.14 manda de novo os registros dos dias anteriores). Linha própria na
+     prévia para trocar o texto. Enfermaria (aba Interconsultas, que o médico pode editar): vem marcada só quando todas as linhas
+     que estão na aba continuam no texto novo, isto é, quando a troca não tira nada; senão vem desmarcada. CTI (quadro "Do MV",
+     só leitura): vem marcada. O registro que entrou já fechado não é oferecido de novo. */
+  const itLin = s => String(s || "").split("\n").map(l => l.trim()).filter(Boolean);
+  const itFim = (s, a) => { const re = /\n\n\n(?=(?:[^\n\[][^\n]*\n)?\[\d{2}\/\d{2}\/\d{4})/g; re.lastIndex = a; const m = re.exec(s); return m ? m.index : s.length; };   // fim do bloco no quadro: o começo do registro seguinte
+  its.filter(x => !novos.includes(x)).forEach(x => {
+    const cab = x.texto_com_cabecalho.split("\n")[0], cabAb = x.aberta ? cab : cab.replace(/\]$/, " — registro ainda aberto no MV]");
+    const rot = `Interconsulta de ${x.data_hora || "sem hora"}${x.especialidade ? " (" + x.especialidade + ")" : ""}: ${x.aberta ? "continua aberta no MV, com outro texto" : "estava aberta no MV e agora veio fechada"} → `;
+    if (!cti){
+      for (let i = 1; i <= icN(d); i++){ const at = String(d[`itc_${i}_txt`] || ""); if (at.split("\n")[0] !== cabAb || at === x.texto_com_cabecalho) continue;
+        const nv = new Set(itLin(x.texto)), cabe = itLin(at).slice(1).every(l => nv.has(l));
+        c.rows.push({ rotulo: rot + "aba Interconsultas", acrescenta: cabe ? "Troca o texto importado quando o registro ainda estava aberto no MV (o texto novo contém todas as linhas que estão na aba)" : "",
+          ja: "O texto que está na aba tem linhas que o texto novo não tem: marque para trocar pelo texto novo", resumo: x.texto, vazio: () => cabe,
+          aplicar(){ d[`itc_${i}_txt`] = x.texto_com_cabecalho; } });
+        break; }
+      return;
+    }
+    const acha = () => { const s = String(d.mv_interc || ""); let a = -1; if (s.startsWith(cabAb + "\n")) a = 0; else { const k = s.indexOf("\n" + cabAb + "\n"); if (k >= 0) a = k + 1; }
+      return a < 0 ? null : { s, a, f: itFim(s, a) }; };   // o registro no quadro: do cabeçalho até o começo do registro seguinte
+    const q = acha(); if (!q || q.s.slice(q.a, q.f) === x.texto_com_cabecalho) return;
+    c.rows.push({ rotulo: rot + "quadro “Do MV”", troca: true, resumo: x.texto, vazio: () => true,
+      aplicar(){ const r = acha(); if (r) d.mv_interc = r.s.slice(0, r.a) + x.texto_com_cabecalho + r.s.slice(r.f); } });
+  });
   if (!novos.length){ c.sobras.push(`Intercorrências/interconsultas ${de(its)} (${its.length}): já importadas nesta ficha.`); return; }
-  if (!cti) c.rows.push({ rotulo: "Intercorrências e interconsultas " + de(novos) + " → aba Interconsultas", acrescenta: "Acrescenta uma interconsulta por registro; as já importadas ficam de fora", resumo: resumo(novos), vazio: () => true,
-    aplicar(){ const ok = []; novos.forEach(x => { let n = icN(d); if (n >= IC_MAX) return; n++; d.itc_n = String(n);
+  /* aba Interconsultas no limite (IC_MAX): entram os registros mais recentes que couberem (a lista do extrator vem do mais
+     antigo para o mais recente, e a 1.14 traz também os dos 2 dias anteriores); os que não cabem são avisados na prévia e no
+     resumo, em vez de sumirem sem aviso */
+  const quando = x => { const m = /^(\d{2})\/(\d{2})\/(\d{4})\D*(\d{2}:\d{2})?/.exec(imvS(x.data_hora)); return m ? m[3] + m[2] + m[1] + (m[4] || "") : ""; };
+  const vagas = Math.max(0, IC_MAX - icN(d)), ord = novos.slice().sort((a, b) => quando(a) < quando(b) ? -1 : quando(a) > quando(b) ? 1 : 0);
+  const fora = cti ? [] : ord.slice(0, Math.max(0, ord.length - vagas)), entram = novos.filter(x => !fora.includes(x));
+  if (fora.length) c.itcFora = `A aba Interconsultas está no limite de ${IC_MAX} registros: ${fora.length} ${fora.length === 1 ? "registro do MV não entra" : "registros do MV não entram"} (${fora.map(x => (x.especialidade || "sem especialidade") + " – " + (x.data_hora || "sem hora")).join("; ")}). Para trazê-los, apague registros antigos na aba Interconsultas e importe de novo.`;
+  if (!cti && !entram.length) return;
+  if (!cti) c.rows.push({ rotulo: "Intercorrências e interconsultas " + de(entram) + " → aba Interconsultas", acrescenta: "Acrescenta uma interconsulta por registro; as já importadas ficam de fora", resumo: resumo(entram), vazio: () => true,
+    aplicar(){ const ok = []; entram.forEach(x => { let n = icN(d); if (n >= IC_MAX) return; n++; d.itc_n = String(n);
       d[`itc_${n}_esp`] = x.especialidade || "Intercorrência/interconsulta"; d[`itc_${n}_dt`] = imvData(x.data_hora); d[`itc_${n}_txt`] = x.texto_com_cabecalho; ok.push(x.chave); });
       imvChavesPoe(d, ok); } });
   else c.rows.push({ rotulo: "Intercorrências e interconsultas " + de(novos) + " → quadro “Do MV”", acrescenta: "Acrescenta ao quadro; as já importadas ficam de fora", resumo: resumo(novos), vazio: () => true,
@@ -9751,13 +9886,17 @@ function imvExtrator(P, j, p){
   (Array.isArray(P.anotacoes_enfermagem) ? P.anotacoes_enfermagem : []).forEach(e => { if (e && !imvS(e.texto) && imvS(e.texto_obs)) erro("Anotação de enfermagem" + (imvS(e.registrado) ? " de " + imvS(e.registrado) : "") + ": " + imvS(e.texto_obs)); });
   imvNotas(c, [...(okEnf && imvFn("mvEvolucoesEnfermagem") ? window.mvEvolucoesEnfermagem(P) : []), ...(okAnot && imvFn("mvAnotacoesEnfermagem") ? window.mvAnotacoesEnfermagem(P) : [])], "mv_enf", "Evoluções e anotações de enfermagem");
   if (!falhou(P.outras_evolucoes, "Evoluções de outros profissionais") && imvFn("mvOutrasEvolucoes")) imvNotas(c, window.mvOutrasEvolucoes(P), "mv_outras_evol", "Evoluções de outros profissionais");
-  const semL = {};   // laudos que o extrator não trouxe, por motivo (radiografias ficam de fora)
+  /* laudos que o extrator não trouxe, por motivo: a radiografia com laudo_obs também conta (só a sem laudo e sem laudo_obs fica
+     de fora); o exame cujo laudo já entrou nesta ficha antes (chave "img|pedido|exame") não conta de novo no aviso */
+  const semL = {}, jaImg = imvChaves(d);
   if (!falhou(P.exames_imagem, "Exames de imagem") && Array.isArray(P.exames_imagem))
     imvImagens(c, P.exames_imagem.map(x => {
-      const L = x.laudo && typeof x.laudo === "object" && imvS(x.laudo.laudo) ? x.laudo : null;
-      if (!L && imvS(x.laudo_obs)){ const m = imvS(x.laudo_obs); semL[m] = (semL[m] || 0) + 1; }
-      if (!L && imvS(x.laudo_obs)) c.sobras.push(`Laudo de ${imvS(x.exame) || "exame de imagem"}${imvS(x.pedido) ? " (pedido " + imvS(x.pedido) + ")" : ""} não veio: ${imvS(x.laudo_obs)}. Para trazer o texto, abra o PDF do laudo aqui em “Abrir arquivo”, ou cole o texto do laudo.`);
-      return { ped: x.pedido, exame: x.exame, status: x.situacao, sol: imvDia(x.solicitado), rea: imvDia(x.realizado), ant: x.desta_internacao === false, obs: L ? "" : imvS(x.laudo_obs),
+      const L = x.laudo && typeof x.laudo === "object" && imvS(x.laudo.laudo) ? x.laudo : null, obs = L ? "" : imvS(x.laudo_obs), quem = `${imvS(x.exame) || "exame de imagem"}${imvS(x.pedido) ? " (pedido " + imvS(x.pedido) + ")" : ""}`;
+      const jaTem = !!obs && !!imvS(x.pedido) && jaImg.has(imvCh("img|" + imvS(x.pedido) + "|" + normTxt(imvS(x.exame) || "Exame de imagem")));
+      if (obs && !jaTem) semL[obs] = (semL[obs] || 0) + 1;
+      if (obs) c.sobras.push(jaTem ? `Laudo de ${quem} não veio nesta extração (${obs}); o laudo deste exame já tinha sido importado para esta ficha.`
+        : `Laudo de ${quem} não veio: ${obs}. Para trazer o texto, abra o PDF do laudo aqui em “Abrir arquivo”, ou cole o texto do laudo.`);
+      return { ped: x.pedido, exame: x.exame, status: x.situacao, sol: imvDia(x.solicitado), rea: imvDia(x.realizado), ant: x.desta_internacao === false, obs,
         laudo: L ? { data: imvS(L.data_procedimento) || imvDia(x.realizado), texto: L.laudo, por: [imvS(L.laudador), imvS(L.crm) && "CRM " + imvS(L.crm)].filter(Boolean).join(", ") } : null };
     }));
   c.laudos = imvLaudoAviso(semL);
@@ -9864,6 +10003,7 @@ function imvSecao(it, i){
     r && r.erros.length ? el("p", { class: "imv-aviso", text: "Partes que o MV não devolveu: " + r.erros.join(" | ") }) : null,
     r && r.avisos.length ? el("p", { class: "imv-aviso", text: "Avisos do extrator: " + r.avisos.join(" | ") }) : null,
     r && r.laudos ? el("p", { class: "imv-aviso", text: r.laudos }) : null,
+    r && r.itcFora ? el("p", { class: "imv-aviso", text: r.itcFora }) : null,
     r && r.evNota ? el("p", { class: r.evAlerta ? "imv-aviso imv-evn" : "imv-st imv-evn", text: r.evNota }) : null,
     !it.erro && !r ? el("p", { class: "imv-nada", text: multi ? "Não será importado. Escolha a ficha para ver o que entra." : "Escolha a ficha que recebe os dados." }) : null,
     r && r.iguais.length ? el("p", { class: "imv-nada", text: "Já está na ficha, sem mudança: " + r.iguais.join("; ") + "." }) : null,
@@ -10045,8 +10185,9 @@ $("#imvApply").addEventListener("click", () => {
     if (novo){ id = uid(); store.patients[id] = it.p; }
     marc.forEach(r => r.aplicar());
     changed(id); fichas.add(id); nb += marc.length;
+    const notas = [it.r.laudos, it.r.itcFora, it.r.evNota].filter(Boolean).map(s => String(s).replace(/\.\s*$/, ""));   // cada aviso já termina em ponto
     fim.push([quem, "→ " + ptLabel(it.p) + (novo ? " (ficha nova " + (it.p.tpl === "cti" ? "no CTI" : "na enfermaria") + ")" : "") + ": " + marc.map(r => r.rotulo).join("; ") +
-      (fora.length ? ". Ficou de fora (não marcado): " + fora.map(r => r.rotulo).join("; ") : "") + (it.r.erros.length ? ". O MV não devolveu: " + it.r.erros.join(" | ") : "") + (it.r.avisos.length ? ". Avisos do extrator: " + it.r.avisos.join(" | ") : "") + (it.r.laudos ? ". " + it.r.laudos : "") + (it.r.evNota ? ". " + it.r.evNota : ""), true]);
+      (fora.length ? ". Ficou de fora (não marcado): " + fora.map(r => r.rotulo).join("; ") : "") + (it.r.erros.length ? ". O MV não devolveu: " + it.r.erros.join(" | ") : "") + (it.r.avisos.length ? ". Avisos do extrator: " + it.r.avisos.join(" | ") : "") + notas.map(s => ". " + s).join("") + (notas.length ? "." : ""), true]);
   });
   if (!nb){ $("#imvMsg").textContent = "Marque ao menos um bloco."; return; }
   saveNow();
@@ -10291,16 +10432,20 @@ function mgBases(p){
   const ref = (S && S.ref) || (R && R.ref) || (B && imvS(B.data)) || "";
   const lista = k => mgOl(d, k, 30).map(x => "• " + x.t + x.subs.map(y => "\n   – " + y).join("")).join("\n");
   const cond = lista(cti || enfMom(d) !== "Admissão" ? "cdl" : "cond"), pend = lista("pend");
-  const itcs = [];
+  const itcs = []; let itcDe = "";
   if (v("mv_interc")) itcs.push({ h: "", t: String(d.mv_interc) });
   if (!cti){ const iso = imvData(ref); let isoI = S && S.ini ? imvData(S.ini) : iso;   // interconsultas da data (ou do período) dos dados
     /* extrator 1.14: período curto traz também as dos 2 dias anteriores; a folha mostra, no mínimo, os 3 últimos dias */
     if (/^\d{4}-\d{2}-\d{2}$/.test(iso)){ const t = new Date(iso + "T12:00:00"); t.setDate(t.getDate() - 2);
       const i3 = t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0"); if (!isoI || i3 < isoI) isoI = i3; }
+    if (iso && isoI && isoI < iso) itcDe = brDate(isoI);   // começo do intervalo, para o título da seção
+    const daAba = [];
     for (let i = 1; i <= icN(d); i++){ const t = v(`itc_${i}_txt`), dt = v(`itc_${i}_dt`); if (!t || (iso && (!dt || dt < isoI || dt > iso))) continue;
-      itcs.push({ h: [v(`itc_${i}_esp`), brDate(v(`itc_${i}_dt`))].filter(Boolean).join(" · "), t }); } }
+      daAba.push({ dt, h: [v(`itc_${i}_esp`), brDate(v(`itc_${i}_dt`))].filter(Boolean).join(" · "), t }); }
+    if (iso) daAba.sort((a, b) => a.dt < b.dt ? -1 : a.dt > b.dt ? 1 : 0);   // por data (na aba, a ordem é a da importação); no mesmo dia, a ordem da aba
+    daAba.forEach(x => itcs.push({ h: x.h, t: x.t })); }
   const ki = cti ? "imagem" : enfMom(d) === "Admissão" ? "ext_img" : "ec_img";
-  return { R, X, S, B, ref, itcs, b: { prob: fdDaFicha(p).s, ctx: v(cti ? "motivo" : "contexto"), cond: [cond, pend && "Pendências:\n" + pend].filter(Boolean).join("\n"),
+  return { R, X, S, B, ref, itcs, itcDe, b: { prob: fdDaFicha(p).s, ctx: v(cti ? "motivo" : "contexto"), cond: [cond, pend && "Pendências:\n" + pend].filter(Boolean).join("\n"),
     plano: "", rx: X.txt, itc: itcs.map(x => (x.h ? x.h + "\n" : "") + mgNorm(x.t)).join("\n\n"), ev: v("mv_evol") ? String(d.mv_evol) : "", img: v(ki) ? String(d[ki]) : "" } };
 }
 function mgEdGrava(pid, k, txt){   // texto igual ao de origem = sem edição
@@ -10384,7 +10529,7 @@ function mgSecao(p, maxcol, pid){
   const rx = [R ? el("p", { class: "mg-rxr", text: R.rs.length + (R.rs.length === 1 ? " prescrição: " : " prescrições: ") + R.rs.map(r => (r.n || "sem número") + (r.i ? " (início " + r.i + ")" : "")).join("; ") + "." +
       (M.X.fora ? (M.X.fh ? " Cuidados, procedimentos e exames pedidos" : " Procedimentos e exames pedidos") + " ficam fora desta folha (" + M.X.fora + (M.X.fora === 1 ? " item)." : " itens).") : "") }) : null,
     ...campo("rx", R ? "Sem dieta nem medicamentos na prescrição importada." : "Nada importado do MV.", t => [mgRxEl(t)])];
-  const itc = campo("itc", cti ? "Nada importado do MV." : "Nenhuma interconsulta desta data na ficha.",
+  const itc = campo("itc", cti ? "Nada importado do MV." : M.itcDe ? "Nenhuma interconsulta destes dias na ficha." : "Nenhuma interconsulta desta data na ficha.",
     t => E.itc ? [el("div", { class: "mg-itc" }, el("pre", { class: "mg-pre", text: t }))] : M.itcs.map(x => el("div", { class: "mg-itc" }, x.h ? el("b", { text: x.h }) : null, el("pre", { class: "mg-pre", text: x.t }))));
   const pre = t => [el("pre", { class: "mg-pre", text: t })];
   const temEv = !!(M.b.ev || (E.ev && E.ev.t)), temImg = !!(pid || M.b.img || (E.img && E.img.t));
@@ -10397,7 +10542,7 @@ function mgSecao(p, maxcol, pid){
     el("div", { class: "mg-cab" }, el("span", {}, el("b", { text: !temMv ? "Folha geral · ficha e avaliação" : mais.length ? "Folha geral · dados do MV e avaliação" : "Folha geral · dados do MV" }), mgMarca()), el("span", { text: ref ? "Dados de " + (S && S.ini ? S.ini + " a " : "") + ref : "Emitida em " + brDate(todayISO()) })),
     ident, ...(on.ctx ? plano : []), ...(on.sv && temMv ? sv : []), ...(on.bh && temMv ? bh : []),
     ...(on.rx && temMv ? [el("div", { class: "mg-h" }, el("span", { text: "Prescrição vigente" }), el("small", { "data-mgrxx": "1", text: mgRxExtra(M, !!E.rx) })), ...rx] : []),
-    ...(on.itc && temMv ? [H("Intercorrências e interconsultas", !cti && ref ? "do dia " + ref + " (aba Interconsultas)" : ""), ...itc] : []),
+    ...(on.itc && temMv ? [H("Intercorrências e interconsultas", !cti && ref ? (M.itcDe ? "de " + M.itcDe + " a " + ref : "do dia " + ref) + " (aba Interconsultas)" : ""), ...itc] : []),
     ...(on.ev && temEv ? [H("Evoluções médicas do MV"), ...campo("ev", "", pre)] : []),
     ...(on.img && temImg ? [H("Exames de imagem", "campo Imagem da ficha"), ...campo("img", "", pre)] : []),
     ...mais,
@@ -13492,9 +13637,9 @@ function faMuda(pid, f){   // muda o arranjo deste paciente, a partir do que val
    espaços vira o recuo da folha */
 function faLinhas(t){
   const ls = String(t == null ? "" : t).replace(/\r/g, "").split("\n").map(q => q.replace(/\s+$/, "")), out = [];
-  const max = Math.max(0, ...ls.map(q => q.length));
+  const max = Math.max(0, ...ls.filter(q => !IMG_FIM.test(q)).map(q => q.length));   // a linha de exame de imagem da importação não foi cortada pelo MV
   ls.forEach(l => { const s = l.trim(); if (!s) return; const a = out[out.length - 1];
-    if (a && max >= 90 && a.u >= max * .8 && !/[.;:!?]$/.test(a.t) && !/^(?:[-–•·*>»#|]|\d{1,2}[).]|\(?\d{1,2}\/\d{1,2})/.test(s)){ a.t += " " + s; a.u = l.length; }
+    if (a && max >= 90 && a.u >= max * .8 && !/[.;:!?]$/.test(a.t) && !IMG_FIM.test(a.t) && !/^(?:[-–•·*>»#|]|\d{1,2}[).]|\(?\d{1,2}\/\d{1,2})/.test(s)){ a.t += " " + s; a.u = l.length; }
     else out.push({ t: (/^\s{2,}\S/.test(l) ? "   " : "") + s, u: l.length }); });
   return out.map(q => q.t);
 }
@@ -13555,10 +13700,15 @@ function faTexto(p, k, n){
       else com.push(l); });
     /* a mesma informação duas vezes (a linha que o médico assistente escreveu na evolução e a do laudo que veio do extrator):
        sai da folha a linha cujas frases estão todas, palavra por palavra, dentro de outra linha do campo; se alguma frase
-       só existe nela ("Fração de ejeção 66%"), a linha fica. Só na folha: o campo da ficha não muda. */
+       só existe nela ("Fração de ejeção 66%"), a linha fica. Só na folha: o campo da ficha não muda.
+       Não vale entre exames diferentes (dois laudos normais têm o mesmo texto): duas linhas da importação ("- EXAME (data): …")
+       com cabeçalhos diferentes ficam as duas, e duas linhas com datas diferentes antes do ": " também. */
     const nf = t => normTxt(t).replace(/[^a-z0-9%,+]+/g, " ").trim(), corpo = l => { const i = l.indexOf(": "); return i > 0 && i < 90 ? l.slice(i + 2) : l; };
     const fr = l => corpo(l).split(/[.;]\s+/).map(nf).filter(x => x.length >= 12), N = com.map(nf);
-    const unicas = com.filter((l, i) => { const f = fr(l); return !(f.length && com.some((o, j) => j !== i && (N[j].length > N[i].length || (N[j].length === N[i].length && j < i)) && f.every(x => N[j].indexOf(x) >= 0))); });
+    const cabI = l => { const m = /^- (.+? \(\d{2}\/\d{2}\/\d{4}\)(?: · internação anterior)?): /.exec(l); return m ? m[1] : ""; };
+    const diaC = l => { const i = l.indexOf(": "), m = i > 0 && i < 90 ? /(\d{1,2})\/(\d{1,2})/.exec(l.slice(0, i)) : null; return m ? pad2(m[1]) + "/" + pad2(m[2]) : ""; };
+    const outro = (a, b) => (cabI(a) && cabI(b) && cabI(a) !== cabI(b)) || (diaC(a) && diaC(b) && diaC(a) !== diaC(b));   // linhas de exames diferentes
+    const unicas = com.filter((l, i) => { const f = fr(l); return !(f.length && com.some((o, j) => j !== i && !outro(l, o) && (N[j].length > N[i].length || (N[j].length === N[i].length && j < i)) && f.every(x => N[j].indexOf(x) >= 0))); });
     return J([...unicas, nlido.length && "Com laudo no MV, não lido na importação: " + nlido.join("; "), sem.length && "Sem laudo na ficha: " + sem.join("; ")]); }
   if (k === "lab") return J(faLinhas(v(cti || !adm ? "ec_lab" : "ext_lab")));
   if (k === "ef"){ if (adm) return "";
