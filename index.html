@@ -1396,7 +1396,112 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .fd-sn input{width:18px;height:18px;margin:0}
 .fd-sheet .fd-ativ{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;font-size:.9rem}
 .fd-sheet .fd-ativ b{color:var(--accent)}
+/* ---------- folha de avaliação (31/12/2026): o papel (também na prévia da tela) ---------- */
+#faMed{position:absolute;left:-10000px;top:0;visibility:hidden;pointer-events:none}
+.fa-pag{width:192mm;height:276mm;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden;font-family:Verdana,Geneva,sans-serif;font-size:var(--fa-pt,9pt);line-height:1.3;color:#000;background:#fff;text-align:left}
+.fa-pag.livre{height:auto;min-height:276mm;overflow:visible}
+.fa-pag *{box-sizing:border-box}
+.fa-cab{flex:0 0 auto;display:flex;justify-content:space-between;align-items:flex-end;gap:4mm;border-bottom:.5mm solid #1F3A5F;padding-bottom:.8mm;color:#1F3A5F;font-size:8pt}
+.fa-cab .t{display:flex;align-items:center;gap:3mm}
+.fa-cab b{font-size:11pt}
+.fa-cab.c b{font-size:9.5pt}
+.fa-marca{display:inline-flex;align-items:center;gap:1mm;font-weight:700;font-size:8pt}
+.fa-marca svg{width:4mm;height:4mm}
+.fa-id{flex:0 0 auto;display:grid;grid-template-columns:repeat(8,1fr);gap:.4mm 2mm;border:.25mm solid #9DB2CB;border-radius:1.2mm;padding:.8mm 1.6mm;margin-top:1.2mm}
+.fa-id>div{min-width:0}
+.fa-id .w3{grid-column:span 3}
+.fa-id .w8{grid-column:1/-1}
+.fa-id small{display:block;font-size:6pt;color:#4a5a6c;text-transform:uppercase;letter-spacing:.03em;line-height:1.2}
+.fa-id b{display:block;font-size:9pt;line-height:1.25;overflow-wrap:anywhere}
+.fa-corpo{flex:1 1 auto;min-height:0;overflow:hidden;display:flow-root}
+.fa-pag.livre .fa-corpo{overflow:visible}
+.fa-bl{margin-top:1.5mm}
+.fa-h{display:flex;justify-content:space-between;align-items:baseline;gap:3mm;background:#E3ECF5;color:#1F3A5F;font-weight:700;padding:.5mm 1.5mm;border-left:1mm solid #1F3A5F;font-size:.95em}
+.fa-h small{font-weight:400;font-size:.8em;color:#44556a;text-align:right}
+.fa-c{padding:.7mm 1.5mm 0}
+.fa-p{margin:0 0 .5mm;white-space:pre-wrap;overflow-wrap:anywhere}
+.fa-p.t{font-weight:700;margin-top:.4mm}
+.fa-p.s{padding-left:3.5mm}
+.fa-nota{margin:.4mm 0 0;font-size:.8em;color:#44556a}
+table.fa-t{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:.8mm;font-size:.93em}
+.fa-t th,.fa-t td{border:.2mm solid #A9B6C6;padding:.35mm 1mm;text-align:center;vertical-align:middle;overflow-wrap:anywhere;font-weight:400}
+.fa-t thead th{background:#EEF3F8;color:#1F3A5F;font-weight:700}
+.fa-t th.s{text-align:left;font-weight:700;color:#1B2A41}
+.fa-t th small{font-weight:400;font-size:.8em;color:#4a5a6c}
+.fa-t thead th small{display:block;line-height:1.1}
+.fa-sv th.s{width:24%}
+.fa-sv .mm{width:15%;color:#33465c;font-size:.92em}
+.fa-labw{display:flex;gap:3mm;align-items:flex-start}
+.fa-labw table{flex:1 1 0;min-width:0}
+.fa-lab th.s{width:30%}
+.fa-lab td.alt{font-weight:700;background:#FBEDEA}
+.fa-lab tr.g th,.fa-lab tr.g td{border-top:.45mm solid #6F839B}
+.fa-rx td{text-align:left;vertical-align:top;padding:.5mm 1.2mm}
+.fa-rx td.n{text-align:center;color:#4a5a6c}
+.fa-rx td.it{font-weight:700}
+.fa-rx tr.g td{background:#F1F5F9;color:#1F3A5F;font-weight:700}
+.fa-rx tr.c td{font-size:.86em;padding-top:.15mm;padding-bottom:.15mm}
+.fa-ls{padding:0 1mm}
+.fa-lin{height:7mm;border-bottom:.2mm solid #7d8b9b;display:flex;align-items:flex-end;gap:1.5mm;padding:0 .5mm .7mm;overflow:hidden;white-space:nowrap}
+.fa-lin span{color:#7d8b9b}
+.fa-q .fd-pag.fd-solto>*:first-child{margin-top:0}
+.fa-pe{flex:0 0 auto;display:flex;justify-content:space-between;gap:4mm;border-top:.2mm solid #B8C3D0;padding-top:.8mm;margin-top:1mm;font-size:6.5pt;color:#55606e}
+/* ---------- folha de avaliação: a tela (um quadro por bloco, com os botões de arranjo) ---------- */
+.fa-ed{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin:16px 0;padding:12px}
+.fa-eh{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.fa-eh>b{font-size:1.02rem;color:var(--accent)}
+.fa-st{flex:1 1 240px;font-size:.8rem;color:var(--muted);line-height:1.4}
+.fa-st.av{color:var(--coral)}
+.fa-arr{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:center;font-size:.78rem;color:var(--muted);margin-top:6px}
+.fa-lk{border:0;background:none;padding:6px 0;font:inherit;font-size:.78rem;color:var(--teal);text-decoration:underline;cursor:pointer}
+.fa-b{border:1px solid var(--line);border-radius:var(--radius);margin-top:10px;overflow:hidden}
+.fa-bh{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--band);padding:6px 8px}
+.fa-bh .t{flex:1 1 150px;min-width:0;font-weight:700;color:var(--accent);font-size:.9rem}
+.fa-xt{flex:1 1 150px;min-width:0;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:.88rem;font-weight:700;background:var(--field);color:var(--accent)}
+.fa-bh .pg{font-size:.7rem;color:var(--muted);white-space:nowrap}
+.fa-bh .pg.vz{color:var(--coral)}
+.fa-n{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.fa-n b{font-size:.74rem;font-weight:400;color:var(--muted);min-width:3.2em;text-align:center}
+.fa-mini{min-width:32px;height:32px;padding:0 6px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;font-size:.95rem;line-height:1;cursor:pointer}
+.fa-mini:disabled{opacity:.35;cursor:default}
+.fa-jt{font-size:.7rem;color:var(--muted)}
+.fa-jt.on{color:var(--accent);border-color:var(--accent);font-weight:700}
+.fa-bc{padding:8px}
+.fa-bc>.sub{margin:0 0 6px;font-size:.78rem}
+.fa-ta{display:block;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:.86rem;line-height:1.45;background:var(--field);color:var(--ink);resize:vertical;min-height:46px;overflow:hidden}
+.fa-edm{display:flex;gap:10px;align-items:center;font-size:.74rem;color:var(--muted);margin:4px 0 0}
+.fa-papel{background:#fff;color:#000;border:1px solid var(--line);border-radius:8px;padding:6px;overflow-x:auto;font-family:Verdana,Geneva,sans-serif;font-size:11px;line-height:1.3}
+.fa-papel table.fa-t{min-width:420px}
+.fa-papel .fa-labw{min-width:520px}
+.fa-rxe{display:grid;gap:4px}
+.fa-rxl{display:grid;grid-template-columns:auto 1.6em minmax(0,1fr) minmax(0,1fr) auto auto;gap:4px;align-items:center}
+.fa-rxl.g{grid-template-columns:auto minmax(0,1fr) auto;margin-top:6px}
+.fa-rxl input{min-width:0;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:.84rem;background:var(--field);color:var(--ink)}
+.fa-rxl.g input{font-weight:700;color:var(--accent);background:var(--band)}
+.fa-rxl .it{font-weight:700}
+.fa-rxl .n{text-align:center;font-size:.78rem;color:var(--muted)}
+.fa-mv{display:inline-flex;gap:2px}
+.fa-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.fa-add{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;font-size:.8rem;color:var(--muted)}
+.fa-add .btn,.fa-acts .btn,.fa-ctl .btn{min-height:36px;padding:6px 12px;font-size:.82rem}
+.fa-prev{background:#7c8896;border-radius:var(--radius);padding:8px;margin-top:10px;overflow:auto;max-height:82vh}
+.fa-prev .fa-pag{margin:0 auto 8px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.fa-ctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:.86rem;margin-top:8px}
+.fa-ed .fd-sheet.fd-solto{max-width:none;margin:0;box-shadow:none;border:0;padding:0}
+.fd-ant{margin-top:8px;font-size:.84rem}
+.fd-ant>summary{cursor:pointer;color:var(--muted)}
+@media (max-width:700px){
+  .fa-rxl{grid-template-columns:auto 1.4em minmax(0,1fr) auto}
+  .fa-rxl:not(.g) .fa-mv{grid-column:1;grid-row:1}
+  .fa-rxl:not(.g) .n{grid-column:2;grid-row:1}
+  .fa-rxl:not(.g) .it{grid-column:3/span 2;grid-row:1}
+  .fa-rxl:not(.g) .po{grid-column:2/span 3;grid-row:2}
+  .fa-rxl:not(.g) .fa-n{grid-column:3;grid-row:3;justify-self:end}
+  .fa-rxl:not(.g)>.fa-mini{grid-column:4;grid-row:3}
+  .fa-rxl:not(.g){padding-bottom:6px;border-bottom:1px dashed var(--line)}
+}
 @page folhadia{size:A4 portrait;margin:8mm}
+@page folhaav{size:A4 portrait;margin:10mm 9mm 9mm}
 
 /* ---------- impressão ---------- */
 @page exames{size:A4 landscape;margin:9mm 8mm}
@@ -1441,6 +1546,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   #fdPrint .fd-pag{page:folhadia}
   #fdPrint .mg-pac .fd-pag{page:folhamv}
   #fdPrint .ex-pac{page:exames;margin:0}
+  #fdPrint .fa-pag{page:folhaav;break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid}
+  #fdPrint .fa-pag:last-child{break-after:auto;page-break-after:auto}
   #fdPrint,#fdPrint *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body[data-view="ps"]{padding:0;margin:0;width:auto;min-width:0}
   #psPrint *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -1984,6 +2091,7 @@ body[data-view="list"] .bottom .in{max-width:960px}
 <div id="rxPrint"></div>
 <div id="psPrint"></div>
 <div id="fdPrint"></div>
+<div id="faMed" aria-hidden="true"></div>
 <div id="mgPrint"></div>
 <datalist id="rxFreqList"></datalist>
 
@@ -2288,7 +2396,7 @@ if (!Element.prototype.replaceChildren) {
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-31b";
+const APP_VERSAO = "2026-12-31c";
 // IA (Claude) no prontuário: desligada em 31/12/2026 (decisão do autor: a chave ANTHROPIC_API_KEY do Supabase vence nessa data
 // e não será renovada). Com false, nenhum botão nem janela de IA aparece e nenhuma chamada à função "ia" é feita: nem o "ping"
 // ao abrir a conta, nem a conferência de pendências na troca de plantão. O código e a função "ia" continuam guardados.
@@ -3963,7 +4071,7 @@ function importBackup(file){
         if (!p || typeof p.data !== "object") continue;
         const clean = {};
         for (const [k, v] of Object.entries(p.data)){
-          if (typeof v === "string") clean[k] = /^mv_(\w+_j|presc|interc|evol|enf|outras_evol|sv|bh)$/.test(k) ? v.slice(0, 200000) : v.slice(0, 10000);
+          if (typeof v === "string") clean[k] = /^(?:mv_(\w+_j|presc|interc|evol|enf|outras_evol|sv|bh)|fa_j)$/.test(k) ? v.slice(0, 200000) : v.slice(0, 10000);
           else if (Array.isArray(v)) clean[k] = v.filter(x => typeof x === "string").slice(0, 30);
         }
         const nid = store.patients[id] ? uid() : id;
@@ -7347,7 +7455,7 @@ const MV_ANT_ROT = /\s+(?=(?:[-•»#]\s*)?(?:muc|medica[cç][oõ]es(?: de uso [
 // ignorados até o próximo título do texto
 const MV_LIXO = /^(?:\*?\s*pontua[cç][aã]o (?:de )?(?:p[aá]dua|caprini)|protocolos multidisciplinares|avalia[cç][aã]o do risco|planejamento terap[eê]utico)/i;
 // linha nova (não é continuação da anterior): marcador, número, data, item ". " / "·" ou rótulo curto "ACV:", "MMII:"
-const MV_NOVO = /^\s*([-•»#·]|>\s*(?=[A-Za-zÀ-ú])|\.\s|\d{1,2}[).]\s|[a-e]\)\s|\(\d{1,2}\/\d{1,2}|\d{2}\/\d{2}\/\d{4}\s*[-–]|[A-ZÀ-Ú][A-Za-zÀ-ú]{1,5}\s?:\s)/;
+const MV_NOVO = /^\s*([-•»#·]|>\s*(?=[A-Za-zÀ-ú])|\.\s|\d{1,2}[).]\s|\d{1,2}\s+[-–]\s+(?=[A-Za-zÀ-ú])|(?:[Aa]presenta[cç][aã]o|[Ee]tiologias?|[Pp]roped[eê]utica|[Pp]lano)\s+[-–]\s|[a-e]\)\s|\(\d{1,2}\/\d{1,2}|\d{2}\/\d{2}\/\d{4}\s*[-–]|[A-ZÀ-Ú][A-Za-zÀ-ú]{1,5}\s?:\s)/;
 /* Limpa o texto copiado do MV com Ctrl+A (amostra do autor, 03/12/2026): tira o cabeçalho e o rodapé de cada página
    (que cortam frases ao meio), as linhas da assinatura digital e os campos vazios do formulário, e remonta os sinais
    vitais que vêm em colunas ("PA:", "FR:", … e depois "130/70", "20", … e as unidades).
@@ -7403,6 +7511,26 @@ const mvDataCurta = t => {   // "17/11" ou "17/11/26": ano atual (ou o anterior,
   return `${a}-${pad2(m[2])}-${pad2(m[1])}`;
 };
 // junta as linhas quebradas pelo MV: linha nova só quando começa com marcador, número, data ou depois de linha vazia
+/* texto do extrator (evolução real do autor, 31/12/2026): o formulário do MV corta as linhas longas na largura da caixa
+   (perto de 110 caracteres), no meio da frase; a continuação virava outra linha e ia para o campo errado ("- ECOTT …
+   Fração de Ejeção" numa linha e "67,45%." na outra). mvLarg: a largura do corte, medida em todos os textos da evolução
+   (a maior linha, se tiver 90 ou mais caracteres e houver pelo menos duas linhas "cheias", com 80% dela ou mais); sem
+   isso, 0 (texto sem corte). mvDesquebra: a linha cheia é colada à seguinte, a não ser que a seguinte comece como linha
+   nova (marcador, número, "|", data, rótulo curto ou subtópico). Na dúvida entre colar e não colar, cola: nada se perde. */
+const MV_QUEBRA_NOVO = /^(?:[-–•»#·|>*]|l\s+[A-ZÀ-Ú]|\d{1,2}\s*[).]\s|\d{1,2}\s+[-–]\s|[a-e]\)\s|\(\d{1,2}\/\d{1,2}|\d{2}\/\d{2}(?:\/\d{2,4})?\s*[-–:]|[A-ZÀ-Ú][A-Za-zÀ-ú]{1,12}\s?:\s|(?:apresenta[cç][aã]o|etiologias?|proped[eê]utica|plano|condutas?)\s+[-–]\s)/i;
+const mvLinLarg = l => l.replace(/\s+$/, "").length;
+function mvLarg(textos){
+  const ls = textos.flatMap(t => String(t == null ? "" : t).replace(/\r/g, "").split("\n")), W = ls.reduce((a, l) => Math.max(a, mvLinLarg(l)), 0);
+  return W >= 90 && ls.filter(l => mvLinLarg(l) >= W * .8).length >= 2 ? W : 0;
+}
+function mvDesquebra(txt, W){
+  const ls = String(txt == null ? "" : txt).replace(/\r/g, "").split("\n"); if (!W) return ls.join("\n");
+  const out = []; let cheia = false;
+  ls.forEach(l => { const r = l.replace(/\s+$/, ""), t = r.trim();
+    if (cheia && t && out.length && !MV_QUEBRA_NOVO.test(t)) out[out.length - 1] += " " + t; else out.push(r);
+    cheia = !!t && r.length >= W * .8; });
+  return out.join("\n");
+}
 function mvJunta(ls, modo){   // modo (importação do MV): 1 = cada linha do texto é uma linha (sem juntar); 2 = junta, mas "|" no começo abre linha
   const out = [];
   ls.forEach(l => {
@@ -7421,8 +7549,11 @@ const mvPara = its => its.map(x => x.t).join("\n").replace(/\n{3,}/g, "\n\n").tr
 const MV_SUB_EXTRA = ["apresentacao", "etiologia", "etiologias", "propedeutica", "propedeutica externa", "propedeutica interna", "plano", "plano de cuidados", "plano terapeutico", "conduta", "condutas", "transfusoes", "notas"];
 function mvSubNomes(fP){ return [...(fP ? subsOf(fP).map(([, l]) => normTxt(l)) : []), ...MV_SUB_EXTRA]; }
 function mvSubConhecido(t, fP){
-  const m = /^([^:]{1,40}):\s*(.*)$/.exec(t); if (!m) return null;
-  const n = normTxt(m[1]).trim(); return mvSubNomes(fP).includes(n) ? m : null;
+  const nomes = mvSubNomes(fP), m = /^([^:]{1,40}):\s*(.*)$/.exec(t);
+  if (m && nomes.includes(normTxt(m[1]).trim())) return m;
+  // traço no lugar dos dois-pontos: "Apresentação - texto", "Propedêutica - Externa - texto", "Plano - texto"
+  const q = /^([A-Za-zÀ-ú]+(?: de cuidados| terap[eê]utico)?)\s+[-–]\s+(?:(externa|interna)\s+[-–]\s+)?(.*)$/i.exec(t);
+  return q && nomes.includes(normTxt(q[1]).trim()) ? [t, q[1] + (q[2] ? " " + q[2].toLowerCase() : ""), q[3]] : null;
 }
 // "Título > Apresentação: … > Plano: …" ou "Título - Apresentação: …": separa o título dos subtópicos conhecidos escritos na mesma linha
 function mvProbCorta(t, fP){
@@ -7444,9 +7575,13 @@ function mvProbCorta(t, fP){
    exame físico, exames complementares e conduta do dia já separados (campos do formulário do MV) }. Com imp, o texto
    padrão ainda não editado conta como campo vazio e os exames complementares só acrescentam linhas. */
 // linha de exame laboratorial sem subtítulo (importação): começa pelo nome ou pela sigla de um exame de laboratório
-const MV_LAB = /^(?:\(\d{1,2}\/\d{1,2}[^)]*\)\s*-?\s*)?(?:hc|hmg|hemograma|hb|hgb|ht|leuco\w*|gl|plaq\w*|plq|pcr|ur|ureia|cr|creat\w*|na|k|mg|cl|cai|tgo|tgp|ast|alt|bt|bd|bi|fa|ggt|rni|inr|ttpa|gaso\w*|lac|lactato|alb\w*|ldh|cpk|tropo\w*|bnp|nt-?probnp|ferritina|eas|urina|laborat\w*|labs?|bioquimica|ionograma|coagulograma|tsh|t4l?|hba1c|glic\w*|vhs|procalcitonina|d-?dimero)\b\s*(?:\(|:|=|-?\d)/;
+const MV_LAB = /^(?:\(\d{1,2}\/\d{1,2}[^)]*\)\s*-?\s*)?(?:rl|rotina laboratorial|hc|hmg|hemograma|hb|hgb|ht|leuco\w*|gl|plaq\w*|plq|pcr|ur|ureia|cr|creat\w*|na|k|mg|cl|cai|tgo|tgp|ast|alt|bt|bd|bi|fa|ggt|rni|inr|ttpa|gaso\w*|lac|lactato|alb\w*|ldh|cpk|tropo\w*|bnp|nt-?probnp|ferritina|eas|urina|laborat\w*|labs?|bioquimica|ionograma|coagulograma|tsh|t4l?|hba1c|glic\w*|vhs|procalcitonina|d-?dimero)\b\s*(?:\(|:|=|-?\d)/;
 function mvParse(txt, p, opt){
   opt = opt || {};
+  if (opt.imp && opt.linhas){   // texto do extrator: desfaz o corte das linhas na largura do formulário do MV
+    const W = mvLarg([txt, ...Object.values(opt.secs || {})]);
+    if (W){ txt = mvDesquebra(txt, W); if (opt.secs){ const q = {}; Object.keys(opt.secs).forEach(k => { q[k] = opt.secs[k] == null ? opt.secs[k] : mvDesquebra(opt.secs[k], W); }); opt = Object.assign({}, opt, { secs: q }); } }
+  }
   const imp = !!opt.imp, J = ls => mvJunta(ls, imp ? (opt.linhas ? 1 : 2) : 0);
   const d = p.data, cti = p.tpl === "cti", adm = !cti && enfMom(d) === "Admissão";
   const model = modelOf(TPL[p.tpl], d), mk = new Set(), fk = {};
@@ -7460,12 +7595,14 @@ function mvParse(txt, p, opt){
     // "Lista de problemas/HMA" seguida de um CID ("M545 - DOR LOMBAR BAIXA"): é o campo do formulário do MV, não o texto
     if (/^lista de problemas\s*\/\s*hma\s*:?$/i.test(t)){ const nx = linhas.slice(i + 1).find(l => l.trim()); if (nx && /^[A-Z]\d{2,4}(?:\.\d)?\s*-\s*\S/.test(nx.trim())){ lixo = true; return; } }
     if (MV_LIXO.test(t) || (/^conduta do dia\s*:?$/i.test(t) && temTexto("cond"))){ lixo = true; return; }
-    const h = MV_TIT.find(([re]) => re.test(t));
+    let h = MV_TIT.find(([re]) => re.test(t)), tt = t;
+    // "l Contexto: …": um "l" (ou "I") digitado no lugar do "|" antes de um título conhecido (evolução real do autor, 31/12/2026)
+    if (!h && /^[lI]\s+[A-ZÀ-Ú]/.test(t)){ const t2 = t.replace(/^[lI]\s+/, ""), h2 = MV_TIT.find(([re]) => re.test(t2)); if (h2 && h2[1] !== "skip"){ h = h2; tt = t2; } }
     if (lixo){ if (!h || /^(cond|cdia|skip)$/.test(h[1])) return; lixo = false; }
     if (h){
       sec = h[1] === "cdia" ? "cond" : h[1]; secs[sec] = secs[sec] || [];
       if (h[2]) secs[sec].push(h[2]); else if (sec === "ec") secs.ec.push("e) Geral:");   // título "Exames complementares" fecha o subtítulo anterior
-      const m = t.match(h[0]); if (m[1] && m[1].trim()) secs[sec].push(m[1].trim()); return;
+      const m = tt.match(h[0]); if (m[1] && m[1].trim()) secs[sec].push(m[1].trim()); return;
     }
     // "# DIH: …", "# Peso ~130 kg" vão para a identificação; outras linhas "#" soltas (ex.: "# SAV") são marcações do autor
     if (/^\s*#/.test(raw) && sec !== "atb"){ if (/^(dih|peso|altura|leito)\b/i.test(t)) (secs.topo = secs.topo || []).push(t.replace(/^peso\s*~?\s*/i, "Peso: ").replace(/^dih\s*:?/i, "DIH:")); if (sec === "topo" || /^(dih|peso|altura|leito)\b/i.test(t)) return; }
@@ -7519,8 +7656,14 @@ function mvParse(txt, p, opt){
   // ficavam colados no título.) Problema novo só por linha numerada ("1." / "1)"); sem nenhuma linha numerada, cada item "-" é um
   // problema, como antes. Linha que não é subtópico conhecido fica no problema: na enfermaria, no último subtópico (ou em "Notas");
   // no CTI, à parte. Subtópicos conhecidos escritos na mesma linha do título ("Título > Apresentação: …") são separados (mvProbCorta).
-  const pLinhas = mvJunta((secs.prob || []).filter(l => !/^\s*(nome|idade|sexo|peso|leito)\s*:/i.test(l))).filter(({ t }) => t && !/^#/.test(t));
-  const numerada = pLinhas.some(({ t }) => /^\d{1,2}[).]\s*\S/.test(t)), comSubs = !!(fP && subsOf(fP).length);
+  // (31/12/2026, evolução real do autor) o problema também pode vir como "1 - Título", e o subtópico como "Apresentação - texto"
+  // ou "Propedêutica - Externa - texto"; no texto do extrator cada linha é uma linha (antes eram todas coladas num problema só)
+  const MV_PNUM = /^(\d{1,2})(?:[).]|\s+[-–](?=\s+[A-Za-zÀ-ú]))\s*(.+)$/;
+  const subPoe = (pr, l, v) => { let L = subSin(l), V = v; const n = normTxt(l).trim(), lista = fP ? subsOf(fP) : [], q = /^propedeutica (externa|interna)$/.exec(n);
+    if (q && !lista.some(([, sl]) => normTxt(sl) === n)){ const g = lista.find(([, sl]) => normTxt(sl) === "propedeutica"); if (g){ L = g[1]; V = (q[1] === "externa" ? "Externa: " : "Interna: ") + v; } }
+    const ja = pr.subs.find(x => normTxt(x[0]) === normTxt(L)); if (ja) ja[1] = [ja[1], V].filter(Boolean).join("\n"); else pr.subs.push([L, V]); };
+  const pLinhas = (imp ? J : mvJunta)((secs.prob || []).filter(l => !/^\s*(nome|idade|sexo|peso|leito)\s*:/i.test(l))).map(x => imp ? Object.assign(x, { t: x.t.replace(/^\|\s*/, "").replace(/\s*\|\s*$/, "") }) : x).filter(({ t }) => t && !/^#/.test(t));
+  const numerada = pLinhas.some(({ t }) => MV_PNUM.test(t)), comSubs = !!(fP && subsOf(fP).length);
   const soltaNo = (ult, t) => {   // linha do problema que não é subtópico
     if (!comSubs){ sobra("Problema " + probs.length, t); return; }
     const x = t.replace(/^[-•»>·.]\s*/, "- ");
@@ -7529,11 +7672,11 @@ function mvParse(txt, p, opt){
     sb[1] = (sb[1] ? sb[1] + "\n" : "") + (/^- /.test(x) ? x : "- " + x);
   };
   pLinhas.forEach(({ t }) => {
-    let m = /^(\d{1,2})[).]\s*(.+)$/.exec(t);
-    if (m){ const c = mvProbCorta(m[2], fP); probs.push({ t: c.t, subs: [] }); c.subs.forEach(([l, v]) => comSubs ? probs[probs.length - 1].subs.push([subSin(l), v]) : sobra("Problema " + probs.length, l + ": " + v)); return; }
+    let m = MV_PNUM.exec(t);
+    if (m){ const c = mvProbCorta(m[2], fP); probs.push({ t: c.t, subs: [] }); c.subs.forEach(([l, v]) => comSubs ? subPoe(probs[probs.length - 1], l, v) : sobra("Problema " + probs.length, l + ": " + v)); return; }
     const ult = probs[probs.length - 1];
-    m = /^[-•»>]\s*([^:]{1,40}):\s*(.*)$/.exec(t) || (ult && mvSubConhecido(t, fP));
-    if (m && ult && comSubs){ ult.subs.push([subSin(m[1].trim()), m[2].trim()]); return; }
+    m = (ult && mvSubConhecido(t.replace(/^[-•»>]\s*/, ""), fP)) || /^[-•»>]\s*([^:]{1,40}):\s*(.*)$/.exec(t);
+    if (m && ult && comSubs){ subPoe(ult, m[1].trim(), m[2].trim()); return; }
     // itens " . exame" ou "· …" embaixo de um subtópico ("- Propedêutica:") continuam nele, um por linha
     if (ult && ult.subs.length && /^[.·]\s/.test(t)){ const sb = ult.subs[ult.subs.length - 1]; sb[1] = (sb[1] ? sb[1] + "\n" : "") + t.replace(/^[.·]\s*/, "- "); return; }
     if (ult && (numerada || m || /^[.·]\s/.test(t))){ soltaNo(ult, t); return; }
@@ -7628,11 +7771,12 @@ function mvParse(txt, p, opt){
           for (let i = 1; i <= 40; i++) if (String(d[`evint_${i}`] || "").trim()) n = i; n = Math.max(n, 0);
           ent.forEach(x => { if (tem.has(x.t.trim()) || n >= 40) return; n++; d[`evint_${n}`] = x.t; d[`evint_${n}_d`] = x.dt; });
           d.evint_n = String(Math.max(n0, n)); } });
-    } else put(ach("evol"), opt.secs ? secs.evol.join("\n").trim() : mvPara(its), "Evolução diária");
+    } else put(ach("evol"), opt.secs ? secs.evol.map(l => l.replace(/^\s*\|\s*/, "")).join("\n").trim() : mvPara(its), "Evolução diária");   // sem o "|" do começo da linha (marca de título do autor)
   }
   // 8) exame físico (linhas "» Sistema: achados")
   const EX_SIG = [[/^(acv|ac|cv|aparelho cardiovascular)$/, "cardiovascular"], [/^(ar|ap|resp|aparelho respiratorio)$/, "respiratorio"], [/^(ad|abd|tgi|gi|aparelho digestivo)$/, "abdome"],
-    [/^(mmii|mmss|mmii e mmss|membros|ext|membros inferiores)$/, "extremidades"], [/^(sn|snc|neuro|nrl|exame neurologico)$/, "neurologico"], [/^(eg|ectoscopia|estado geral)$/, "ectoscopia"]];
+    [/^(mmii|mmss|mmii e mmss|membros|ext|membros inferiores)$/, "extremidades"], [/^(sn|snc|neuro|nrl|exame neurologico|an|aparelho neurologico)$/, "neurologico"], [/^(eg|ectoscopia|estado geral|exame fisico)$/, "ectoscopia"],
+    [/^(al|aparelho locomotor)$/, "extremidades"]];   // "AN:" e "AL:" (evolução real do autor, 31/12/2026): aparelho neurológico e locomotor
   /* importação do MV: linha do exame sem rótulo conhecido. Abdome, extremidades e neurológico pela 1ª palavra; antes do 1º
      sistema com rótulo ("ACV:", "AR:"), é a ectoscopia; depois, vai para "Outros" (nada se perde) */
   let efRot = false;
@@ -7641,7 +7785,7 @@ function mvParse(txt, p, opt){
     add(k, x, fk[k] ? fk[k].l : "Exame físico"); };
   J(secs.exame || []).forEach(({ t }) => {
     if (!t) return;
-    const m = /^[-•»]?\s*([^:]{2,40}):\s*(.*)$/.exec(t); if (!m){ if (imp) efLivre(t); else sobra("Exame", t); return; }
+    const m = (imp ? /^[-•»|]?\s*([^:]{2,40}):\s*(.*)$/ : /^[-•»]?\s*([^:]{2,40}):\s*(.*)$/).exec(t); if (!m){ if (imp) efLivre(t); else sobra("Exame", t); return; }
     const c0 = normTxt(m[1]).trim(), sg = EX_SIG.find(([re]) => re.test(c0)), c = sg ? sg[1] : c0, v = m[2].trim(), seg = v.split(/\s+\|\s+/); if (!v) return;
     if (/^dados vitais|^sinais vitais/.test(c)){ seg.forEach(x => { const q = /^([^:]+):\s*(.+)$/.exec(x); if (!q) return; const cc = normTxt(q[1]);
       if (cc === "pa"){ const pq = /(\d{2,3})\s*\/\s*(\d{2,3})/.exec(q[2]); if (pq){ put("pas", pq[1], "PA sistólica"); put("pad", pq[2], "PA diastólica"); } }
@@ -7672,8 +7816,12 @@ function mvParse(txt, p, opt){
       if (!porK.has(k)) porK.set(k, { rot, linhas: [] }); porK.get(k).linhas.push(...linhas); });
     porK.forEach((o, k) => rows.push({ id: k, ec: true, soma: true, fam: [k], rotulo: "Exames complementares › " + ((fk[k] && fk[k].l) || o.rot), resumo: o.linhas.join("\n"),
       vazio: () => String(d[k] == null ? "" : d[k]).trim() === "",
-      aplicar(){ const ja = new Set(String(d[k] || "").split("\n").map(l => l.trim())), falta = o.linhas.filter(l => !ja.has(l));
-        if (falta.length) d[k] = [String(d[k] || "").replace(/\s+$/, ""), ...falta].filter(Boolean).join("\n"); } }));
+      // linha da ficha que é só o começo de uma linha nova (a mesma linha, cortada na largura do formulário do MV numa importação anterior): trocada no lugar
+      junta(){ const at = String(d[k] || "").replace(/\s+$/, "").split("\n"), ja = new Set(at.map(l => l.trim())), falta = o.linhas.filter(l => !ja.has(l));
+        const resto = falta.filter(n => { const i = at.findIndex(l => l.trim().length >= 15 && l.trim().length < n.length && n.indexOf(l.trim()) === 0); if (i < 0) return true; at[i] = n; return false; });
+        return { at, falta, resto }; },
+      completa(){ const q = this.junta(); return q.falta.length > 0 && !q.resto.length; },   // só completa linhas cortadas: nada novo entra, nada é apagado
+      aplicar(){ const q = this.junta(); if (q.falta.length) d[k] = [...q.at, ...q.resto].filter((l, i, a) => l.trim() || (i > 0 && i < a.length - 1)).join("\n"); } }));
   } else {
   if (ecs.lab) put(ach("ec_lab", "ext_lab"), ecs.lab.filter(Boolean).map(x => x.replace(/^-\s*(?=\()/, "")).join("\n"), "Laboratoriais");
   if (ecs.img) put(ach("imagem", "ec_img", "ext_img"), ecs.img.join("\n").replace(/\n{3,}/g, "\n\n").trim(), "Imagem");
@@ -7684,7 +7832,8 @@ function mvParse(txt, p, opt){
   const conds = [];
   let cLs = J(secs.cond || []).filter(x => x.t);
   // importação do MV: 1ª linha sem marcador, terminada em ":" e seguida de itens ("Eu, …, CRM …:") é cabeçalho, não conduta
-  if (imp && cLs.length > 1 && /:\s*$/.test(cLs[0].t) && !/^[-•»]/.test(cLs[0].t) && /^[-•»]/.test(cLs[1].t)){ sobra("Conduta do dia – cabeçalho (não entra como conduta)", cLs[0].t); cLs = cLs.slice(1); }
+  // (31/12/2026) podem ser duas ou mais ("| Plano terapêutico:" e "Caso discutido com a preceptoria, que orienta:"): saem todas as do começo
+  while (imp && cLs.length > 1 && /:\s*$/.test(cLs[0].t) && !/^[-•»]/.test(cLs[0].t) && cLs.slice(1).some(x => /^[-•»]/.test(x.t)) && cLs.slice(0, cLs.findIndex(x => /^[-•»]/.test(x.t))).every(x => /:\s*$/.test(x.t))){ sobra("Conduta do dia – cabeçalho (não entra como conduta)", cLs[0].t); cLs = cLs.slice(1); }
   cLs.forEach(({ t, ind }) => {
     if (!t) return;
     const ehSub = /^»/.test(t) || (ind >= 2 && /^[-•]/.test(t) && conds.length);
@@ -9049,7 +9198,7 @@ function imgUnidades(exame, texto){
     if (IMG_FORA.test(l)){ u = null; return; }
     n++;
     const sa = imgSA(l), nl = sa.toLowerCase();
-    if (n <= 2 && !u && at === "s" && !/[:.]$/.test(l) && l.length <= 100 && (IMG_TIT.test(nl) || (ex && nl === ex))) return;   // título do exame
+    if (n <= 2 && !u && at === "s" && !/[.]$/.test(l) && l.length <= 100 && (IMG_TIT.test(nl) || (ex && nl.replace(/\s*:$/, "") === ex)) && (!/:$/.test(l) || (l === l.toUpperCase() && !IMG_SEC.some(([, re]) => re.test(sa))))) return;   // título do exame (em maiúsculas, também com ":" no fim)
     const h = IMG_SEC.map(([k, re]) => [k, re.exec(sa)]).find(([, m]) => m);
     if (h){
       const r = l.slice(h[1][0].length).trim();
@@ -9126,7 +9275,7 @@ const IMG_ECO = [
 ].map(([n, r, un]) => [n, new RegExp("(^|[^\\/\\w])(" + r + ")([^\\d\\n.;,\\/]{0,45}?)([<>]?\\s?\\d{1,3}(?:[.,]\\d{1,2})?)(\\s?(?:mm ?hg|ml\\/m[2²]|g\\/m[2²]|cm\\/s|m\\/s|mm|cm|ml|g|%)(?![a-z\\/]))?", "gi"), new RegExp("^(?:" + un + ")$", "i")]);
 function imgParEco(T){
   const S = imgSA(T), usados = new Set(), out = [], fe = []; let m;
-  const reFe = /(?:fracao de ejecao|\bfe(?:ve)?\b)([^\d%\n.;]{0,70}?)(\d{1,2}(?:[.,]\d)?(?:\s?(?:-|–|a)\s?\d{1,2})?)\s*%/gi;
+  const reFe = /(?:fracao de ejecao|\bfe(?:ve)?\b)([^\d%\n.;]{0,70}?)(\d{1,2}(?:[.,]\d{1,2})?(?:\s?(?:-|–|a)\s?\d{1,2})?)\s*%/gi;
   while ((m = reFe.exec(S))){
     const fim = m.index + m[0].length, met = /(simpson|teich?holz|biplanar|cubo|visual|3d)/i.exec(m[1]) || /^\s*\(?(?:pelo metodo de |metodo de |por )?(simpson|teich?holz|biplanar|cubo|visual|3d)/i.exec(S.slice(fim, fim + 40));
     usados.add(m.index + m[0].length - m[0].replace(/^[\s\S]*?(?=\d)/, "").length);
@@ -9182,7 +9331,33 @@ function imgJunta(ls){
   });
   return imgJuntaFr(ps);
 }
+/* Laudo de vários exames num texto só (TC de tórax + abdome + pelve; laudo real do autor, 31/12/2026: a conclusão do
+   1º exame era seguida do título, da técnica e dos achados do 2º, e tudo saía como "conclusão"). O título do exame
+   seguinte, em maiúsculas (numa linha própria depois de um fim de frase, ou no meio da linha antes de texto em
+   minúsculas), abre outra parte; cada parte é resumida sozinha e os resumos são juntados. */
+function imgPartes(texto){
+  let t = String(texto == null ? "" : texto).replace(/\r/g, "");
+  t = t.replace(/(^|\n|[.;]\s+)([A-ZÀ-Ú][A-ZÀ-Ú\/+\- ]{8,90}?)(:?)[ \t]+(?=[A-ZÀ-Ú][a-zà-ú])/g, (m, a, tit) =>
+    IMG_TIT.test(imgSA(tit).toLowerCase()) && tit.trim().split(/\s+/).length <= 9 ? a.replace(/[ \t]+$/, "") + (a.trim() ? "\n" : "") + tit.trim() + "\n" : m);
+  const partes = [[]]; let ant = "", n = 0;
+  t.split("\n").forEach(l => {
+    const x = l.trim(), sd = x.replace(/\s*:$/, "");
+    if (!x){ ant = ""; partes[partes.length - 1].push(l); return; }
+    n++;
+    const tit = n > 1 && sd.length <= 80 && sd === sd.toUpperCase() && /[A-ZÀ-Ú]{3}/.test(sd) && !/\d/.test(sd) && !/[.;,]$/.test(sd) && sd.split(/\s+/).length <= 9
+      && IMG_TIT.test(imgSA(sd).toLowerCase()) && !IMG_SEC.some(([, re]) => re.test(imgSA(x))) && (!ant || /[.;:!?]$/.test(ant));
+    if (tit && partes[partes.length - 1].some(q => q.trim().length >= 25)) partes.push([sd]); else partes[partes.length - 1].push(l);
+    ant = x;
+  });
+  return partes.map(p => p.join("\n"));
+}
 function imgResumo(exame, texto){
+  const ps = imgPartes(texto); if (ps.length < 2) return imgResumo1(exame, ps[0]);
+  const VAZIO = "Sem alterações descritas no laudo.", rs = ps.map(p => imgResumo1(exame, p).trim()).filter(Boolean);
+  const com = rs.filter(r => r !== VAZIO).filter((r, i, a) => a.indexOf(r) === i);
+  return com.length ? com.map(r => /[.!?]$/.test(r) ? r : r + ".").join(" ") : rs.length ? VAZIO : "";
+}
+function imgResumo1(exame, texto){
   const us = imgUnidades(exame, texto), nome = normTxt(imvS(exame) + " " + String(texto || "").split("\n").slice(0, 3).join(" "));
   const tipo = /eco(?:doppler)?cardiogra|eco ?doppler ?cardio|\becott\b|\becote\b|\beco\b.{0,20}trans(?:tor|esof)/.test(nome) ? "eco" : /cintil|cintigraf|\bspect\b|renograma/.test(nome) ? "cint" : /manometri/.test(nome) ? "mano" : "";
   const fr = ok => us.filter(u => ok(u.s)).reduce((a, u) => a.concat(imgFrases(u.t)), []);
@@ -9194,7 +9369,7 @@ function imgResumo(exame, texto){
   // conclusão do laudo ou, sem ela, as frases que descrevem alteração
   let corpo;
   if (C.length){
-    const k = C.filter(f => !/:$/.test(f)).map(f => [f, imgTipoFrase(f)]), alt = k.filter(([, t]) => t === "a" || t === "m");
+    const k = C.filter(f => !/:$/.test(f)).filter(f => { const s = imgSA(f).toLowerCase(); return !(IMG_TEC.test(s) && !IMG_TEC_NAO.test(s)); }).map(f => [f, imgTipoFrase(f)]), alt = k.filter(([, t]) => t === "a" || t === "m");
     corpo = (alt.length ? alt : k).map(([f]) => f);
     if (!corpo.length) corpo = C;
     if (tipo === "eco") corpo = imgEcoAchados(F, corpo).filter(f => !corpo.includes(f)).concat(corpo);
@@ -9383,10 +9558,12 @@ function imvEvolFicha(c, evs, o){
   r.rows.filter(serve).forEach(x => {
     const fam = x.fam || x.ks || [], mid = x.fam ? x.id : x.ks.join(",");
     const vazio = x.vazio(), padrao = vazio && !x.fam && x.ks.some(k => imvS(d[k])), doMv = !vazio && !!M0[mid] && M0[mid] === marca(fam);
-    const row = { rotulo: de + x.rotulo, resumo: x.resumo, vazio: () => vazio || doMv,
+    const comp = !vazio && !doMv && !!x.completa && x.completa();
+    const row = { rotulo: de + x.rotulo, resumo: x.resumo, vazio: () => vazio || doMv || comp,
       aplicar(){ x.aplicar(); const M = imvEvM(d); M[mid] = marca(fam); d.mv_ev_m = JSON.stringify(M); if (ref) d.mv_ev_ref = ref; } };
     if (vazio) row.acrescenta = padrao ? "Entra no lugar do texto padrão, que não foi editado" : "Entra porque este campo está vazio na ficha";
     else if (doMv) row.acrescenta = x.soma ? "Acrescenta as linhas que faltam (o campo veio de uma evolução do MV e não foi mudado)" : "Substitui o que veio de uma evolução do MV antes (você não mudou este campo)";
+    else if (comp) row.acrescenta = "Completa as linhas que vieram cortadas numa importação anterior (nada é apagado)";
     else row.ja = x.soma ? "Já tem texto na ficha: marque para acrescentar as linhas que faltam (nada é apagado)" : "Já preenchido na ficha: marque para substituir";
     c.rows.push(row);
   });
@@ -10260,7 +10437,7 @@ $("#mgDlgBody").addEventListener("click", e => {
   else if (b.dataset.mgum) mgImprime([b.dataset.mgum]);
   else if (b.dataset.mgtodos) mgImprime(mgDlgIds);
   else if (b.dataset.mgfd){
-    fdSel = new Set(mgDlgIds); fdOpt.fd = true; fdOpt.mg = true;
+    fdSel = new Set(mgDlgIds); fdOpt.fa = false; fdOpt.fd = true; fdOpt.mg = true;
     $("#mgDlg").close(); if ($("#imvDlg").open) $("#imvDlg").close();
     setView("fd"); window.scrollTo(0, 0);
   }
@@ -12798,7 +12975,7 @@ $("#btnSaPrint").addEventListener("click", () => { saveNow(); doPrint(); });
    cada paciente, com os exames escolhidos em Extração › Montar a impressão.
    ===================================================================== */
 const fdEd = new Map();   // "pid:campo" → texto digitado (só na memória da tela)
-let fdSel = new Set(), fdOpt = { i: true, s: true, b: true, ex: false, dias: 7, fd: true, mg: false }, fdExCache = new Map(), fdOcupado = false;
+let fdSel = new Set(), fdOpt = { i: true, s: true, b: true, ex: false, dias: 7, fa: true, fd: false, mg: false }, fdExCache = new Map(), fdOcupado = false;
 const fdLeitoN = d => { const l = String(d.leito || ""); return /^\d+$/.test(l) ? Number(l) : 999; };
 const fdPacs = () => Object.entries(store.patients).filter(([, p]) => p.tpl === "cti" || p.tpl === "enf")
   .sort(([, a], [, b]) => (a.tpl === b.tpl ? 0 : a.tpl === "cti" ? -1 : 1) || fdLeitoN(a.data || {}) - fdLeitoN(b.data || {}) || ptLabel(a).localeCompare(ptLabel(b), "pt-BR"));
@@ -12872,10 +13049,20 @@ function renderFd(){
   const blOn = fdBlOn(), puxa = ["i", "s", "b"].filter(k => blOn[k]), junta = mgMais().length > 0;
   box.replaceChildren(
     el("div", { class: "fd-top" },
-      el("p", { class: "sub", text: "Uma folha A4 por paciente: Identificação, Situação e Background puxados da ficha (pode editar aqui); Avaliação e Recomendação para digitar ou escrever à mão no papel ou no tablet. Cada bloco pode sair da folha, e a avaliação pode ir junto com os dados do MV, numa folha só (em “O que imprimir”). O que for digitado aqui não fica guardado." }),
+      el("p", { class: "sub", text: "Folha de avaliação: uma folha por paciente com o que a ficha e o MV têm do caso (problemas, contexto, antecedentes, evolução, interconsultas, exames, antimicrobianos, prescrição, sinais vitais, condutas) e o espaço para a avaliação do dia. Marque os pacientes; embaixo, cada folha pode ser arrumada antes de imprimir." }),
       pacs.length ? el("div", { class: "fd-gs" }, grupo("cti", "CTI"), grupo("enf", "Enfermaria")) : el("p", { class: "sub", text: "Nenhum paciente do CTI ou da enfermaria." }),
       el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "O que imprimir" })),
-        el("div", { class: "opts" }, chk("fd", "Folha diária (avaliação do paciente)"), chk("mg", "Folha geral do MV (dados importados: sinais vitais, balanço, prescrição, interconsultas, imagem)")),
+        el("div", { class: "opts" }, chk("fa", "Folha de avaliação (uma só por paciente: ficha, MV, exames e avaliação do dia)")),
+        fdOpt.fa ? el("div", { class: "fa-ctl" },
+          el("span", { class: "fa-n" }, "Letra da folha ", el("button", { class: "fa-mini", type: "button", "data-fa": "pt:-1", "aria-label": "Diminuir a letra da folha", disabled: faPt() <= FA_PT[0] ? true : null, text: "−" }),
+            el("b", { text: String(faPt()).replace(".", ",") + " pt" }), el("button", { class: "fa-mini", type: "button", "data-fa": "pt:1", "aria-label": "Aumentar a letra da folha", disabled: faPt() >= FA_PT[1] ? true : null, text: "+" })),
+          el("span", {}, el("label", { for: "fdDias", text: "Exames do Biomega: últimos " }),
+            el("select", { id: "fdDias" }, ...[3, 7, 14, 30, 60].map(n => el("option", { value: String(n), text: n + " dias", selected: fdOpt.dias === n ? true : null })))),
+          el("button", { class: "btn", type: "button", "data-fa": "busca", disabled: sel.length && !fdOcupado && session && bioCred() ? null : true, text: "Buscar os exames agora" })) : null,
+        fdOpt.fa ? el("p", { class: "sub", text: "Em cada folha, aqui embaixo: ↑ ↓ mudam a ordem dos blocos, × tira o bloco, − + mudam o tamanho, e os textos podem ser editados (a edição vale só para a folha; a ficha e os dados do MV não mudam). Bloco sem conteúdo não sai no papel. Os exames são buscados no Biomega ao imprimir" +
+          (!session ? "; para isso, entre na conta." : !bioCred() ? "; para isso, faça antes uma busca na Extração marcando “lembrar” a senha do portal." : ".") + " Se você imprime duas páginas por folha de papel, aumente a letra." }) : null,
+        el("details", { class: "fd-ant", open: fdOpt.fd || fdOpt.mg ? true : null }, el("summary", { text: "Modelos antigos (folha diária e folha geral do MV)" }),
+          el("div", { class: "opts" }, chk("fd", "Folha diária (avaliação do paciente)"), chk("mg", "Folha geral do MV (dados importados: sinais vitais, balanço, prescrição, interconsultas, imagem)"))),
         fdOpt.mg ? mgSecChecks() : null,
         fdOpt.mg ? el("p", { class: "sub", text: "Os textos da folha geral (problemas, contexto, condutas e pendências, planos do dia, prescrição, interconsultas e imagem) podem ser editados na própria folha, aqui embaixo; a edição fica guardada na ficha só para esta folha. " + (fdOpt.fd ? "A folha geral sai junto, logo depois da folha diária de cada paciente" : "A folha geral sai") + (junta ? " (com a avaliação marcada, para todos os marcados; as seções do MV só para quem tem dados importados: " : ", e só para quem tem dados importados do MV (") + sel.filter(id => mgTem(store.patients[id])).length + " de " + sel.length + " marcados)." }) : null,
         fdOpt.mg && fdOpt.fd && junta ? el("p", { class: "sub fd-av", text: "A avaliação está marcada na folha geral e a folha diária também está marcada: para sair uma folha só por paciente, desmarque “Folha diária (avaliação do paciente)”." }) : null),
@@ -12892,23 +13079,24 @@ function renderFd(){
       fdOpt.fd && puxa.length ? el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "Folha diária: puxar da ficha" })),
         el("div", { class: "opts" }, ...puxa.map(k => chk(k, k === "i" ? "Identificação" : k === "s" ? "Situação" : "Background"))),
         el("button", { class: "btn", type: "button", "data-fdacao": "recarrega", text: "Desfazer as edições (voltar ao que está na ficha)" })) : null,
-      el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: "Exames laboratoriais" })),
-        el("div", { class: "opts" }, chk("ex", "Incluir uma folha de exames depois de cada paciente (A4 deitada)")),
+      el("fieldset", { class: "fd-g" }, el("legend", {}, el("span", { text: fdOpt.fa ? "Folha extra de exames" : "Exames laboratoriais" })),
+        el("div", { class: "opts" }, chk("ex", fdOpt.fa ? "Incluir também a folha completa de exames depois de cada paciente (A4 deitada, com as culturas)" : "Incluir uma folha de exames depois de cada paciente (A4 deitada)")),
         fdOpt.ex ? el("div", { class: "fd-exo" },
-          el("label", { for: "fdDias", text: "Buscar os últimos " }),
-          el("select", { id: "fdDias" }, ...[3, 7, 14, 30, 60].map(n => el("option", { value: String(n), text: n + " dias", selected: fdOpt.dias === n ? true : null }))),
+          fdOpt.fa ? null : el("label", { for: "fdDias", text: "Buscar os últimos " }),
+          fdOpt.fa ? null : el("select", { id: "fdDias" }, ...[3, 7, 14, 30, 60].map(n => el("option", { value: String(n), text: n + " dias", selected: fdOpt.dias === n ? true : null }))),
           el("p", { class: "sub", text: jan ? "Exames escolhidos (Extração › Montar a impressão): " + res + "." : "Nenhum exame escolhido em Extração › Montar a impressão: a folha leva todos os exames e culturas do período." }),
           !session ? el("p", { class: "sub fd-av", text: "Para buscar os exames, entre na conta." }) : !bioCred() ? el("p", { class: "sub fd-av", text: "Para buscar os exames daqui, faça antes uma busca na Extração marcando “lembrar” a senha do portal." }) : null,
           el("p", { class: "sub", text: "Os pacientes sem o prontuário do Biomega na ficha ficam sem a folha de exames." })) : null),
-      el("div", { class: "fd-acts" }, el("button", { class: "btn primary", type: "button", id: "fdGo", disabled: sel.length && !fdOcupado && (fdOpt.fd || fdOpt.mg || fdOpt.ex) ? null : true, text: sel.length > 1 ? `Gerar PDF / imprimir todos (${sel.length})` : `Gerar PDF / imprimir (${sel.length})` }),
+      el("div", { class: "fd-acts" }, el("button", { class: "btn primary", type: "button", id: "fdGo", disabled: sel.length && !fdOcupado && (fdOpt.fa || fdOpt.fd || fdOpt.mg || fdOpt.ex) ? null : true, text: sel.length > 1 ? `Gerar PDF / imprimir todos (${sel.length})` : `Gerar PDF / imprimir (${sel.length})` }),
         el("span", { class: "sub", id: "fdMsg" })),
-      sel.length > 1 ? el("p", { class: "sub", text: "Para imprimir separado, use “Imprimir só este paciente”, em cima da folha de cada um." }) : null),
-    ...sel.flatMap(id => [sel.length > 1 && (fdOpt.fd || fdOpt.mg || fdOpt.ex) ? el("div", { class: "fd-um" }, el("b", { text: ptLabel(store.patients[id]) }),
+      sel.length > 1 ? el("p", { class: "sub", text: fdOpt.fa ? "Para imprimir separado, use “Imprimir só este”, em cima da folha de cada um." : "Para imprimir separado, use “Imprimir só este paciente”, em cima da folha de cada um." }) : null),
+    ...sel.flatMap(id => [fdOpt.fa ? faEditor(id) : null, !fdOpt.fa && sel.length > 1 && (fdOpt.fd || fdOpt.mg || fdOpt.ex) ? el("div", { class: "fd-um" }, el("b", { text: ptLabel(store.patients[id]) }),
         el("button", { class: "btn", type: "button", "data-fdum": id, disabled: fdOcupado ? true : null, text: "Imprimir só este paciente" })) : null,
       fdOpt.fd ? fdFolhaTela(id) : null,
       fdOpt.mg ? (mgVale(store.patients[id]) ? mgSecao(store.patients[id], 12, id) : el("p", { class: "sub fd-av", text: ptLabel(store.patients[id]) + ": sem dados importados do MV (não sai a folha geral)." })) : null].filter(Boolean)));
   mgEdAjusta(box);
   fdConfLogo(0);
+  if (fdOpt.fa){ faAjusta(box); faConfLogo(0); }
 }
 // folha de um paciente na tela (editável)
 function fdFolhaTela(id, on, solto){
@@ -13007,7 +13195,7 @@ function fdConfere(){
 const fdConfLogo = ms => { clearTimeout(fdConfT); fdConfT = setTimeout(fdConfere, ms); };
 function fdDigita(e){
   const t = e.target, k = t.dataset && t.dataset.fdk; if (!k) return;
-  fdEd.set(k, t.value); if (e.currentTarget.id === "fd") fdConfLogo(900);
+  fdEd.set(k, t.value); if (e.currentTarget.id === "fd"){ fdConfLogo(900); if (fdOpt.fa) faConfLogo(900); }
   e.currentTarget.querySelectorAll("[data-fdk]").forEach(o => { if (o !== t && o.dataset.fdk === k) o.value = t.value; });
   fdAutoTodos(e.currentTarget, k);
 }
@@ -13078,7 +13266,7 @@ function fdMontaPrint(so, quieto){   // so = id de um paciente ("Imprimir só es
   const jan = exFolhaJan(), res = exFolhaResumo(jan), em = new Date(), semEx = [], blOn = fdBlOn();
   out.replaceChildren(...ids.flatMap(id => {
     const p = store.patients[id];
-    const fs = [fdOpt.fd ? fdPagina(id, blOn) : null, fdOpt.mg && mgVale(p) ? mgSecao(p, 12) : null].filter(Boolean);
+    const fs = [...(fdOpt.fa ? faPaginas(id).pags : []), fdOpt.fd ? fdPagina(id, blOn) : null, fdOpt.mg && mgVale(p) ? mgSecao(p, 12) : null].filter(Boolean);
     if (!fdOpt.ex) return fs;
     const x = fdExCache.get(id + ":" + fdOpt.dias + ":" + String(p.data.bio_pront || "").replace(/\D/g, ""));
     if (!x || !x.u){ semEx.push(ptLabel(p) + (x && x.erro ? " (" + x.erro.replace(/\.$/, "") + ")" : "")); return fs; }   // sem exames: não gasta folha
@@ -13209,13 +13397,531 @@ function fdPagEnf(id, txt, bl, hoje, on, solto){
 }
 async function fdGerar(so){
   const ids = fdPacs().map(([id]) => id).filter(id => so ? id === so && fdSel.has(id) : fdSel.has(id)); if (!ids.length) return;
-  fdOcupado = true; clearTimeout(fdConfT); const go = $("#fdGo"); if (go) go.disabled = true;   // o aviso das linhas não remonta a folha durante a impressão
-  try { if (fdOpt.ex) await fdExames(ids); fdMontaPrint(so); fdImprimindo = true; window.print(); }
-  finally { fdOcupado = false; if (view === "fd"){ const g = $("#fdGo"); if (g) g.disabled = false; } }
+  fdOcupado = true; clearTimeout(fdConfT); clearTimeout(faConfT); const go = $("#fdGo"); if (go) go.disabled = true;   // o aviso das linhas não remonta a folha durante a impressão
+  const lab = fdOpt.fa && faQuerLab(ids) && ids.some(id => !faLabEx(id));   // folha de avaliação: os exames são buscados no Biomega ao imprimir
+  try { if (fdOpt.ex || lab) await fdExames(ids); fdMontaPrint(so); fdImprimindo = true; window.print(); }
+  finally { fdOcupado = false; if (view === "fd"){ const g = $("#fdGo"); if (g) g.disabled = false; if (lab) renderFd(); } }
 }
 let fdImprimindo = false;
 // Ctrl+P na tela da folha diária: monta com o que já foi buscado
-window.addEventListener("beforeprint", () => { clearTimeout(fdConfT); if (view === "fd" && !fdImprimindo) fdMontaPrint(); fdImprimindo = false; });
+window.addEventListener("beforeprint", () => { clearTimeout(fdConfT); clearTimeout(faConfT); if (view === "fd" && !fdImprimindo) fdMontaPrint(); fdImprimindo = false; });
+
+
+/* =====================================================================
+   FOLHA DE AVALIAÇÃO (pedido do autor, 31/12/2026)
+   Uma folha só por paciente, no lugar da folha diária + folha geral do MV: o que a ficha e o MV têm do caso, na ordem
+   do raciocínio (quem é, por que internou, antecedentes, evolução, interconsultas, exames, antimicrobianos, prescrição,
+   sinais vitais, último exame físico, condutas e pendências) e o espaço para a avaliação do dia. Nada é interpretado:
+   os textos são os da ficha e do MV, só arrumados em blocos.
+   - Cada bloco sobe, desce, sai, volta e muda de tamanho; os textos são editáveis na tela (a edição fica na ficha, em
+     fa_j, só para esta folha: os campos do prontuário e os dados do MV não mudam); dá para criar blocos próprios
+     (texto ou linhas em branco). A prescrição é uma tabela no desenho da folha da aba Prescrição, com as linhas
+     editáveis (ordem, texto, altura, tirar e pôr).
+   - O site divide a folha em páginas A4 (faPaginas): bloco pequeno não é cortado, bloco longo continua na folha
+     seguinte com o título repetido, e o que sobra da última folha vira linhas no último bloco de linhas.
+   - Arranjo (ordem, blocos, tamanhos): o padrão de cada módulo fica no aparelho (store.settings.faLay); o que o autor
+     muda na folha de um paciente vale para ele (fa_j.l) até "Usar este arranjo em todos".
+   - Exames laboratoriais: buscados no Biomega ao imprimir (fdExames, só na memória); sem a busca, o campo
+     Laboratoriais da ficha.
+   fa_j = { l: [[bloco, 1|0, tamanho]], x: { chave: [título, "t"|"l"] }, e: { bloco: [texto, marca da origem] },
+            rx: { b: marca da origem, r: [["g"|"i", texto, posologia, altura]] } }
+   ===================================================================== */
+const FA_BL = { prob: ["Lista de problemas", "t"], ctx: ["Contexto da internação", "t"], ant: ["Antecedentes", "t"], evo: ["Evolução", "t"],
+  itc: ["Interconsultas e intercorrências", "t"], lab: ["Exames laboratoriais", "lab"], img: ["Exames de imagem", "t"], atb: ["Antimicrobianos e culturas", "t"],
+  rx: ["Prescrição do MV", "rx"], sv: ["Sinais vitais e balanço hídrico (MV)", "sv"], ef: ["Exame físico da última evolução", "t"],
+  cond: ["Condutas e pendências da última evolução", "t"], av: ["Avaliação do dia", "av"], rec: ["Recomendação · condutas do dia", "l"],
+  ativ: ["Atividades concluídas e assinatura", "ativ"] };
+const FA_ORD = ["prob", "ctx", "ant", "evo", "itc", "lab", "img", "atb", "rx", "sv", "ef", "cond", "av", "rec", "ativ"];
+// tamanho de cada bloco: [de início, mínimo, máximo, o que conta]
+const FA_N = { evo: [3, 1, 40, "registros"], itc: [3, 1, 30, "interconsultas"], lab: [4, 1, 10, "datas"], sv: [6, 2, 12, "medidas"], rec: [8, 0, 40, "linhas"] };
+// blocos que, de início, não são divididos entre duas folhas (o autor muda em cada bloco, botão "inteiro")
+const FA_JUNTO = { prob: 1, ant: 1, lab: 1, atb: 1, sv: 1, ef: 1, cond: 1 };
+const FA_PT = [7, 11, 9];   // letra da folha, em pt: mínimo, máximo, de início
+const faPt = () => { const n = Number(store.settings && store.settings.faPt); return n >= FA_PT[0] && n <= FA_PT[1] ? n : FA_PT[2]; };
+const faJ = d => { const o = mvJ(d, "fa_j"); return o && !Array.isArray(o) ? o : {}; };
+const faMod = p => p.tpl === "cti" ? "cti" : "enf";
+const faModRot = p => p.tpl === "cti" ? "CTI" : "Enfermaria";
+function faGrava(pid, f){
+  const p = store.patients[pid]; if (!p) return; const o = faJ(p.data); f(o);
+  ["e", "x"].forEach(k => { if (o[k] && !Object.keys(o[k]).length) delete o[k]; });
+  if (Object.keys(o).length) p.data.fa_j = JSON.stringify(o).slice(0, 190000); else delete p.data.fa_j;
+  changed(pid);
+}
+const faXLimpa = o => { const r = {}; if (o && typeof o === "object") Object.keys(o).forEach(k => { const x = o[k];
+  if (/^x[a-z0-9]{4,20}$/.test(k) && Array.isArray(x)) r[k] = [imvS(x[0]).slice(0, 80) || "Bloco", x[1] === "l" ? "l" : "t"]; }); return r; };
+const faTipo = (k, x) => FA_BL[k] ? FA_BL[k][1] : x && x[k] ? x[k][1] : "";
+const faNome = (k, x) => FA_BL[k] ? FA_BL[k][0] : x && x[k] ? x[k][0] : k;
+// o bloco tem tamanho para mudar? (evolução: só o CTI, que tem um registro por dia; interconsultas: só a enfermaria, que tem a aba)
+function faNdef(k, x, p){
+  if (k === "evo" && p && p.tpl !== "cti") return null;
+  if (k === "itc" && p && p.tpl === "cti") return null;
+  return FA_N[k] || (x && x[k] && x[k][1] === "l" ? [5, 1, 40, "linhas"] : null);
+}
+function faLayLimpa(l, x){
+  const out = [], vis = new Set();
+  (Array.isArray(l) ? l : []).forEach(it => { if (!Array.isArray(it)) return; const k = String(it[0] || "");
+    if (vis.has(k) || !faTipo(k, x)) return; vis.add(k);
+    const N = faNdef(k, x), n = Number(it[2]);
+    out.push([k, it[1] ? 1 : 0, N ? (Number.isFinite(n) ? Math.min(N[2], Math.max(N[1], Math.round(n))) : N[0]) : 0, it[3] == null ? (FA_JUNTO[k] ? 1 : 0) : it[3] ? 1 : 0]); });
+  FA_ORD.forEach(k => { if (!vis.has(k)) out.push([k, 1, FA_N[k] ? FA_N[k][0] : 0, FA_JUNTO[k] ? 1 : 0]); });
+  return out;
+}
+/* arranjo que vale para o paciente: o dele, se tiver; senão o padrão do módulo */
+function faLay(p){
+  const J = faJ(p.data), S = (store.settings && store.settings.faLay && store.settings.faLay[faMod(p)]) || {};
+  const proprio = Array.isArray(J.l), x = proprio ? faXLimpa(J.x) : faXLimpa(S.x);
+  return { l: faLayLimpa(proprio ? J.l : S.l, x), x, proprio };
+}
+function faMuda(pid, f){   // muda o arranjo deste paciente, a partir do que vale hoje para ele
+  const p = store.patients[pid]; if (!p) return; const L = faLay(p), l = L.l.map(q => q.slice()), x = Object.assign({}, L.x);
+  if (f(l, x) === false) return;
+  faGrava(pid, o => { o.l = l; o.x = x; });
+}
+/* linhas de um texto da ficha para a folha: a linha cortada pela largura do formulário do MV volta para a anterior (a anterior
+   é uma linha "cheia", não termina frase, e a seguinte não começa com marcador); o resto fica como está. Recuo de 2 ou mais
+   espaços vira o recuo da folha */
+function faLinhas(t){
+  const ls = String(t == null ? "" : t).replace(/\r/g, "").split("\n").map(q => q.replace(/\s+$/, "")), out = [];
+  const max = Math.max(0, ...ls.map(q => q.length));
+  ls.forEach(l => { const s = l.trim(); if (!s) return; const a = out[out.length - 1];
+    if (a && max >= 90 && a.u >= max * .8 && !/[.;:!?]$/.test(a.t) && !/^(?:[-–•·*>»#|]|\d{1,2}[).]|\(?\d{1,2}\/\d{1,2})/.test(s)){ a.t += " " + s; a.u = l.length; }
+    else out.push({ t: (/^\s{2,}\S/.test(l) ? "   " : "") + s, u: l.length }); });
+  return out.map(q => q.t);
+}
+const faUma = t => faLinhas(t).map(q => q.replace(/^\s*[-•·*]\s+/, "").trim()).filter(Boolean).join("; ");
+const faCampo = (p, k) => { try { return modelOf(TPL[p.tpl], p.data || {}).flatMap(sec => (sec.groups || []).flatMap(g => (g.rows || []).flat())).find(f => f && f.k === k) || null; } catch (e){ return null; } };
+// o campo sem o texto padrão ainda não editado (o exame normal padrão não vai para a folha)
+const faSemStd = (p, k) => { const t = imvS((p.data || {})[k]); if (!t) return ""; const f = faCampo(p, k);
+  return f && f.std != null && mgNorm(stdOf(f, p.data || {})) === mgNorm(t) ? "" : t; };
+// linha de exame de imagem sem laudo, como a importação do MV escreve: "- EXAME — SITUAÇÃO (solicitado …; realizado …) · pedido N"
+const FA_IMG_SIT = /^-\s+(.+?)\s+—\s+[^()]*\(([^()]*)\)(\s*·\s*internação anterior)?\s*·\s*pedido\s+\S+$/;
+const FA_ITC_TIT = /^\s*(?:[-–•»|#>]\s*)*(?:condutas?|planos?|plano terap[eê]utico|sugest(?:[aã]o|[oõ]es)|sugiro|orienta[cç](?:[aã]o|[oõ]es)|recomenda[cç](?:[aã]o|[oõ]es)|parecer|impress[aã]o(?: diagn[oó]stica)?|conclus[aã]o|cd)\s*[:\-–]/i;
+/* texto de origem de um bloco de texto (da ficha e do MV, como estão escritos) */
+function faTexto(p, k, n){
+  const d = p.data || {}, cti = p.tpl === "cti", v = q => imvS(d[q]), adm = !cti && enfMom(d) === "Admissão";
+  const J = a => a.filter(Boolean).join("\n");
+  const lista = q => mgOl(d, q, 30).map(o => "• " + o.t + o.subs.map(y => "\n   – " + y).join("")).join("\n");
+  if (k === "prob"){
+    const fP = cti ? null : faCampo(p, "prob"), out = []; let num = 0;
+    for (let i = 1; i <= (fP && fP.n ? fP.n : 12); i++){
+      const t = mvProbCorta(v(`prob_${i}`), null).t;
+      if (fP ? !probFilled(fP, d, i) : !t) continue;
+      out.push(`${++num}) ${t || (adm ? "Situação a esclarecer" : "(problema sem título)")}`);
+      if (fP) subsDe(fP, d, i).forEach(([sk, sl]) => { const q = v(`prob_${i}_${sk}`); if (q) out.push(`   – ${sl}: ${faUma(q)}`); });
+    }
+    return out.join("\n");
+  }
+  if (k === "ctx") return J([!cti && v("motivo") && "Motivo da internação: " + faUma(v("motivo")), ...faLinhas(v(cti ? "motivo" : "contexto"))]);
+  if (k === "ant") return cti
+    ? J([v("comorb") && "Comorbidades: " + faUma(v("comorb")), v("meds") && "Medicações de uso contínuo: " + faUma(v("meds")),
+        d.alergias_sn === "Sim" ? "Alergias: " + (v("alergias") || "sim") : d.alergias_sn === "Não" ? "Alergias: nega" : "", v("social") && "Social: " + faUma(v("social"))])
+    : J([v("comorb") && (adm ? "HPP: " : "Comorbidades: ") + faUma(v("comorb")), v("muc") && "Medicações de uso contínuo: " + faUma(v("muc")), v("alergias") && "Alergias: " + faUma(v("alergias")),
+        v("cirurgias") && "Cirurgias e internações prévias: " + faUma(v("cirurgias")), v("hf") && "História familiar: " + faUma(v("hf")), v("hse") && "História social: " + faUma(v("hse")), v("habitos") && "Hábitos: " + faUma(v("habitos"))]);
+  if (k === "atb"){
+    const uso = []; for (let i = 1; i <= 10; i++){ const nome = v(`atbs_${i}_nome`), d1 = v(`atbs_${i}_d1`); if (!nome) continue;
+      const dia = diaDe(d1); uso.push(nome + (psDm(d1) ? ` (${dia ? "D" + dia + ", " : ""}desde ${psDm(d1)})` : "")); }
+    const prev = psAtbTxt(d, "atbp"), cult = cti ? faLinhas(v("culturas")) : [];
+    return J([uso.length && "Em uso: " + uso.join(" + "), prev && "Prévios: " + prev, cult.length && "Culturas:", ...cult.map(q => "   " + q.trim())]);
+  }
+  if (k === "evo"){
+    if (!cti){ const t = adm ? "" : faSemStd(p, "evol"); return J(faLinhas(t)); }
+    const ev = []; for (let i = 1; i <= 40; i++){ const t = v(`evint_${i}`); if (t) ev.push({ dt: v(`evint_${i}_d`), t }); }
+    ev.sort((a, b) => (a.dt || "").localeCompare(b.dt || ""));
+    const hoje = faSemStd(p, "cti_evol");
+    return J([...ev.slice(-Math.max(1, n || 3)).flatMap(q => faLinhas(q.t).map((l, i) => i ? "   " + l.trim() : (q.dt ? brDate(q.dt).slice(0, 5) + " – " : "") + l.trim())),
+      hoje && "Evolução do dia (ficha): " + faLinhas(hoje).join(" ")]);
+  }
+  if (k === "itc"){
+    if (cti) return J(faLinhas(v("mv_interc")));
+    const its = []; for (let i = 1; i <= icN(d); i++){ const t = v(`itc_${i}_txt`); if (t) its.push({ esp: v(`itc_${i}_esp`), dt: v(`itc_${i}_dt`), t }); }
+    its.sort((a, b) => (a.dt || "").localeCompare(b.dt || ""));
+    return its.slice(-Math.max(1, n || 3)).map(q => { const ls = faLinhas(q.t), i = ls.findIndex((l, j) => j > 0 && FA_ITC_TIT.test(l));
+      return [(q.esp || "Interconsulta") + (q.dt ? " (" + brDate(q.dt) + ")" : "") + (i > 0 ? " · a partir de “" + ls[i].replace(/^\s*(?:[-–•»|#>]\s*)*/, "").split(/[:\-–]/)[0].trim() + "” (o começo fica na aba Interconsultas):" : ":"),
+        ...(i > 0 ? ls.slice(i) : ls).map(l => "   " + l.trim())].join("\n"); }).join("\n");
+  }
+  if (k === "img"){ const sem = [], com = [];
+    faLinhas(v(cti ? "imagem" : adm ? "ext_img" : "ec_img")).forEach(l => { const m = FA_IMG_SIT.exec(l.trim());
+      if (m) sem.push(m[1].trim() + (/realizado (\d{2}\/\d{2})/.test(m[2]) ? " (" + /realizado (\d{2}\/\d{2})/.exec(m[2])[1] + ")" : /solicitado (\d{2}\/\d{2})/.test(m[2]) ? " (pedido em " + /solicitado (\d{2}\/\d{2})/.exec(m[2])[1] + ")" : "") + (m[3] ? ", internação anterior" : ""));
+      else com.push(l); });
+    /* a mesma informação duas vezes (a linha que o médico assistente escreveu na evolução e a do laudo que veio do extrator):
+       sai da folha a linha cujas frases estão todas, palavra por palavra, dentro de outra linha do campo; se alguma frase
+       só existe nela ("Fração de ejeção 66%"), a linha fica. Só na folha: o campo da ficha não muda. */
+    const nf = t => normTxt(t).replace(/[^a-z0-9%,+]+/g, " ").trim(), corpo = l => { const i = l.indexOf(": "); return i > 0 && i < 90 ? l.slice(i + 2) : l; };
+    const fr = l => corpo(l).split(/[.;]\s+/).map(nf).filter(x => x.length >= 12), N = com.map(nf);
+    const unicas = com.filter((l, i) => { const f = fr(l); return !(f.length && com.some((o, j) => j !== i && (N[j].length > N[i].length || (N[j].length === N[i].length && j < i)) && f.every(x => N[j].indexOf(x) >= 0))); });
+    return J([...unicas, sem.length && "Sem laudo na ficha: " + sem.join("; ")]); }
+  if (k === "lab") return J(faLinhas(v(cti || !adm ? "ec_lab" : "ext_lab")));
+  if (k === "ef"){ if (adm) return "";
+    return J([["ef_geral", "Ectoscopia"], ["ef_acv", "Cardiovascular"], ["ef_ar", "Respiratório"], ["ef_abd", "Abdome"], ["ef_ext", "Extremidades"], ["ef_neuro", "Neurológico"], ["ef_outros", "Outros"]]
+      .map(([q, r]) => { const t = faSemStd(p, q); return t && r + ": " + faLinhas(t).join(" "); })); }
+  if (k === "cond"){ const c = lista(cti || !adm ? "cdl" : "cond"), pe = lista("pend"); return J([c, pe && "Pendências:\n" + pe]); }
+  return "";
+}
+/* texto que vai para a folha: o editado, se houver; senão o de origem */
+function faTxtDe(p, k, n){ const e = (faJ(p.data).e || {})[k]; return Array.isArray(e) && typeof e[0] === "string" ? e[0] : faTexto(p, k, n); }
+function faEdGrava(pid, k, txt){   // texto igual ao de origem = sem edição
+  const p = store.patients[pid]; if (!p) return;
+  const it = faLay(p).l.find(q => q[0] === k), base = mgNorm(faTexto(p, k, it ? it[2] : 0)); txt = mgNorm(txt).slice(0, 20000);
+  faGrava(pid, o => { o.e = o.e || {}; if (txt === base) delete o.e[k]; else o.e[k] = [txt, mgMarcaTxt(base)]; });
+}
+// parágrafos de um texto: "1) título" em negrito, recuo para subtópicos, rótulo ("Comorbidades:") e data em negrito
+function faPs(t){
+  return String(t == null ? "" : t).replace(/\r/g, "").split("\n").map(l => l.replace(/^(\s*)\|\s*/, "$1")).filter(l => l.trim()).map(l => { const s = l.trim(), sub = /^\s{2,}/.test(l) || /^–\s/.test(s);
+    const m = /^(\d{2}\/\d{2}(?:\/\d{4})?\s+[–-])(\s.*)$/.exec(s) || (/^•/.test(s) ? null : /^((?:–\s+)?[^:.;!?]{1,59}[^:.;!?\d]:)(\s.*)?$/.exec(s));   // item de lista ("• Mantenho …: se febre…") não tem rótulo
+    return el("p", { class: "fa-p" + (/^\d{1,2}[).]\s/.test(s) ? " t" : "") + (sub ? " s" : "") }, ...(m ? [el("b", { text: m[1] }), m[2] || ""] : [s])); });
+}
+/* ---------- sinais vitais do MV: uma linha por sinal (o MV manda o mesmo sinal com dois nomes, ex.: "F.C." e "FRQP (M2BR)";
+   as medidas são as do MV, sem conversão), PA numa linha só, as últimas n medidas nas colunas ---------- */
+const FA_SV = [["pas", /^(?:p\.?a\.?s\.?$|pressao arterial sist|pa sist)/], ["pad", /^(?:p\.?a\.?d\.?$|pressao arterial diast|pa diast)/], ["pam", /^(?:p\.?a\.?m\.?$|pressao arterial media)/],
+  ["fc", /^(?:f\.?c\.?$|frqp$|frequencia cardiaca|freq\.? ?card|pulso)/], ["fr", /^(?:f\.?r\.?$|frqr$|frequencia respiratoria|freq\.? ?resp)/],
+  ["temp", /^(?:temp|tpm$|t\.?ax)/], ["spo2", /^(?:spo2|sat$|saturacao)/], ["glic", /^(?:glic|hgt$|dextro)/]];
+const FA_SV_ROT = { pa: "PA", pas: "PAS", pad: "PAD", pam: "PAM", fc: "FC", fr: "FR", temp: "Temp.", spo2: "SpO2", glic: "Glicemia" };
+const faSvNorm = t => mgSemAc(t).replace(/\s*\(.*\)\s*$/, "").trim();
+function faSvChave(x){
+  const g = faSvNorm(x.g), nm = faSvNorm(x.n), a = FA_SV.find(q => (g && q[1].test(g)) || (nm && q[1].test(nm)));
+  return a ? { k: a[0], rot: FA_SV_ROT[a[0]] } : { k: "o:" + (g || nm), rot: imvS(x.g) || imvS(x.n) };
+}
+function faSvTab(d, n){
+  const S = mvSvDados(d); if (!S) return null;
+  const L = new Map();
+  S.s.forEach(x => { const a = faSvChave(x); let o = L.get(a.k); if (!o) L.set(a.k, o = { k: a.k, rot: a.rot, u: imvS(x.u).toLowerCase(), m: new Map() });
+    x.m.forEach(q => { const l = o.m.get(q[0]) || [], val = imvN(q[1]); if (l.indexOf(val) < 0) l.push(val); o.m.set(q[0], l); }); });
+  const pas = L.get("pas"), pad = L.get("pad");
+  if (pas && pad){ const m = new Map(); [...new Set([...pas.m.keys(), ...pad.m.keys()])].forEach(h => m.set(h, [((pas.m.get(h) || ["?"])[0]) + "x" + ((pad.m.get(h) || ["?"])[0])]));
+    L.delete("pas"); L.delete("pad"); L.set("pa", { k: "pa", rot: "PA", u: pas.u, m }); }
+  const ordem = ["pa", "pas", "pad", "pam", "fc", "fr", "temp", "spo2", "glic"], pos = k => ordem.indexOf(k) < 0 ? 99 : ordem.indexOf(k);
+  const linhas = [...L.values()].map((o, i) => [o, i]).sort((a, b) => pos(a[0].k) - pos(b[0].k) || a[1] - b[1]).map(q => q[0]);
+  const cmp = (a, b) => mvHoraOrd(a) < mvHoraOrd(b) ? -1 : mvHoraOrd(a) > mvHoraOrd(b) ? 1 : 0;
+  const todas = [...new Set(linhas.flatMap(o => [...o.m.keys()]))].sort(cmp), cols = todas.slice(-Math.max(2, n || 6));
+  const dia = h => (/^(\d{2}\/\d{2})\/\d{4}\s/.exec(h) || ["", ""])[1], hora = h => (/(\d{2}:\d{2})$/.exec(h) || ["", h])[1];
+  const num = o => [...o.m.values()].flat().map(q => Number(String(q).replace(",", "."))).filter(q => isFinite(q));
+  if (todas.length === 1) return el("p", { class: "fa-p" }, el("b", { text: "Sinais vitais (" + mvHoraTxt(todas[0]) + "):" }), " " + linhas.map(o => o.rot + " " + o.m.get(todas[0]).join(" / ") + (o.u ? " " + o.u : "")).join(" · "));
+  return el("table", { class: "fa-t fa-sv" },
+    el("thead", {}, el("tr", {}, el("th", { class: "s", text: "Sinal" }),
+      ...cols.map((h, i) => el("th", {}, dia(h) && (i === 0 || dia(cols[i - 1]) !== dia(h)) ? el("small", { text: dia(h) }) : null, hora(h))), el("th", { class: "mm", text: "Mín – máx" }))),
+    el("tbody", {}, ...linhas.map(o => { const ns = o.k === "pa" ? [] : num(o), tem = cols.some(h => o.m.has(h)), ult = tem ? "" : [...o.m.keys()].sort(cmp).pop();
+      return el("tr", {}, el("th", { class: "s" }, o.rot, o.u ? el("small", { text: " " + o.u }) : null, ult ? el("small", { class: "u", text: " · último: " + o.m.get(ult).join(" / ") + " (" + mvHoraTxt(ult) + ")" }) : null),
+        ...cols.map(h => el("td", { text: o.m.has(h) ? o.m.get(h).join(" / ") : "" })),
+        el("td", { class: "mm", text: ns.length > 1 ? imvN(Math.min(...ns)) + " – " + imvN(Math.max(...ns)) : "" })); })));
+}
+/* balanço hídrico do MV: um dia por coluna, como veio (os dias não são somados); com um dia só, uma linha */
+function faBh(d){
+  const B = mvJ(d, "mv_bh_j"); if (!B) return null;
+  const ml = q => q == null || q === "" ? "—" : imvN(q) + " mL";
+  const ds = Array.isArray(B.ds) ? B.ds.filter(q => q && typeof q === "object" && imvS(q.data)) : [];
+  const si = B.si == null || B.si === "" ? "" : " · saldo da internação: " + ml(B.si);
+  if (ds.length < 2) return el("p", { class: "fa-p" }, el("b", { text: "Balanço hídrico" + (imvS(B.data) ? " de " + imvS(B.data).slice(0, 5) : "") + ":" }), " ganhos " + ml(B.g) + " · perdas " + ml(B.p) + " · saldo do dia " + ml(B.sd) + si);
+  return el("div", { class: "fa-bhp" }, el("table", { class: "fa-t fa-sv" },
+    el("thead", {}, el("tr", {}, el("th", { class: "s", text: "Balanço hídrico" }), ...ds.map(q => el("th", { text: imvS(q.data).slice(0, 5) })))),
+    el("tbody", {}, ...[["Ganhos", "g"], ["Perdas", "p"], ["Saldo do dia", "sd"]].map(([r, k]) => el("tr", {}, el("th", { class: "s", text: r }), ...ds.map(q => el("td", { text: q.sem ? "—" : ml(q[k]) })))))),
+    el("p", { class: "fa-nota", text: "Cada coluna é o total daquele dia no MV; os dias não são somados" + si + "." }));
+}
+/* ---------- exames do Biomega (buscados ao imprimir; só na memória): tabela com as últimas n datas ---------- */
+const FA_LAB_FORA = new Set(["VCM", "HCM", "RDW", "Eos", "Baso", "Mono", "Meta", "Mielo", "Promielo", "Blastos", "BI"]);
+const faLabEx = id => { const p = store.patients[id]; return fdExCache.get(id + ":" + fdOpt.dias + ":" + String((p.data || {}).bio_pront || "").replace(/\D/g, "")) || null; };
+function faLabTab(id, n){
+  const x = faLabEx(id); if (!x || !x.u) return null;
+  const jan = exFolhaJan();
+  const filtro = jan ? exFiltroFolha(jan, x.u) : sr => (exGrupo(sr.sigla) < EX_GRUPOS.length - 1 || sr.sigla === "PCR" || sr.sigla === "Lactato") && !FA_LAB_FORA.has(sr.sigla) ? sr.pontos : [];
+  const sel = exSerie(x.u.resultados).map(s => ({ s, pts: filtro(s) })).filter(q => q.pts.length)
+    .sort((a, b) => exPos(a.s.sigla) - exPos(b.s.sigla) || (a.s.sigla < b.s.sigla ? -1 : a.s.sigla > b.s.sigla ? 1 : 0));
+  const dts = new Map(); sel.forEach(q => q.pts.forEach(pt => dts.set(pt.data, pt.ord)));
+  const cols = [...dts].sort((a, b) => a[1] - b[1]).map(q => q[0]).slice(-Math.max(1, n || 4));
+  const lin = sel.filter(q => q.pts.some(pt => cols.indexOf(pt.data) >= 0)); if (!lin.length) return null;
+  const tab = l => el("table", { class: "fa-t fa-lab" },
+    el("thead", {}, el("tr", {}, el("th", { class: "s", text: "Exame" }), ...cols.map(c => el("th", { text: c.slice(0, 5) })))),
+    el("tbody", {}, ...l.map(({ s, pts }, i) => el("tr", { class: i && exGrupo(s.sigla) !== exGrupo(l[i - 1].s.sigla) ? "g" : null },
+      el("th", { class: "s" }, s.sigla, s.unidade ? el("small", { text: " " + s.unidade }) : null),
+      ...cols.map(c => { const pt = pts.find(q => q.data === c); if (!pt) return el("td", { text: "" });
+        const tx = exTxt(pt.texto); return el("td", { class: pt.alterado ? "alt" : null, text: (tx.length > 14 ? exNum(pt.valor) + "…" : tx) + (pt.alterado ? "*" : "") }); })))));
+  const duas = lin.length > 8 && cols.length <= 5, meio = Math.ceil(lin.length / 2);
+  return { no: el("div", { class: "fa-labw" + (duas ? " c2" : "") }, ...(duas ? [tab(lin.slice(0, meio)), tab(lin.slice(meio))] : [tab(lin)])), datas: cols.length, alt: lin.some(q => q.pts.some(pt => pt.alterado && cols.indexOf(pt.data) >= 0)) };
+}
+/* ---------- prescrição do MV: linhas da tabela (categoria ou item), as do MV ou as editadas nesta folha ---------- */
+function faRxBase(d){
+  const R = rxMvDados(d); if (!R) return null; const F = rxFh(d, R), rows = [];
+  if (F) F.itens.filter(b => MG_RX_FORA_CAT.indexOf(b.categoria) < 0).forEach(b => { rows.push(["g", b.titulo + (b.sigla ? " (" + b.sigla + ")" : ""), "", 0]);
+    b.linhas.forEach(l => { const k = l.indexOf(" — "); rows.push(["i", k < 0 ? l : l.slice(0, k), k < 0 ? "" : l.slice(k + 3), 0]); }); });
+  else R.rs.forEach(r => r.gs.forEach(g => { if (MG_RX_FORA.test(mgSemAc(g.g))) return; const its = g.its.filter(q => !q.st && !MG_RX_FORA.test(mgSemAc(q.tp))); if (!its.length) return;
+    rows.push(["g", g.g, "", 0]); its.forEach(q => rows.push(["i", q.t, rxmPos(q), 0])); }));
+  return { rows, ref: R.ref };
+}
+const faRxLimpa = r => (Array.isArray(r) ? r : []).filter(Array.isArray).slice(0, 200).map(q => [q[0] === "g" ? "g" : "i", String(q[1] == null ? "" : q[1]).slice(0, 300), String(q[2] == null ? "" : q[2]).slice(0, 300), Math.max(-1, Math.min(4, Math.round(Number(q[3]) || 0)))]);
+function faRxDados(d){
+  const B = faRxBase(d), J = faJ(d).rx, ed = !!(J && Array.isArray(J.r));
+  if (!B && !ed) return null;
+  const base = B ? B.rows : [];
+  return { rows: ed ? faRxLimpa(J.r) : base, base, ed, velho: ed && !!B && imvS(J.b) !== mgMarcaTxt(JSON.stringify(base)), ref: B ? B.ref : "" };
+}
+function faRxSalva(pid, rows){
+  const p = store.patients[pid]; if (!p) return; const B = faRxBase(p.data), base = B ? B.rows : [];
+  rows = faRxLimpa(rows);
+  faGrava(pid, o => { if (JSON.stringify(rows) === JSON.stringify(base)) delete o.rx; else o.rx = { b: mgMarcaTxt(JSON.stringify(base)), r: rows }; });
+}
+/* ---------- blocos de um paciente para o papel: { k, tit, extra, atoms, wrap, inteiro, lin } ----------
+   atoms = pedaços que não se dividem (parágrafo, linha da tabela, linha em branco); wrap = a moldura de um grupo de pedaços */
+const faLin = t => el("div", { class: "fa-lin" }, el("span", { text: "•" }), t || "");
+function faBlocos(id){
+  const p = store.patients[id], d = p.data || {}, L = faLay(p), out = [];
+  const caixa = els => el("div", { class: "fa-c" }, ...els);
+  L.l.forEach(([k, on, n, junto]) => { if (!on) return;
+    const tipo = faTipo(k, L.x), tit = faNome(k, L.x), b = { k, tit, extra: "", atoms: [], wrap: caixa, inteiro: false, junto: !!junto, lin: false };
+    if (tipo === "t"){ b.atoms = faPs(faTxtDe(p, k, n)); }
+    else if (tipo === "l"){ const tx = k === "rec" ? String(fdTxt(id, "r") || "").split("\n").map(q => q.replace(/^\s*(?:[-•·*]|\d+[.)])\s*/, "").trim()).filter(Boolean) : [];
+      b.atoms = Array.from({ length: Math.max(n, tx.length) }, (_, i) => faLin(tx[i])); b.lin = true; b.minLin = tx.length; b.wrap = els => el("div", { class: "fa-ls" }, ...els); }
+    else if (tipo === "lab"){ const T = faLabTab(id, n);
+      if (T){ b.atoms = [T.no]; b.extra = "Biomega · últimas " + T.datas + (T.datas === 1 ? " data" : " datas") + (T.alt ? " · * = sinalizado pelo laboratório" : ""); }
+      else { b.atoms = faPs(faTxtDe(p, k, n)); if (b.atoms.length) b.extra = "campo Laboratoriais da ficha"; } }
+    else if (tipo === "rx"){ const X = faRxDados(d); if (X && X.rows.length){ let num = 0;
+        b.atoms = X.rows.map(r => r[0] === "g" ? (num = 0, el("tr", { class: "g", "data-cola": "1" }, el("td", { colspan: "3", text: r[1] })))
+          : el("tr", { class: r[3] < 0 ? "c" : null, style: r[3] > 0 ? `height:${(5 + r[3] * 4.5).toFixed(1)}mm` : null }, el("td", { class: "n", text: String(++num) }), el("td", { class: "it", text: r[1] }), el("td", { text: r[2] })));
+        b.wrap = els => el("table", { class: "fa-t fa-rx" }, el("colgroup", {}, ...[5, 45, 50].map(w => el("col", { style: `width:${w}%` }))),
+          el("thead", {}, el("tr", {}, ...["#", "Item", "Dose, via e frequência"].map(h => el("th", { text: h })))), el("tbody", {}, ...els));
+        b.extra = "cópia do MV" + (X.ref ? " de " + X.ref : "") + " para conferência · não vale como prescrição" + (X.ed ? " · editada nesta folha" : ""); } }
+    else if (tipo === "sv"){ const t = faSvTab(d, n), bh = faBh(d); b.atoms = [t, bh].filter(Boolean); const S = mvSvDados(d); if (t && S && S.ref) b.extra = "medidas lançadas no MV até " + S.ref; }
+    else if (tipo === "av"){ b.atoms = [fdPagina(id, { a: true }, true)]; b.inteiro = true; b.wrap = els => el("div", { class: "fa-q" }, ...els); b.semTit = true; }
+    else if (tipo === "ativ"){ b.atoms = [fdPagina(id, { at: true }, true)]; b.inteiro = true; b.wrap = els => el("div", { class: "fa-q" }, ...els); b.semTit = true; }
+    if (b.atoms.length) out.push(b);
+  });
+  return out;
+}
+/* uma página A4 da folha: cabeçalho (na primeira, com a identificação), corpo e rodapé */
+function faPag(id, p, n, total){
+  const d = p.data || {}, cti = p.tpl === "cti", v = k => imvS(d[k]), rot = [v("leito") && "Leito " + v("leito"), v("nome")].filter(Boolean).join(" · ") || ptLabel(p);
+  const cel = (l, val, w) => el("div", { class: w || null }, el("small", { text: l }), el("b", { text: val || "—" }));
+  const dd = cti && CALC.dcti(d), idade = v("idade") ? (/anos?$/i.test(v("idade")) ? v("idade") : v("idade") + " anos") : "", pp = cti ? CALC.pp(d) : "";
+  const S = mvSvDados(d), R = rxMvDados(d), ref = (S && S.ref) || (R && R.ref) || "";
+  const marca = el("span", { class: "fa-marca" }); marca.innerHTML = FD_LOGO + "<span>Anamnesia</span>";
+  const corpo = el("div", { class: "fa-corpo" });
+  const pag = el("section", { class: "fa-pag", style: `--fa-pt:${faPt()}pt`, "data-fapg": id },
+    ...(n > 1 ? [el("div", { class: "fa-cab c" }, el("b", { text: rot }), el("span", { text: "continuação · " + brDate(todayISO()) }))]
+      : [el("div", { class: "fa-cab" }, el("span", { class: "t" }, el("b", { text: "Folha de avaliação · " + faModRot(p) }), marca), el("span", { text: (ref ? "MV: " + ref + " · " : "") + "emitida em " + brDate(todayISO()) })),
+        el("div", { class: "fa-id" }, cel(cti ? "Box" : "Leito", v("leito")), cel("Nome", v("nome"), "w3"), cel("Idade / sexo", [idade, d.sexo === "F" ? "F" : d.sexo === "M" ? "M" : ""].filter(Boolean).join(" · ")),
+          cel(cti ? "Admissão SCBH" : "Admissão", brDate(v("adm_hosp"))), cti ? cel("Admissão CTI", v("adm_cti") ? brDate(v("adm_cti")) + (dd ? ` (D${dd})` : "") : "") : cel("DIH", v("dih")),
+          cti ? cel("Peso predito", pp ? pp + " kg" : "") : cel("Atend. (MV)", v("mv_atend")),
+          v("mv_diag") ? cel("Diagnóstico no MV", v("mv_diag"), "w8") : null)]),
+    corpo,
+    el("div", { class: "fa-pe" }, el("span", { text: rot + " · folha " + n + " de " + total }), el("span", { text: "Folha de apoio do Anamnesia · não substitui o prontuário" })));
+  return { pag, corpo };
+}
+const faTit = (b, cont) => b.semTit ? null : el("div", { class: "fa-h" }, el("span", { text: b.tit + (cont ? " (continuação)" : "") }), b.extra && !cont ? el("small", { text: b.extra }) : null);
+/* divide a folha de um paciente em páginas A4: mede cada pedaço fora da tela, na largura do papel, e distribui.
+   Devolve { pags, n, sobra (mm no fim da última), brancos: [[folha, mm]], onde: { bloco: [1ª folha, última] }, linhas, linhasEm, estoura } */
+function faPaginas(id){
+  const p = store.patients[id], med = $("#faMed"), bls = faBlocos(id), mm = px => px * 25.4 / 96, folga = 1.5 * 96 / 25.4;
+  const p1 = faPag(id, p, 1, 9), p2 = faPag(id, p, 2, 9), solto = el("section", { class: "fa-pag livre", style: `--fa-pt:${faPt()}pt` }), cm = el("div", { class: "fa-corpo" });
+  solto.append(cm); med.replaceChildren(p1.pag, p2.pag, solto);
+  const H1 = p1.corpo.clientHeight - folga, H2 = p2.corpo.clientHeight - folga;
+  const M = bls.map(b => { const box = el("div", { class: "fa-bl" }, faTit(b, false), b.wrap(b.atoms)); cm.append(box); return { b, box }; });
+  M.forEach(m => { const r = m.box.getBoundingClientRect(); m.T = r.height; m.mt = parseFloat(getComputedStyle(m.box).marginTop) || 0;
+    m.at = m.b.atoms.map(a => { const q = a.getBoundingClientRect(); return [q.top - r.top, q.bottom - r.top]; });
+    m.head = m.at[0][0]; m.tail = m.T - m.at[m.at.length - 1][1]; m.cola = m.b.atoms.map(a => !!(a.dataset && a.dataset.cola)); });
+  /* bloco "Anotações": o branco que sobra no fim de uma folha, quando o bloco seguinte não coube inteiro, vira linhas
+     para escrever à mão (só quando cabem pelo menos 3) */
+  const nA = { b: { k: "_notas", tit: "Anotações", extra: "", lin: true, wrap: els => el("div", { class: "fa-ls" }, ...els) } };
+  nA.box = el("div", { class: "fa-bl" }, faTit(nA.b, false), nA.b.wrap([faLin(""), faLin("")])); cm.append(nA.box);
+  { const r = nA.box.getBoundingClientRect(), ls = nA.box.querySelectorAll(".fa-lin"); nA.h = ls[1].getBoundingClientRect().top - ls[0].getBoundingClientRect().top;
+    nA.fixo = r.height - 2 * nA.h + (parseFloat(getComputedStyle(nA.box).marginTop) || 0); }
+  const custo = (m, i, j) => m.mt + m.head + (m.at[j][1] - m.at[i][0]) + m.tail;
+  const pags = [[]], sob = []; let R = H1, estoura = false, encolheu = 0;
+  const nova = () => { sob.push(R); pags.push([]); R = H2; };
+  M.forEach(m => { const n = m.at.length; let i = 0, guarda = 0;
+    while (i < n && guarda++ < 400){
+      const vazia = !pags[pags.length - 1].length, cabe = c => c <= R;
+      if (cabe(custo(m, i, n - 1))){ pags[pags.length - 1].push({ m, i, j: n - 1 }); R -= custo(m, i, n - 1); break; }
+      /* vai inteiro para a folha seguinte: o que não se divide; o bloco marcado "inteiro" (se couber numa folha); e o bloco
+         que pode dividir, quando ir inteiro deixa só um pouco de branco (até 30 mm) no fim desta */
+      const todo = i === 0 && custo(m, 0, n - 1) <= H2;
+      if (m.b.inteiro || n - i === 1 || (todo && (m.b.junto || (!m.b.lin && R <= 30 * 96 / 25.4)))){ if (!vazia){ nova(); continue; } pags[pags.length - 1].push({ m, i, j: n - 1 }); R -= custo(m, i, n - 1); estoura = true; break; }
+      let j = i - 1; while (j + 1 < n && cabe(custo(m, i, j + 1))) j++;
+      while (j >= i && m.cola[j]) j--;                               // título de categoria não fica sozinho no fim da folha
+      if (j - i + 1 < Math.min(m.b.lin ? 3 : 2, n - i)){ if (!vazia){ nova(); continue; } j = Math.max(j, i); if (!cabe(custo(m, i, j))) estoura = true; }
+      else if (m.b.lin && n - 1 - j < 3) j = Math.max(i + 2, n - 4);     // linhas em branco: pelo menos 3 em cada folha
+      else if (n - 1 - j === 1 && j - i >= 2 && !m.cola[j - 1]) j--;   // nem um pedaço sozinho no começo da seguinte
+      pags[pags.length - 1].push({ m, i, j }); R -= custo(m, i, j); i = j + 1; if (i < n) nova();
+    } });
+  /* a última folha só com o resto de um bloco de linhas em branco (e o que vem depois dele): o bloco fica com menos linhas,
+     até 3 (ou as condutas digitadas), se assim tudo couber na folha anterior */
+  if (pags.length > 1){ const U = pags[pags.length - 1], A = pags[pags.length - 2], fa = A[A.length - 1], f0 = U[0];
+    if (f0 && fa && f0.m === fa.m && f0.m.b.lin && f0.i > 0 && U.slice(1).every(f => f.i === 0 && f.j === f.m.at.length - 1)){
+      const m = f0.m, h = m.at[0][1] - m.at[0][0], need = U.slice(1).reduce((t, f) => t + custo(f.m, f.i, f.j), 0), Ra = sob[sob.length - 1];
+      const tirar = Math.max(0, Math.ceil((need - Ra) / h)), ficam = fa.j - fa.i + 1 - tirar;
+      if (h > 0 && ficam >= Math.max(3, m.b.minLin || 0)){ fa.j -= tirar; m.b.atoms.length = fa.j + 1; m.at.length = fa.j + 1; U.slice(1).forEach(f => A.push(f));
+        pags.pop(); sob.pop(); R = Ra + tirar * h - need; encolheu = ficam; } } }
+  const notas = [];
+  sob.forEach((q, i) => { const n = nA.h > 0 ? Math.min(40, Math.floor((q - nA.fixo) / nA.h)) : 0; if (n >= 3 && pags[i].length){ pags[i].push({ notas: n }); sob[i] = q - nA.fixo - n * nA.h; notas.push([i + 1, n]); } });
+  const brancos = sob.map((q, i) => [i + 1, mm(q)]);
+  // o que sobra da última folha vira linhas no último bloco de linhas que está nela
+  let linhas = 0, linhasEm = "";
+  const ult = pags[pags.length - 1], fl = ult.slice().reverse().find(f => f.m.b.lin && f.j === f.m.at.length - 1);
+  // enfermaria: até 35 mm do que sobra na última folha (um terço da sobra) vão para "Queixas e demandas espontâneas"
+  { const fav = ult.find(f => f.m && f.m.b.k === "av"), qx = fav && fav.m.b.atoms[0].querySelector(".fd-eqx"), pt = qx && qx.querySelector(".fd-pt"), px = 96 / 25.4;
+    if (qx && pt && R > 20 * px){ const lh = 6, extra = Math.floor((20 + Math.min(35, mm(R) / 3)) / lh) * lh - 20;   // altura em linhas inteiras da pauta (6 mm)
+      if (extra > 0){ qx.style.minHeight = (26 + extra) + "mm"; pt.style.minHeight = (20 + extra) + "mm"; R -= extra * px; } } }
+  if (fl && R > 0){ const h = fl.m.at[0][1] - fl.m.at[0][0]; linhas = h > 0 ? Math.min(60, Math.floor(R / h)) : 0;
+    for (let q = 0; q < linhas; q++){ fl.m.b.atoms.push(faLin("")); fl.j++; } R -= linhas * h; linhasEm = fl.m.b.tit; }
+  const onde = {}, els = pags.map((fr, pi) => { const P = faPag(id, p, pi + 1, pags.length);
+    fr.forEach(f => { if (f.notas){ P.corpo.append(el("div", { class: "fa-bl", "data-k": "_notas" }, faTit(nA.b, false), nA.b.wrap(Array.from({ length: f.notas }, () => faLin(""))))); return; }
+      const k = f.m.b.k; onde[k] = onde[k] ? [onde[k][0], pi + 1] : [pi + 1, pi + 1];
+      P.corpo.append(el("div", { class: "fa-bl", "data-k": k }, faTit(f.m.b, f.i > 0), f.m.b.wrap(f.m.b.atoms.slice(f.i, f.j + 1)))); });
+    return P; });
+  // conferência: página em que o conteúdo passou da altura (pedaço maior que a folha) cresce, para nada sair cortado
+  med.replaceChildren(...els.map(q => q.pag));
+  els.forEach(q => { if (q.corpo.scrollHeight > q.corpo.clientHeight + 2){ q.pag.classList.add("livre"); estoura = true; } });
+  med.replaceChildren();
+  return { pags: els.map(q => q.pag), n: els.length, sobra: Math.max(0, mm(R)), brancos: brancos.filter(q => q[1] >= 25), notas, onde, linhas, linhasEm, encolheu, estoura, vazia: !bls.length };
+}
+/* ---------- a folha na tela: um quadro por bloco, com os botões de arranjo e o texto para editar ---------- */
+const faPrevOn = new Set(), faRes = new Map();
+const faBt = (id, a, t, rot, dis, cls) => el("button", { class: cls || "fa-mini", type: "button", "data-fa": a, "data-pid": id, "aria-label": rot || null, title: rot || null, disabled: dis ? true : null, text: t });
+function faRxTela(id, d){
+  const X = faRxDados(d);
+  if (!X) return [el("p", { class: "sub", text: "Sem prescrição do MV importada: o bloco não sai na folha." })];
+  let num = 0;
+  const mv = i => el("span", { class: "fa-mv" }, faBt(id, "rxs:" + i, "↑", "Subir a linha", i === 0), faBt(id, "rxd:" + i, "↓", "Descer a linha", i === X.rows.length - 1));
+  return [el("p", { class: "sub", text: "Cópia do MV" + (X.ref ? " de " + X.ref : "") + ", por categoria (dieta e medicamentos; cuidados, procedimentos e exames pedidos ficam de fora). Mude a ordem, o texto e a altura de cada linha; isso vale só para esta folha." }),
+    el("div", { class: "fa-rxe" }, ...X.rows.map((r, i) => r[0] === "g"
+      ? (num = 0, el("div", { class: "fa-rxl g" }, mv(i), el("input", { type: "text", value: r[1], "data-farx": `${id}:${i}:1`, "aria-label": "Categoria" }), faBt(id, "rxx:" + i, "×", "Tirar a linha")))
+      : el("div", { class: "fa-rxl" }, mv(i), el("span", { class: "n", text: String(++num) }),
+          el("input", { type: "text", class: "it", value: r[1], "data-farx": `${id}:${i}:1`, "aria-label": "Item " + num }),
+          el("input", { type: "text", class: "po", value: r[2], "data-farx": `${id}:${i}:2`, "aria-label": "Dose, via e frequência do item " + num }),
+          el("span", { class: "fa-n" }, faBt(id, `rxh:${i}:-1`, "−", "Diminuir a linha", r[3] <= -1), el("b", { text: r[3] < 0 ? "menor" : r[3] ? "+" + r[3] : "normal" }), faBt(id, `rxh:${i}:1`, "+", "Aumentar a linha (mais espaço para anotar)", r[3] >= 4)),
+          faBt(id, "rxx:" + i, "×", "Tirar a linha")))),
+    el("div", { class: "fa-acts" }, faBt(id, "rxi", "+ Item", null, false, "btn"), faBt(id, "rxg", "+ Categoria", null, false, "btn"),
+      X.ed ? faBt(id, "rxdesfaz", "Desfazer (voltar à prescrição do MV)", null, false, "btn") : null),
+    X.ed ? el("p", { class: "fa-edm", text: X.velho ? "Editada nesta folha · a prescrição do MV mudou depois da edição" : "Editada nesta folha" }) : null];
+}
+function faCorpoTela(id, p, k, n, L){
+  const d = p.data || {}, tipo = faTipo(k, L.x), E = faJ(d).e || {};
+  const area = (vazio) => { const base = faTexto(p, k, n), ed = Array.isArray(E[k]), t = ed ? E[k][0] : base;
+    return [el("textarea", { class: "fa-ta", "data-fak": id + ":" + k, rows: String(Math.max(2, Math.min(30, t.split("\n").length))), "aria-label": faNome(k, L.x),
+        placeholder: base ? "Em branco nesta folha. Escreva, ou toque em Desfazer para voltar o texto da ficha." : vazio, text: t }),
+      k[0] === "x" ? null : el("div", { class: "fa-edm", "data-k": k, hidden: ed ? null : true }, el("span", { text: ed && E[k][1] !== mgMarcaTxt(mgNorm(base)) ? "Editado nesta folha · a origem (ficha ou MV) mudou depois da edição" : "Editado nesta folha" }),
+        faBt(id, "desfaz:" + k, "Desfazer", null, false, "fa-lk"))]; };
+  if (tipo === "t") return area(k[0] === "x" ? "Escreva aqui (fica guardado na ficha, só para esta folha)." : "Nada na ficha para este bloco: ele não sai na folha. Se quiser, escreva aqui (só nesta folha).");
+  if (tipo === "lab"){ const x = faLabEx(id), T = faLabTab(id, n), pront = imvS(d.bio_pront).replace(/\D/g, "");
+    if (T) return [el("div", { class: "fa-papel" }, T.no), el("p", { class: "sub", text: "Do Biomega, últimos " + fdOpt.dias + " dias" + (exFolhaJan() ? ", com os exames escolhidos em Extração › Montar a impressão." : " (exames básicos, PCR e lactato; para escolher outros, use Extração › Montar a impressão).") })];
+    return [el("p", { class: "sub" + (x && x.erro ? " fd-av" : ""), text: x && x.erro ? "Biomega: " + x.erro + " Por enquanto sai o campo Laboratoriais da ficha:" : x && x.u ? "A busca no Biomega não trouxe exames para a tabela. Sai o campo Laboratoriais da ficha:"
+        : !pront ? "Sem o prontuário do Biomega na ficha: sai o campo Laboratoriais da ficha." : "Os exames são buscados no Biomega ao imprimir (ou em “Buscar os exames agora”, lá em cima). Sem a busca, sai o campo Laboratoriais da ficha:" }),
+      ...area("Nada no campo Laboratoriais da ficha.")]; }
+  if (tipo === "rx") return faRxTela(id, d);
+  if (tipo === "sv"){ const t = faSvTab(d, n), bh = faBh(d);
+    return t || bh ? [el("div", { class: "fa-papel" }, ...[t, bh].filter(Boolean))] : [el("p", { class: "sub", text: "Sem sinais vitais nem balanço importados do MV: o bloco não sai na folha (os quadros da Avaliação do dia têm os espaços para anotar)." })]; }
+  if (tipo === "av") return [el("p", { class: "sub", text: "Os quadros para preencher à mão ou digitar aqui (o que for digitado nestes quadros não fica guardado)." }), fdFolhaTela(id, { a: true }, true)];
+  if (tipo === "ativ") return [fdFolhaTela(id, { at: true }, true)];
+  if (k === "rec") return [el("p", { class: "sub", text: n + " linhas em branco, de 7 mm. Se quiser, digite as condutas, uma por linha (não ficam guardadas). O que sobrar da última folha vira mais linhas aqui." }),
+    el("textarea", { class: "fd-ta", rows: "3", "data-fdk": id + ":r", "aria-label": "Condutas do dia" }, fdTxt(id, "r"))];
+  return [el("p", { class: "sub", text: n + " linhas em branco, de 7 mm, para escrever à mão." })];
+}
+function faEditor(id){
+  const p = store.patients[id], d = p.data || {}, L = faLay(p), J = faJ(d), vis = L.l.filter(q => q[1]), fora = L.l.filter(q => !q[1]);
+  const temEd = !!(J.rx || (J.e && Object.keys(J.e).length));
+  return el("article", { class: "fa-ed", "data-pid": id },
+    el("div", { class: "fa-eh" }, el("b", { text: ptLabel(p) }), el("span", { class: "fa-st", text: "Calculando as folhas…" }),
+      faBt(id, "prev", faPrevOn.has(id) ? "Fechar a prévia" : "Ver como vai imprimir", null, false, "btn"),
+      el("button", { class: "btn", type: "button", "data-fdum": id, disabled: fdOcupado ? true : null, text: "Imprimir só este" })),
+    el("div", { class: "fa-arr" }, el("span", { text: L.proprio ? "Arranjo próprio deste paciente." : "Arranjo padrão (" + faModRot(p) + ")." }),
+      faBt(id, "padrao", "Usar este arranjo em todos (" + faModRot(p) + ")", null, false, "fa-lk"),
+      L.proprio ? faBt(id, "volta", "Voltar ao arranjo padrão", null, false, "fa-lk") : null,
+      temEd ? faBt(id, "desfaztudo", "Desfazer as edições de texto", null, false, "fa-lk") : null),
+    faPrevOn.has(id) ? el("div", { class: "fa-prev" }) : null,
+    ...vis.map(([k, , n, junto], i) => { const N = faNdef(k, L.x, p), custom = k[0] === "x", tp = faTipo(k, L.x);
+      return el("div", { class: "fa-b", "data-k": k },
+        el("div", { class: "fa-bh" },
+          custom ? el("input", { class: "fa-xt", type: "text", value: faNome(k, L.x), "data-faxt": id + ":" + k, "aria-label": "Título do bloco", placeholder: "Título do bloco" }) : el("span", { class: "t", text: faNome(k, L.x) }),
+          el("span", { class: "pg", "data-fapgk": k }),
+          N ? el("span", { class: "fa-n" }, faBt(id, `n:${k}:-1`, "−", "Menos " + N[3], n <= N[1]), el("b", { text: n + " " + N[3] }), faBt(id, `n:${k}:1`, "+", "Mais " + N[3], n >= N[2])) : null,
+          tp === "av" || tp === "ativ" ? null : el("button", { class: "fa-mini fa-jt" + (junto ? " on" : ""), type: "button", "data-fa": "junto:" + k, "data-pid": id, "aria-pressed": String(!!junto),
+            title: junto ? "O bloco não é dividido entre duas folhas (se não couber no fim de uma, vai inteiro para a seguinte). Toque para deixar dividir." : "O bloco pode continuar na folha seguinte. Toque para manter inteiro.", text: junto ? "inteiro" : "pode dividir" }),
+          faBt(id, "sobe:" + k, "↑", "Subir o bloco", i === 0), faBt(id, "desce:" + k, "↓", "Descer o bloco", i === vis.length - 1), faBt(id, "tira:" + k, "×", "Tirar o bloco desta folha")),
+        el("div", { class: "fa-bc" }, ...faCorpoTela(id, p, k, n, L))); }),
+    el("div", { class: "fa-add" }, el("span", { text: "Pôr na folha:" }), ...fora.map(([k]) => faBt(id, "poe:" + k, "+ " + faNome(k, L.x), null, false, "btn")),
+      faBt(id, "novo:t", "+ Bloco de texto", null, false, "btn"), faBt(id, "novo:l", "+ Bloco de linhas em branco", null, false, "btn")));
+}
+const faAlt = t => { if (!t.scrollHeight) return; t.style.height = "auto"; t.style.height = (t.scrollHeight + 2) + "px"; };
+const faAjusta = raiz => { const f = () => (raiz || document).querySelectorAll("textarea.fa-ta").forEach(faAlt); f(); if (window.requestAnimationFrame) requestAnimationFrame(f); };
+addEventListener("resize", () => { if (view === "fd" && fdOpt.fa){ faAjusta($("#fd")); faConfLogo(300); } });
+function faRefaz(pid){   // redesenha só a folha deste paciente (a tela não pula)
+  const art = [...document.querySelectorAll("#fd .fa-ed")].find(a => a.dataset.pid === pid);
+  if (!art || !store.patients[pid]){ renderFd(); return; }
+  const novo = faEditor(pid); art.replaceWith(novo); faAjusta(novo); faConfLogo(0);
+}
+/* aviso de cada folha (quantas páginas, espaço em branco, em que folha cai cada bloco) e a prévia */
+let faConfT = 0;
+const faConfLogo = ms => { clearTimeout(faConfT); faConfT = setTimeout(faConfere, ms); };
+function faConfere(){
+  if (view !== "fd" || !fdOpt.fa || fdOcupado) return;
+  document.querySelectorAll("#fd .fa-ed").forEach(art => { const id = art.dataset.pid; if (!store.patients[id]) return;
+    let r; try { r = faPaginas(id); } catch (e){ $("#faMed").replaceChildren(); return; }
+    faRes.set(id, r);
+    const st = art.querySelector(".fa-st"), n1 = q => String(Math.round(q));
+    const partes = [r.vazia ? "Nenhum bloco com conteúdo: a folha sai só com a identificação" : r.n === 1 ? "1 folha A4" : r.n + " folhas A4",
+      ...r.brancos.map(q => "a folha " + q[0] + " termina com " + n1(q[1]) + " mm em branco (o bloco seguinte não coube inteiro: mude a ordem ou o tamanho)"),
+      ...(r.notas || []).map(q => "o fim da folha " + q[0] + " virou " + q[1] + " linhas de “Anotações” (o bloco seguinte não coube inteiro; para aproveitar o espaço de outro jeito, mude a ordem ou o tamanho dos blocos)"),
+      r.linhas ? "o fim da última folha foi completado com " + r.linhas + (r.linhas === 1 ? " linha" : " linhas") + " em “" + r.linhasEm + "”" : r.sobra >= 12 ? n1(r.sobra) + " mm em branco no fim da última folha" : "",
+      r.encolheu ? "o último bloco de linhas ficou com " + r.encolheu + " linhas, para não abrir outra folha" : "",
+      r.estoura ? "um bloco é maior que uma folha e passa para a seguinte" : ""].filter(Boolean);
+    st.textContent = partes.join(" · ") + "."; st.classList.toggle("av", !!(r.brancos.length || r.estoura));
+    art.querySelectorAll("[data-fapgk]").forEach(s => { const o = r.onde[s.dataset.fapgk]; s.textContent = !o ? "vazio: não sai na folha" : o[0] === o[1] ? "folha " + o[0] : "folhas " + o[0] + " e " + o[1]; s.classList.toggle("vz", !o); });
+    const pv = art.querySelector(".fa-prev");
+    if (pv){ pv.replaceChildren(...r.pags); const larg = 192 * 96 / 25.4, z = Math.min(1, Math.max(.3, (pv.clientWidth - 16) / larg)); r.pags.forEach(q => { q.style.zoom = String(z); }); }
+  });
+}
+const faQuerLab = ids => ids.some(id => { const p = store.patients[id]; return !!p && faLay(p).l.some(q => q[0] === "lab" && q[1]); });
+$("#fd").addEventListener("input", e => {
+  const t = e.target, ds = t.dataset || {};
+  if (ds.fak){ const i = ds.fak.indexOf(":"); faEdGrava(ds.fak.slice(0, i), ds.fak.slice(i + 1), t.value); faAlt(t);
+    const m = t.parentNode.querySelector(".fa-edm[data-k]"), p = store.patients[ds.fak.slice(0, i)]; if (m && p) m.hidden = !Array.isArray((faJ(p.data).e || {})[ds.fak.slice(i + 1)]);
+    faConfLogo(900); }
+  else if (ds.farx){ const [pid, i, c] = ds.farx.split(":"), p = store.patients[pid], X = p && faRxDados(p.data); if (!X) return;
+    const rows = X.rows.map(q => q.slice()); if (!rows[Number(i)]) return; rows[Number(i)][Number(c)] = t.value; faRxSalva(pid, rows); faConfLogo(900); }
+  else if (ds.faxt){ const [pid, k] = ds.faxt.split(":"); faMuda(pid, (l, x) => { if (!x[k]) return false; x[k] = [t.value.slice(0, 80) || "Bloco", x[k][1]]; }); faConfLogo(900); }
+});
+$("#fd").addEventListener("change", e => { if (e.target.id === "fdDias" && fdOpt.fa) renderFd(); });
+$("#fd").addEventListener("click", e => {
+  const b = e.target.closest ? e.target.closest("[data-fa]") : null; if (!b) return;
+  const pid = b.dataset.pid, a = b.dataset.fa.split(":"), p = store.patients[pid];
+  if (a[0] === "pt"){ store.settings = store.settings || {}; store.settings.faPt = Math.min(FA_PT[1], Math.max(FA_PT[0], faPt() + Number(a[1]) * .5)); saveSoon(); renderFd(); return; }
+  if (a[0] === "busca"){ faBusca(); return; }
+  if (!p) return;
+  const troca = (l, i, j) => { const q = l[i]; l[i] = l[j]; l[j] = q; };
+  if (a[0] === "sobe" || a[0] === "desce") faMuda(pid, l => { const i = l.findIndex(q => q[0] === a[1]); let j = i;
+    do { j += a[0] === "sobe" ? -1 : 1; } while (l[j] && !l[j][1]); if (i < 0 || !l[j]) return false; troca(l, i, j); });
+  else if (a[0] === "tira"){ const custom = a[1][0] === "x", tx = custom && (faJ(p.data).e || {})[a[1]];
+    if (custom && tx && imvS(tx[0]) && !confirm("Apagar este bloco e o que está escrito nele?")) return;
+    faMuda(pid, (l, x) => { const i = l.findIndex(q => q[0] === a[1]); if (i < 0) return false; if (custom){ l.splice(i, 1); delete x[a[1]]; } else l[i][1] = 0; });
+    if (custom) faGrava(pid, o => { if (o.e) delete o.e[a[1]]; }); }
+  else if (a[0] === "poe") faMuda(pid, l => { const q = l.find(z => z[0] === a[1]); if (!q) return false; q[1] = 1; });
+  else if (a[0] === "novo"){ const k = "x" + uid().slice(-9);
+    faMuda(pid, (l, x) => { x[k] = [a[1] === "l" ? "Anotações" : "Bloco de texto", a[1] === "l" ? "l" : "t"]; const i = l.findIndex(q => q[0] === "av" && q[1]); l.splice(i < 0 ? l.length : i, 0, [k, 1, 5, 0]); }); }
+  else if (a[0] === "n") faMuda(pid, (l, x) => { const q = l.find(z => z[0] === a[1]), N = faNdef(a[1], x, p); if (!q || !N) return false; q[2] = Math.min(N[2], Math.max(N[1], q[2] + Number(a[2]))); });
+  else if (a[0] === "junto") faMuda(pid, l => { const q = l.find(z => z[0] === a[1]); if (!q) return false; q[3] = q[3] ? 0 : 1; });
+  else if (a[0] === "prev"){ if (faPrevOn.has(pid)) faPrevOn.delete(pid); else faPrevOn.add(pid); }
+  else if (a[0] === "desfaz") faGrava(pid, o => { if (o.e) delete o.e[a[1]]; });
+  else if (a[0] === "desfaztudo"){ if (!confirm("Desfazer todas as edições de texto desta folha (voltam os textos da ficha e a prescrição do MV)?")) return; faGrava(pid, o => { delete o.e; delete o.rx; }); }
+  else if (a[0] === "volta") faGrava(pid, o => { delete o.l; delete o.x; });
+  else if (a[0] === "padrao"){ const L = faLay(p), mod = faMod(p);
+    if (!confirm("Usar este arranjo (ordem, blocos e tamanhos) em todos os pacientes: " + faModRot(p) + "?\n\nOs arranjos próprios dos outros pacientes deste módulo são trocados por este. Os textos editados não mudam.")) return;
+    store.settings = store.settings || {}; store.settings.faLay = Object.assign({}, store.settings.faLay, { [mod]: { l: L.l, x: L.x } }); saveSoon();
+    Object.keys(store.patients).forEach(q => { const o = store.patients[q]; if (o && faMod(o) === mod && (o.tpl === "cti" || o.tpl === "enf") && Array.isArray(faJ(o.data).l)) faGrava(q, z => { delete z.l; delete z.x; }); });
+    toast("Arranjo guardado como padrão: " + faModRot(p) + "."); renderFd(); return; }
+  else if (/^rx/.test(a[0])){ const X = faRxDados(p.data); if (a[0] === "rxdesfaz"){ faGrava(pid, o => { delete o.rx; }); faRefaz(pid); return; }
+    const rows = X ? X.rows.map(q => q.slice()) : [], i = Number(a[1]);
+    if (a[0] === "rxs" && i > 0) troca(rows, i, i - 1); else if (a[0] === "rxd" && i < rows.length - 1) troca(rows, i, i + 1);
+    else if (a[0] === "rxx") rows.splice(i, 1);
+    else if (a[0] === "rxh" && rows[i]) rows[i][3] = Math.max(-1, Math.min(4, rows[i][3] + Number(a[2])));
+    else if (a[0] === "rxi") rows.push(["i", "", "", 0]); else if (a[0] === "rxg") rows.push(["g", "Categoria", "", 0]);
+    faRxSalva(pid, rows); }
+  faRefaz(pid);
+  if (a[0] === "novo" || a[0] === "rxi" || a[0] === "rxg"){ const art = [...document.querySelectorAll("#fd .fa-ed")].find(q => q.dataset.pid === pid), f = art && (a[0] === "novo" ? [...art.querySelectorAll(".fa-xt")].pop() : [...art.querySelectorAll(".fa-rxl input")].slice(a[0] === "rxg" ? -1 : -2)[0]); if (f){ f.focus(); if (f.select) f.select(); } }
+});
+/* "Buscar os exames agora": a mesma busca que é feita ao imprimir, para a tabela já aparecer na tela */
+async function faBusca(){
+  const ids = fdPacs().map(([id]) => id).filter(id => fdSel.has(id)); if (!ids.length || fdOcupado) return;
+  [...fdExCache.keys()].forEach(k => { const x = fdExCache.get(k); if (x && x.erro && ids.indexOf(x.pid) >= 0) fdExCache.delete(k); });   // o que deu erro antes é tentado de novo
+  fdOcupado = true; renderFd();
+  try { await fdExames(ids); } finally { fdOcupado = false; if (view === "fd") renderFd(); }
+}
 
 
 /* =====================================================================
