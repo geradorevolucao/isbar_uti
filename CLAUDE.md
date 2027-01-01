@@ -21,7 +21,7 @@ Prontuário eletrônico pessoal de um médico residente (CTI e enfermaria de cl�
 
 ## Segurança e privacidade (nunca quebrar)
 - O repositório e o site são **públicos**. Nome, prontuário, atendimento ou texto de paciente real nunca entram em testes, arquivos, commits ou PR: só dados fictícios. Ao pedir exemplos ao autor, pedir sem identificação.
-- **Extrator do MV:** nunca colar o extrator, endereços ou caminhos do MV no repositório, neste arquivo, em commits ou PR. O autor o guarda cifrado na conta (`user_files`, "Trocar o arquivo do extrator"). Antes de mexer nele, pedir o arquivo em uso.
+- **Extrator do MV:** nunca colar o extrator, endereços ou caminhos do MV no repositório, neste arquivo, em commits ou PR. O autor o guarda cifrado na conta (`user_files`, "Trocar o extrator", em Conta e sincronização). Antes de mexer nele, pedir o arquivo em uso.
 - **Biomega:** credenciais e resultados só na memória ou no store cifrado; a função nunca devolve cookies, `ztmAcaoTks` nem HTML. Ao pedir respostas do portal, mandar tirar o `ztmAcaoTks` e trocar nome, nascimento, prontuário e InfoPac/InfoPdf/InfoUrl (levam o nome).
 - Não ler nem copiar do PC do autor: `credenciais.dat`, `segredos.py`, `config_local.json`.
 - Chaves de API só nos segredos do Supabase; a chave de assinatura do Android nunca no repositório.
@@ -43,6 +43,7 @@ Site estático: não há build, lint, `package.json` nem suíte de testes no rep
 
 ## Arquitetura
 - **`index.html`** único (HTML + CSS + JS inline, sem dependências nem CDN) e `medicacoes-cti.js` (com `defer`). Precisa funcionar offline e aberto do disco (`file://`). Publicado no GitHub Pages (`main`, raiz).
+- **Design e folha:** `design.js` (visual publicado, gerado pelo agente: não editar à mão), `agente-design.js` (editor visual, `?design`) e `editor-folha.js` (edição à mão da folha impressa, só na conta do autor por `data-conta`; encaixes `EF` no `index.html`). O autor quer a impressão editável: não pôr proteções que ele não pediu.
 - **Ordem do `index.html`** (cerca de 15 mil linhas; ler só o bloco necessário): CSS, HTML, `medicacoes-cti.js`, script principal. Blocos do script: configuração, modelo dos campos, armazenamento, utilitários, cálculos, formulário, texto gerado, ações, sincronização e QR code, telas (lista, prontuário, checklist), escores, medicações, prescrição, Colar do MV, Importar do MV, folha geral, Biomega, IA, extração, passômetro, folha diária, folha de avaliação, admissão, alta, interconsultas e, por último, INICIALIZAÇÃO.
 - **Fluxo principal:** o esquema em `TPL` gera o formulário (`renderForm`, `fillForm`) → cada edição vai para `patients[id].data` e chama `changed(id)` → `saveNow` grava no aparelho e `syncNow` envia para a conta. O ISBAR do CTI sai do mesmo esquema (`buildText`); o texto da enfermaria (`enfText`) e o de admissão do CTI (`admCtiText`) são montados à mão, então um campo novo no esquema precisa ser acrescentado também neles.
 - **Navegadores antigos (Chromium 86):** não usar `inset`, `:is()`/`:where()`, `color-mix()` sem reserva em `@supports not`, `contenteditable`, lookbehind em regex, `Array.prototype.at`, `structuredClone`.

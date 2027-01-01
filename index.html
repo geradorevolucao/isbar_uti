@@ -700,7 +700,8 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="med"] 
 .imv-pac .imv-aviso{margin:0 0 8px}
 .imv-nada{margin:4px 0;color:var(--muted);font-size:.85rem}
 .imv-sobra{margin-top:8px}.imv-sobra>summary{cursor:pointer;font-size:.82rem;color:var(--accent);padding:4px 0}
-.imv-arq{margin:0 0 4px}.imv-arq .btn{flex:0 0 auto;min-height:40px;font-size:.85rem}
+.dlg .imv-bar{border-top:0;border-bottom:1px solid var(--line);padding:12px 14px}.imv-bar .btn{min-height:52px;font-size:1rem}.imv-bar .btn:disabled{opacity:.45;cursor:default}
+#imvExt:empty,#imvCaixa[hidden]{display:none}#imvCaixa textarea{min-height:120px}
 .imv-cab .c{flex-basis:100%;color:var(--ink)}
 .rx-mv{margin:0 0 14px}
 /* ---------- aba Prescrição: só a prescrição importada do MV (11/12/2026) ---------- */
@@ -804,9 +805,8 @@ body[data-view="ck"] .bottom,body[data-view="sc"] .bottom,body[data-view="med"] 
 .imv-como>summary{cursor:pointer;color:var(--accent);font-size:.9rem}
 .imv-como .acts{margin:8px 0 0;align-items:center}.imv-como .btn{flex:0 0 auto;min-height:40px}
 .imv-como ol{margin:8px 0 2px;padding-left:22px;font-size:.85rem;line-height:1.5}
-.imv-ver{color:var(--muted);font-size:.8rem}
 .imv-como .inp{margin:6px 0}.imv-como textarea{width:100%;box-sizing:border-box;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem}
-.imv-ext-l{display:flex;flex-wrap:wrap;gap:0 18px}
+.acct .ext-conta{margin:8px 0;padding:0;border:0}.ext-conta>.btn{width:100%;min-height:44px}.ext-conta>.msg:empty{display:none}.dlg .imv-como textarea{min-height:90px}
 #imvFimMg{height:auto;min-height:40px;padding:8px 12px;white-space:normal}
 .imv-fim{margin:0;padding-left:20px;font-size:.85rem;line-height:1.45;overflow-wrap:anywhere}.imv-fim li{margin:0 0 6px}.imv-fim li.nao{color:var(--muted)}
 .mv-rows .acr{color:var(--teal);font-size:.75rem}
@@ -1804,12 +1804,20 @@ table.fa-t{width:100%;border-collapse:collapse;table-layout:fixed;margin-top:.8m
 .ls-mod .d{font-size:.88rem;line-height:1.35;color:var(--ink);opacity:.85}
 .ls-mod .pe{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ls-mod .ar{font-size:1.4rem;line-height:1;color:var(--ink)}
+.ls-meio{align-items:center;margin:16px auto 0;padding:8px 14px}
+.ls-meio svg{flex:0 0 88px;width:88px}
+.ls-meio .tx{gap:2px}
+.ls-meio .t{font-size:1.1rem}
+@media (min-width:760px){.ls-meio{width:calc(50% - 8px)}}
 .ls-links{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 16px;margin:22px 0 8px;font-size:.85rem}
 .ls-links[hidden],.ls-mods[hidden],#cards[hidden]{display:none}
 body[data-view="list"] #btnAdd{border-radius:999px;height:50px;font-size:1.05rem}
 body[data-view="list"] .bottom .in{max-width:960px}
 @media (max-width:380px){.ls-mod .t{font-size:1.05rem}.ls-mod .d{font-size:.8rem}}
 </style>
+<script src="design.js"></script>
+<script src="agente-design.js" data-repo="geradorevolucao/isbar_uti" data-ramo="main"></script>
+<script src="editor-folha.js" data-conta=""></script>
 </head>
 <body>
 
@@ -1929,9 +1937,11 @@ body[data-view="list"] .bottom .in{max-width:960px}
     <div class="ls-mods" id="lsMods"></div>
     <div class="filters" id="filters" hidden></div>
     <div class="cards" id="cards"></div>
+    <!-- pedido do autor, 01/01/2027: "Importar do MV" como cartão, no estilo dos módulos e com metade da altura deles -->
+    <button class="ls-mod ls-meio" type="button" data-ls-act="importmv"><svg viewBox="0 0 200 140" aria-hidden="true"><rect x="22" y="14" width="78" height="112" rx="8" fill="#C9D3DF"/><rect x="30" y="24" width="62" height="92" rx="4" fill="#fff"/><path d="M38 40h34M38 54h46M38 68h46M38 82h28" stroke="#8C9BB0" stroke-width="5" stroke-linecap="round"/><rect x="118" y="36" width="62" height="74" rx="8" fill="#1F3A5F"/><rect x="126" y="46" width="46" height="54" rx="4" fill="#E3ECF5"/><path d="M149 56v34M132 73h34" stroke="#2F6E78" stroke-width="8" stroke-linecap="round"/><path d="M78 98h40M106 84l15 14-15 14" fill="none" stroke="#E4705C" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span class="tx"><span class="t">Importar do MV</span><span class="d">Trazer os dados dos pacientes</span></span><span class="ar" aria-hidden="true">→</span></button>
     <div class="ls-links" id="lsLinks">
       <button class="linkbtn" type="button" data-abre-fd="1">Folha diária (imprimir)</button>
-      <button class="linkbtn" type="button" data-ls-act="importmv">Importar do MV</button>
       <button class="linkbtn" type="button" data-ls-act="account">Conta e sincronização</button>
       <button class="linkbtn" type="button" data-ls-act="opencode">Abrir texto por código</button>
       <button class="linkbtn" type="button" data-ls-act="export">Exportar backup (.json)</button>
@@ -2267,20 +2277,12 @@ body[data-view="list"] .bottom .in{max-width:960px}
       <h3 id="imvDlgTitle">Importar do MV</h3>
       <button class="btn" type="button" id="imvClose" aria-label="Fechar">✕</button>
     </header>
+    <!-- pedido do autor, 01/01/2027: só dois botões; o extrator é copiado sozinho ao abrir, e a caixa de texto só aparece se o navegador não deixar ler o que foi copiado -->
+    <div class="acts imv-bar"><button class="btn primary" type="button" id="imvCola">Colar do MV</button><button class="btn primary" type="button" id="imvApply" disabled>Adicionar pacientes</button></div>
     <div class="acct-body acct">
-      <details class="imv-como">
-        <summary>Como extrair do MV (copiar o extrator)</summary>
-        <div id="imvExt"></div>
-        <ol>
-          <li>No MV, na lista de Internados, aperte F12 e abra a aba Console.</li>
-          <li>Cole (Ctrl+V) e aperte Enter.</li>
-          <li>No painel, marque os pacientes, clique em “Extrair selecionados” e em “Copiar”.</li>
-          <li>Volte aqui e cole na caixa abaixo.</li>
-        </ol>
-      </details>
-      <p class="sub">Cole o que a extração do MV copiou, ou abra o arquivo .json que ela baixou: o JSON do extrator (vários pacientes, um ou mais dias) ou da visão geral (começam com “{”), a resposta da Prescrição Médica (amf.mv, começa com “data:application/x-amf”) ou o texto do laudo de imagem (Ctrl+A e Ctrl+C dentro do laudo). Em “Abrir arquivo” também entra o PDF que o MV gera no “Imprimir” da evolução médica e o PDF do laudo de imagem (lidos neste aparelho). O tipo é reconhecido sozinho. Nada é gravado antes de você conferir a prévia e tocar em “Importar selecionados”; campos já preenchidos só são trocados se você marcar. O conteúdo colado fica só neste aparelho.</p>
-      <div class="fld"><label for="imvTxt">Conteúdo copiado do MV</label><div class="inp"><textarea id="imvTxt" rows="7" spellcheck="false" autocomplete="off"></textarea></div></div>
-      <div class="acts imv-arq"><button class="btn primary" type="button" id="imvLer">Ler</button><button class="btn" type="button" id="imvArqBtn">Abrir arquivo (.json ou PDF)</button><input type="file" id="imvArq" accept=".json,.txt,.pdf,application/json,text/plain,application/pdf" hidden></div>
+      <p class="msg" id="imvMsg" role="status"></p>
+      <div class="imv-como" id="imvExt"></div>
+      <div class="fld" id="imvCaixa" hidden><label for="imvTxt">Cole aqui o que foi copiado do MV</label><div class="inp"><textarea id="imvTxt" rows="5" spellcheck="false" autocomplete="off"></textarea></div></div>
       <div id="imvPrev" hidden>
         <h4 class="mv-h" id="imvTipo"></h4>
         <p class="imv-aviso" id="imvDia" role="alert" hidden></p>
@@ -2291,8 +2293,6 @@ body[data-view="list"] .bottom .in{max-width:960px}
         <ul class="imv-fim" id="imvFimL"></ul>
         <div class="acts"><button class="btn" type="button" id="imvFimMg" hidden>Folha geral do MV: editar e imprimir</button></div>
       </div>
-      <p class="msg" id="imvMsg" role="status"></p>
-      <div class="acts"><button class="btn primary" type="button" id="imvApply" disabled>Importar selecionados</button></div>
     </div>
   </div>
 </dialog>
@@ -2397,7 +2397,7 @@ if (!Element.prototype.replaceChildren) {
    Se deixar em branco, o app pede esses dados em "Conta e sincronização".
    ===================================================================== */
 // versão do site: trocar a cada mudança publicada (o aviso de versão nova compara este texto com o do servidor)
-const APP_VERSAO = "2026-12-31d";
+const APP_VERSAO = "2027-01-01a";
 // IA (Claude) no prontuário: desligada em 31/12/2026 (decisão do autor: a chave ANTHROPIC_API_KEY do Supabase vence nessa data
 // e não será renovada). Com false, nenhum botão nem janela de IA aparece e nenhuma chamada à função "ia" é feita: nem o "ping"
 // ao abrir a conta, nem a conferência de pendências na troca de plantão. O código e a função "ia" continuam guardados.
@@ -4602,7 +4602,7 @@ function acctView(kind){
     bL.onclick = lockNow; bO.onclick = logout;
     const bV = el("button", { class: "btn qr", type: "button", text: "📱 Liberar outro aparelho (ler QR code)" });
     bV.onclick = () => openVinc();
-    root.append(msg, el("div", { class: "acts" }, bL, bS), bV, bO, biomegaTestBox());
+    root.append(msg, el("div", { class: "acts" }, bL, bS), bV, extContaBox(), bO, biomegaTestBox());
   }
 
   if (kind === "reset"){
@@ -8981,7 +8981,7 @@ async function imvLe(txt){
   if (tipo === "laudo_imagem") return { tipo: "laudo", j: window.lerLaudoImagemMV(t) };
   if (tipo === "laudo_json") return { tipo: "laudo", j: JSON.parse(t) };
   if (t[0] === "{" && (!tipo || tipo === "extrator") && imvFn("mvLerEntrada")){ const r = window.mvLerEntrada(t); if (!r.ok) throw new Error(r.erro); }
-  if (!tipo) throw new Error("Formato não reconhecido. Cole o JSON do extrator ou da visão geral (começa com “{”), a resposta do amf.mv (começa com “data:application/x-amf”), o texto do laudo de imagem (Ctrl+A e Ctrl+C dentro do laudo) ou o texto da evolução impressa; ou abra o PDF da evolução ou do laudo em “Abrir arquivo”.");
+  if (!tipo) throw new Error("Formato não reconhecido. Cole o JSON do extrator ou da visão geral (começa com “{”), a resposta do amf.mv (começa com “data:application/x-amf”), o texto do laudo de imagem (Ctrl+A e Ctrl+C dentro do laudo) ou o texto da evolução impressa; ou copie o arquivo PDF da evolução ou do laudo e aperte Ctrl+V nesta janela.");
   return { tipo, j: JSON.parse(t) };
 }
 /* texto da prescrição (formato combinado com o autor): cabeçalho por receita, um bloco por grupo, "N. item — posologia" */
@@ -9536,7 +9536,7 @@ function imvLaudoAviso(m){
   let t = `Laudos de imagem que não vieram (os exames têm laudo no MV): ${n}. Motivo informado pelo extrator: ` + ks.map(k => (ks.length > 1 ? m[k] + " × " : "") + k).join(" | ") + ".";
   if (tem(/conectar laudos/)) t += " O que fazer: no painel do extrator, no MV, clique em “Conectar laudos”, cole o código no Console da aba que abrir (F12 → Console → Ctrl+V → Enter), deixe essa aba aberta, espere “Laudos lidos” no painel e copie o resultado de novo antes de importar aqui.";
   if (tem(/fora do periodo/)) t += " Para ler os laudos de toda a internação, desmarque “laudos só do período” no extrator.";
-  if (tem(/nao foi possivel ler/)) t += " Onde o motivo é “não foi possível ler”, o exame tem laudo no MV e a leitura falhou: no painel do extrator, clique no botão da faixa amarela (“Tentar de novo”; se a aba de laudos tiver sido fechada, o botão aparece como “Conectar laudos”) e copie o resultado de novo; se continuar faltando, abra o PDF do laudo aqui em “Abrir arquivo”.";
+  if (tem(/nao foi possivel ler/)) t += " Onde o motivo é “não foi possível ler”, o exame tem laudo no MV e a leitura falhou: no painel do extrator, clique no botão da faixa amarela (“Tentar de novo”; se a aba de laudos tiver sido fechada, o botão aparece como “Conectar laudos”) e copie o resultado de novo; se continuar faltando, copie o arquivo PDF do laudo e aperte Ctrl+V nesta janela.";
   return t;
 }
 /* exames de internações anteriores (extrator 1.9: desta_internacao = false; escolha do autor, 18/12/2026): entram no mesmo
@@ -9954,7 +9954,7 @@ function imvExtrator(P, j, p){
         antigoImg.some(l => l.endsWith(" · pedido " + imvS(x.pedido) + " · laudo:") && !!imgNomeDa(l, [imvS(x.exame) || "Exame de imagem"])));
       if (obs && !jaTem) semL[obs] = (semL[obs] || 0) + 1;
       if (obs) c.sobras.push(jaTem ? `Laudo de ${quem} não veio nesta extração (${obs}); o laudo deste exame já tinha sido importado para esta ficha.`
-        : `Laudo de ${quem} não veio: ${obs}. Para trazer o texto, abra o PDF do laudo aqui em “Abrir arquivo”, ou cole o texto do laudo.`);
+        : `Laudo de ${quem} não veio: ${obs}. Para trazer o texto, copie o arquivo PDF do laudo, ou o texto dele, e aperte Ctrl+V nesta janela.`);
       return { ped: x.pedido, exame: x.exame, status: x.situacao, sol: imvDia(x.solicitado), rea: imvDia(x.realizado), ant: x.desta_internacao === false, obs,
         laudo: L ? { data: imvS(L.data_procedimento) || imvDia(x.realizado), texto: L.laudo, por: [imvS(L.laudador), imvS(L.crm) && "CRM " + imvS(L.crm)].filter(Boolean).join(", ") } : null };
     }));
@@ -10084,8 +10084,9 @@ function imvContagem(){
 function imvAbre(){
   imvCtxId = (view === "chart" || view === "rx") && cur() && ["cti", "enf"].includes(cur().tpl) ? store.currentBy[store.mode] : "";
   $("#imvTxt").value = ""; $("#imvPrev").hidden = true; $("#imvFim").hidden = true; $("#imvFimMg").hidden = true; $("#imvApply").disabled = true; $("#imvMsg").textContent = ""; imvRes = null;
-  extRender();
-  $("#imvDlg").showModal(); $("#imvTxt").focus();
+  $("#imvCaixa").hidden = true; $("#imvExt").replaceChildren();
+  $("#imvDlg").showModal(); $("#imvCola").focus();
+  extAuto();
 }
 async function imvPrevia(){
   const txt = $("#imvTxt").value, n = ++imvSeq;
@@ -10115,11 +10116,32 @@ async function imvPrevia(){
   imvContagem();
 }
 $("#imvTxt").addEventListener("input", () => { clearTimeout(imvPrevia.t); imvPrevia.t = setTimeout(imvPrevia, 300); });
-$("#imvLer").addEventListener("click", () => { clearTimeout(imvPrevia.t); if (!$("#imvTxt").value.trim()){ $("#imvMsg").textContent = "Nada foi colado."; return; } imvPrevia(); });
+/* "Colar do MV" (pedido do autor, 01/01/2027): lê o que foi copiado e mostra a prévia. Ctrl+V em qualquer ponto da janela faz
+   o mesmo, também com um arquivo copiado (.json ou PDF da evolução ou do laudo). */
+const imvEhExt = t => !imvDetecta(imvS(t)) && /MV PEP - extrator/.test(t);
+function imvRecebe(t){
+  clearTimeout(imvPrevia.t); extVez++;   // uma cópia do extrator ainda em andamento não passa por cima do que foi colado
+  if (!imvS(t)){ $("#imvMsg").textContent = "Não há nada copiado. No painel do extrator, no MV, toque em “Copiar” e volte aqui."; return; }
+  if (imvEhExt(t)){ $("#imvMsg").textContent = "O que está copiado ainda é o extrator. Cole-o no Console do MV (F12), extraia os pacientes, toque em “Copiar” e volte aqui."; return; }
+  $("#imvExt").replaceChildren(); $("#imvCaixa").hidden = true; $("#imvMsg").textContent = "Lendo…";
+  $("#imvTxt").value = t; imvPrevia();
+}
+$("#imvCola").addEventListener("click", async () => {
+  let t;
+  try { t = await navigator.clipboard.readText(); }
+  catch (e){ $("#imvCaixa").hidden = false; $("#imvMsg").textContent = "O navegador não deixou ler o que foi copiado. Cole na caixa abaixo."; $("#imvTxt").focus(); return; }
+  if ($("#imvDlg").open) imvRecebe(t);
+});
+$("#imvDlg").addEventListener("paste", e => {
+  if (e.target.closest && e.target.closest("#imvExt")) return;   // ali se cola o próprio extrator, para guardar na conta
+  const c = e.clipboardData; if (!c) return;
+  e.preventDefault();
+  if (c.files && c.files[0]) imvArquivo(c.files[0]); else imvRecebe(c.getData("text/plain"));
+});
 /* ---------- extrator do MV guardado na conta (pedido do autor, 10/12/2026) ----------
    O código do extrator (mv-extrator.js) não fica mais no site, que é público: o autor guarda o arquivo
    uma vez na conta, cifrado no aparelho com a chave dos prontuários (tabela user_files, nome
-   "mv-extrator"), e "Copiar extrator" só funciona com a conta aberta. Fica só na memória da página. */
+   "mv-extrator"), e a cópia automática só funciona com a conta aberta. Fica só na memória da página. */
 const EXT_NOME = "mv-extrator";
 let extMem = null;   // null = ainda não buscado; false = não há; { t, em } = texto e quando foi guardado
 const extVer = t => { const m = /VERSAO\s*=\s*['"]([^'"]+)['"]/.exec(t || ""); return m ? m[1] : ""; };
@@ -10141,86 +10163,97 @@ async function extGuarda(t){
     body: { user_id: session.user_id, name: EXT_NOME, iv: blob.iv, data: blob.data, updated_at: em } });
   extMem = { t, em };
 }
-async function extApaga(){
-  await api("/rest/v1/user_files?name=eq." + EXT_NOME, { method: "DELETE", headers: { Prefer: "return=minimal" } });
-  extMem = false;
+let extVez = 0, imvFeito = "";
+const imvMarca = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return t.length + ":" + h; };   // reconhece o que já foi importado sem guardar o texto
+async function extCopia(){
+  const t = extMem && extMem.t; if (!t) return false;
+  if (APP && APP.copy){ try { APP.copy(t); return true; } catch(e){} }
+  try { await navigator.clipboard.writeText(t); return true; } catch(e){}
+  const ta = el("textarea", { readonly: "", "aria-hidden": "true" }); ta.value = t; $("#imvExt").append(ta); ta.select();
+  let ok = false; try { ok = document.execCommand("copy"); } catch(e){}
+  ta.remove(); return ok;
 }
-let extVez = 0;
-function extRender(trocar){
-  const box = $("#imvExt"), eu = ++extVez;
-  const aviso = (t, erro) => el("p", { class: "msg" + (erro ? " err" : ""), role: "status", text: t || "" });
-  if (!session || !cryptoKey){
-    const b = el("button", { class: "btn", type: "button", text: "Entrar na conta" });
-    b.onclick = () => { $("#imvDlg").close(); openAccountEntry(); };
-    box.replaceChildren(el("p", { class: "sub", text: "O extrator fica guardado na sua conta, cifrado com a sua senha de criptografia. Entre na conta para copiá-lo." }), el("div", { class: "acts" }, b));
-    return;
+/* ao abrir "Importar do MV", o extrator vai sozinho para a área de transferência (pedido do autor, 01/01/2027). Se o navegador
+   já deixa ler a área de transferência e nela há dados do MV ainda não importados, eles não são apagados. */
+async function extAuto(mesmoAssim){
+  const eu = ++extVez, vale = () => eu === extVez && $("#imvDlg").open, msg = t => { $("#imvMsg").textContent = t; };
+  const botao = t => { const b = el("button", { class: "btn", type: "button", text: t }); b.onclick = () => extAuto(true); $("#imvExt").replaceChildren(el("div", { class: "acts" }, b)); };
+  if (!session || !cryptoKey){ extRender(); return; }
+  $("#imvExt").replaceChildren(); msg("Copiando o extrator…");
+  if (!mesmoAssim){
+    let t = "";
+    try { if ((await navigator.permissions.query({ name: "clipboard-read" })).state === "granted") t = await navigator.clipboard.readText(); } catch(e){}
+    if (!vale()) return;
+    if (imvDetecta(imvS(t)) && imvMarca(t) !== imvFeito){ msg("Já há dados do MV copiados: toque em “Colar do MV”. O extrator não foi copiado, para não apagá-los."); botao("Copiar o extrator mesmo assim"); return; }
   }
-  const form = msg0 => {
-    const arq = el("input", { type: "file", accept: ".js,.txt,text/javascript,text/plain", hidden: true });
-    const abre = el("button", { class: "btn", type: "button", text: "Abrir o arquivo mv-extrator.js" });
-    const ta = el("textarea", { rows: "3", spellcheck: "false", autocomplete: "off", "aria-label": "Conteúdo do mv-extrator.js", placeholder: "ou cole aqui o conteúdo do arquivo" });
-    const ok = el("button", { class: "btn primary", type: "button", text: "Guardar na conta" });
-    const msg = aviso(msg0 || "");
-    const guarda = async t => {
-      ok.disabled = abre.disabled = true; msg.className = "msg"; msg.textContent = "Cifrando e guardando…";
-      try { await extGuarda(t); toast("Extrator guardado na conta"); extRender(); }
-      catch(e){ ok.disabled = abre.disabled = false; msg.className = "msg err"; msg.textContent = e.message; }
-    };
-    abre.onclick = () => arq.click();
-    arq.onchange = async () => { const f = arq.files && arq.files[0]; arq.value = ""; if (f) guarda(await f.text()); };
-    ok.onclick = () => guarda(ta.value);
-    const kids = [el("p", { class: "sub", text: extMem ? "Escolha o arquivo novo: ele substitui o que está guardado." : "O extrator ainda não está guardado na sua conta. Guarde uma vez o arquivo mv-extrator.js: ele é cifrado neste aparelho com a sua senha de criptografia e aparece em todos os seus aparelhos." }),
-      el("div", { class: "acts" }, abre, arq), el("div", { class: "inp" }, ta), msg, el("div", { class: "acts" }, ok)];
-    if (extMem){ const v = el("button", { class: "linkbtn", type: "button", text: "Cancelar" }); v.onclick = () => extRender(); kids.push(v); }
-    box.replaceChildren(...kids);
+  try { await extBusca(); } catch(e){ if (vale()){ msg("Não foi possível buscar o extrator: " + e.message); botao("Tentar de novo"); } return; }
+  if (!vale()) return;
+  if (!extMem){ msg(""); extRender(); return; }
+  const ok = await extCopia(); if (!vale()) return;
+  const v = extVer(extMem.t);
+  if (ok) msg("Extrator" + (v ? " " + v : "") + " copiado. No MV, aperte F12, cole no Console, extraia e toque em “Copiar”. Depois volte aqui e toque em “Colar do MV”.");
+  else { msg("O navegador não deixou copiar o extrator sozinho."); botao("Copiar o extrator"); }
+}
+/* formulário para guardar ou trocar o arquivo: em "Importar do MV" (conta ainda sem extrator) e em "Conta e sincronização" */
+function extForm(pronto, cancela){
+  const arq = el("input", { type: "file", accept: ".js,.txt,text/javascript,text/plain", hidden: true });
+  const abre = el("button", { class: "btn", type: "button", text: "Abrir o arquivo mv-extrator.js" });
+  const ta = el("textarea", { rows: "3", spellcheck: "false", autocomplete: "off", "aria-label": "Conteúdo do mv-extrator.js", placeholder: "ou cole aqui o conteúdo do arquivo" });
+  const ok = el("button", { class: "btn primary", type: "button", text: "Guardar na conta" });
+  const msg = el("p", { class: "msg", role: "status" });
+  const guarda = async t => {
+    ok.disabled = abre.disabled = true; msg.className = "msg"; msg.textContent = "Cifrando e guardando…";
+    try { await extGuarda(t); toast("Extrator guardado na conta"); pronto(); }
+    catch(e){ ok.disabled = abre.disabled = false; msg.className = "msg err"; msg.textContent = e.message; }
   };
-  if (trocar) return form();
-  const mostra = () => {
-    if (!extMem) return form();
-    const copia = el("button", { class: "btn", type: "button", id: "imvExtCopia", text: "Copiar extrator" });
-    const v = extVer(extMem.t), d = new Date(extMem.em);
-    const ver = el("span", { class: "imv-ver", id: "imvExtVer", text: " (" + (v ? "versão " + v + " · " : "") + "guardado na conta em " + (isNaN(d) ? "?" : d.toLocaleDateString("pt-BR")) + ")" });
-    const troca = el("button", { class: "linkbtn", type: "button", text: "Trocar o arquivo do extrator" });
-    const apaga = el("button", { class: "linkbtn", type: "button", text: "Apagar o extrator da conta" });
-    const msg = aviso("");
-    copia.onclick = async () => { await copyText(extMem.t); toast("Extrator copiado: cole no Console do MV (F12)", 3000); };
-    troca.onclick = () => extRender(true);
-    apaga.onclick = async () => {
-      if (!confirm("Apagar o extrator guardado na conta?\n\nPara usar de novo, será preciso guardar o arquivo mv-extrator.js outra vez.")) return;
-      try { await extApaga(); extRender(); } catch(e){ msg.className = "msg err"; msg.textContent = e.message; }
-    };
-    box.replaceChildren(el("div", { class: "acts" }, copia, ver), msg, el("div", { class: "imv-ext-l" }, troca, apaga));
+  abre.onclick = () => arq.click();
+  arq.onchange = async () => { const f = arq.files && arq.files[0]; arq.value = ""; if (f) guarda(await f.text()); };
+  ok.onclick = () => guarda(ta.value);
+  const kids = [el("p", { class: "sub", text: extMem ? "Guardado agora: " + extQual() + ". Escolha o arquivo novo: ele substitui o que está guardado." : "O extrator ainda não está guardado na sua conta. Guarde uma vez o arquivo mv-extrator.js: ele é cifrado neste aparelho com a sua senha de criptografia e aparece em todos os seus aparelhos." }),
+    el("div", { class: "acts" }, abre, arq), el("div", { class: "inp" }, ta), msg, el("div", { class: "acts" }, ok)];
+  if (cancela){ const v = el("button", { class: "linkbtn", type: "button", text: "Cancelar" }); v.onclick = cancela; kids.push(v); }
+  return kids;
+}
+const extQual = () => { const v = extVer(extMem.t), d = new Date(extMem.em); return (v ? "versão " + v + ", " : "") + "de " + (isNaN(d) ? "?" : d.toLocaleDateString("pt-BR")); };
+function extRender(){
+  const box = $("#imvExt");
+  if (session && cryptoKey){ box.replaceChildren(...extForm(() => extAuto())); return; }
+  const b = el("button", { class: "btn", type: "button", text: "Entrar na conta" });
+  b.onclick = () => { $("#imvDlg").close(); openAccountEntry(); };
+  box.replaceChildren(el("p", { class: "sub", text: "O extrator fica guardado na sua conta, cifrado com a sua senha de criptografia. Entre na conta para copiá-lo." }), el("div", { class: "acts" }, b));
+}
+/* "Trocar o extrator" em Conta e sincronização (pedido do autor, 01/01/2027) */
+function extContaBox(){
+  const box = el("div", { class: "imv-como ext-conta" }), b = el("button", { class: "btn", type: "button", id: "extTroca", text: "Trocar o extrator" }), st = el("p", { class: "msg", role: "status" });
+  const fecha = t => { b.disabled = false; st.className = "msg"; st.textContent = t || ""; box.replaceChildren(b, st); };
+  b.onclick = async () => {
+    b.disabled = true; st.className = "msg"; st.textContent = "Buscando o extrator na conta…";
+    try { await extBusca(); } catch(e){ b.disabled = false; st.className = "msg err"; st.textContent = "Não foi possível buscar o extrator: " + e.message; return; }
+    box.replaceChildren(...extForm(() => fecha("Extrator trocado: " + extQual() + "."), () => fecha()));
   };
-  if (extMem !== null) return mostra();
-  box.replaceChildren(aviso("Buscando o extrator na conta…"));
-  extBusca().then(() => { if (eu === extVez) mostra(); }, e => {
-    if (eu !== extVez) return;
-    const b = el("button", { class: "btn", type: "button", text: "Tentar de novo" }); b.onclick = () => extRender();
-    box.replaceChildren(aviso("Não foi possível buscar o extrator: " + e.message, true), el("div", { class: "acts" }, b));
-  });
+  fecha(); return box;
 }
 $("#imvList").addEventListener("click", e => {
   const b = e.target.closest("[data-imvprov]"); if (!b || !imvRes) return;
   const i = Number(b.dataset.imvprov), it = imvRes.itens[i]; it.alvo = it.prov; imvMonta(it);
   b.closest("section").replaceWith(imvSecao(it, i)); imvContagem();
 });
-$("#imvArqBtn").addEventListener("click", () => $("#imvArq").click());
-$("#imvArq").addEventListener("change", async e => {
-  const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+async function imvArquivo(f){
+  extVez++; $("#imvExt").replaceChildren(); $("#imvCaixa").hidden = true;
   let u8;
   try { u8 = new Uint8Array(await f.arrayBuffer()); } catch (err){ $("#imvMsg").textContent = "Não foi possível abrir o arquivo."; return; }
   if (u8.length > 4 && u8[0] === 37 && u8[1] === 80 && u8[2] === 68 && u8[3] === 70){   // "%PDF": evolução impressa ou laudo de imagem do MV, lido no aparelho
     $("#imvPrev").hidden = true; $("#imvFim").hidden = true; $("#imvApply").disabled = true; imvRes = null;
-    if (typeof window.lerDocumentoMV !== "function" || typeof DecompressionStream !== "function"){ $("#imvMsg").textContent = "Este navegador não consegue ler PDF aqui. Abra o documento, copie o texto (Ctrl+A e Ctrl+C) e cole na caixa."; return; }
+    if (typeof window.lerDocumentoMV !== "function" || typeof DecompressionStream !== "function"){ $("#imvMsg").textContent = "Este navegador não consegue ler PDF aqui. Abra o documento, copie o texto (Ctrl+A e Ctrl+C) e cole aqui."; return; }
     $("#imvMsg").textContent = "Lendo o PDF…";
     try { const r = await window.lerDocumentoMV(u8); $("#imvTxt").value = JSON.stringify(r, null, 1); }   // a caixa mostra o que foi lido do PDF
     catch (err){ const m = (err && err.message) || ""; $("#imvTxt").value = "";
-      $("#imvMsg").textContent = /não reconhecido/i.test(m) ? "Este PDF não foi reconhecido como evolução médica nem como laudo de imagem do MV (PDF escaneado, sem texto, também não é lido)." : "Não foi possível ler este PDF" + (m ? " (detalhe técnico: " + m + ")" : "") + ". Tente copiar o texto do documento e colar na caixa."; return; }
+      $("#imvMsg").textContent = /não reconhecido/i.test(m) ? "Este PDF não foi reconhecido como evolução médica nem como laudo de imagem do MV (PDF escaneado, sem texto, também não é lido)." : "Não foi possível ler este PDF" + (m ? " (detalhe técnico: " + m + ")" : "") + ". Tente copiar o texto do documento e colar aqui."; return; }
   } else {
     try { $("#imvTxt").value = new TextDecoder("utf-8").decode(u8); } catch (err){ $("#imvMsg").textContent = "Não foi possível abrir o arquivo."; return; }
   }
   imvPrevia();
-});
+}
 $("#imvList").addEventListener("change", e => {
   const s = e.target.closest("[data-imvalvo]");
   if (s && imvRes){ const i = Number(s.dataset.imvalvo), it = imvRes.itens[i]; it.alvo = s.value; imvMonta(it);
@@ -10228,7 +10261,7 @@ $("#imvList").addEventListener("change", e => {
   imvContagem();
 });
 $("#imvClose").addEventListener("click", () => $("#imvDlg").close());
-$("#imvDlg").addEventListener("close", () => { $("#imvTxt").value = ""; $("#imvList").replaceChildren(); $("#imvFimL").replaceChildren(); imvRes = null; });
+$("#imvDlg").addEventListener("close", () => { extVez++; $("#imvTxt").value = ""; $("#imvList").replaceChildren(); $("#imvFimL").replaceChildren(); imvRes = null; });
 $("#imvApply").addEventListener("click", () => {
   if (!imvRes) return;
   let nb = 0; const fichas = new Set(), fim = [];
@@ -10249,7 +10282,7 @@ $("#imvApply").addEventListener("click", () => {
       (fora.length ? ". Ficou de fora (não marcado): " + fora.map(r => r.rotulo).join("; ") : "") + (it.r.erros.length ? ". O MV não devolveu: " + it.r.erros.join(" | ") : "") + (it.r.avisos.length ? ". Avisos do extrator: " + it.r.avisos.join(" | ") : "") + notas.map(s => ". " + s).join("") + (notas.length ? "." : ""), true]);
   });
   if (!nb){ $("#imvMsg").textContent = "Marque ao menos um bloco."; return; }
-  saveNow();
+  saveNow(); imvFeito = imvMarca($("#imvTxt").value);
   if (view === "chart") fillForm(); else if (view === "rx") renderRx(); else if (view === "list") renderList();
   $("#imvTxt").value = ""; $("#imvList").replaceChildren(); $("#imvPrev").hidden = true; imvRes = null; $("#imvApply").disabled = true;
   $("#imvFimL").replaceChildren(...fim.map(([q, t, ok]) => el("li", { class: ok ? "" : "nao" }, el("b", { text: q + " " }), el("span", { text: t }))));
@@ -13909,7 +13942,7 @@ function faBlocos(id){
     else if (tipo === "ativ"){ b.atoms = [fdPagina(id, { at: true }, true)]; b.inteiro = true; b.wrap = els => el("div", { class: "fa-q" }, ...els); b.semTit = true; }
     if (b.atoms.length) out.push(b);
   });
-  return out;
+  return EF ? EF.blocos(id, out) : out;
 }
 /* uma página A4 da folha: cabeçalho (na primeira, com a identificação), corpo e rodapé */
 function faPag(id, p, n, total){
@@ -13928,17 +13961,24 @@ function faPag(id, p, n, total){
           v("mv_diag") ? cel("Diagnóstico no MV", v("mv_diag"), "w8") : null)]),
     corpo,
     el("div", { class: "fa-pe" }, el("span", { text: rot + " · folha " + n + " de " + total }), el("span", { text: "Folha de apoio do Anamnesia · não substitui o prontuário" })));
+  if (EF) EF.pag(id, pag);
   return { pag, corpo };
 }
 const faTit = (b, cont) => b.semTit ? null : el("div", { class: "fa-h" }, el("span", { text: b.tit + (cont ? " (continuação)" : "") }), b.extra && !cont ? el("small", { text: b.extra }) : null);
+// editor da folha à mão (editor-folha.js, só na conta do autor): mexe nos blocos antes da paginação; sem o arquivo, a folha é a de sempre
+const EF = window.EditorFolha ? window.EditorFolha({ el, uid, pac: id => store.patients[id], j: faJ, grava: faGrava, muda: faMuda, lay: faLay, nome: faNome, ndef: faNdef,
+  rot: ptLabel, mod: faMod, modRot: faModRot, tit: (b, c) => faTit(b, c), ps: faPs, pt: faPt, paginas: faPaginas, refaz: faRefaz, imprime: id => fdGerar(id),
+  tela: () => { if (view === "fd") renderFd(); }, conta: () => session && cryptoKey ? session.user_id : "", ajustes: () => (store.settings = store.settings || {}), salva: saveSoon }) : null;
+const faCaixa = (b, box) => EF ? EF.caixa(box, b) : box;
 /* divide a folha de um paciente em páginas A4: mede cada pedaço fora da tela, na largura do papel, e distribui.
    Devolve { pags, n, sobra (mm no fim da última), brancos: [[folha, mm]], onde: { bloco: [1ª folha, última] }, linhas, linhasEm, estoura } */
 function faPaginas(id){
   const p = store.patients[id], med = $("#faMed"), bls = faBlocos(id), mm = px => px * 25.4 / 96, folga = 1.5 * 96 / 25.4;
   const p1 = faPag(id, p, 1, 9), p2 = faPag(id, p, 2, 9), solto = el("section", { class: "fa-pag livre", style: `--fa-pt:${faPt()}pt` }), cm = el("div", { class: "fa-corpo" });
+  if (EF) EF.pag(id, solto);
   solto.append(cm); med.replaceChildren(p1.pag, p2.pag, solto);
   const H1 = p1.corpo.clientHeight - folga, H2 = p2.corpo.clientHeight - folga;
-  const M = bls.map(b => { const box = el("div", { class: "fa-bl" }, faTit(b, false), b.wrap(b.atoms)); cm.append(box); return { b, box }; });
+  const M = bls.map(b => { const box = faCaixa(b, el("div", { class: "fa-bl" }, faTit(b, false), b.wrap(b.atoms))); cm.append(box); return { b, box }; });
   M.forEach(m => { const r = m.box.getBoundingClientRect(); m.T = r.height; m.mt = parseFloat(getComputedStyle(m.box).marginTop) || 0;
     m.at = m.b.atoms.map(a => { const q = a.getBoundingClientRect(); return [q.top - r.top, q.bottom - r.top]; });
     m.head = m.at[0][0]; m.tail = m.T - m.at[m.at.length - 1][1]; m.cola = m.b.atoms.map(a => !!(a.dataset && a.dataset.cola)); });
@@ -13975,7 +14015,7 @@ function faPaginas(id){
       if (h > 0 && ficam >= Math.max(3, m.b.minLin || 0)){ fa.j -= tirar; m.b.atoms.length = fa.j + 1; m.at.length = fa.j + 1; U.slice(1).forEach(f => A.push(f));
         pags.pop(); sob.pop(); R = Ra + tirar * h - need; encolheu = ficam; } } }
   const notas = [];
-  sob.forEach((q, i) => { const n = nA.h > 0 ? Math.min(40, Math.floor((q - nA.fixo) / nA.h)) : 0; if (n >= 3 && pags[i].length){ pags[i].push({ notas: n }); sob[i] = q - nA.fixo - n * nA.h; notas.push([i + 1, n]); } });
+  sob.forEach((q, i) => { const n = nA.h > 0 && !(EF && EF.semNotas(id)) ? Math.min(40, Math.floor((q - nA.fixo) / nA.h)) : 0; if (n >= 3 && pags[i].length){ pags[i].push({ notas: n }); sob[i] = q - nA.fixo - n * nA.h; notas.push([i + 1, n]); } });
   const brancos = sob.map((q, i) => [i + 1, mm(q)]);
   // o que sobra da última folha vira linhas no último bloco de linhas que está nela
   let linhas = 0, linhasEm = "";
@@ -13988,8 +14028,8 @@ function faPaginas(id){
     for (let q = 0; q < linhas; q++){ fl.m.b.atoms.push(faLin("")); fl.j++; } R -= linhas * h; linhasEm = fl.m.b.tit; }
   const onde = {}, els = pags.map((fr, pi) => { const P = faPag(id, p, pi + 1, pags.length);
     fr.forEach(f => { if (f.notas){ P.corpo.append(el("div", { class: "fa-bl", "data-k": "_notas" }, faTit(nA.b, false), nA.b.wrap(Array.from({ length: f.notas }, () => faLin(""))))); return; }
-      const k = f.m.b.k; onde[k] = onde[k] ? [onde[k][0], pi + 1] : [pi + 1, pi + 1];
-      P.corpo.append(el("div", { class: "fa-bl", "data-k": k }, faTit(f.m.b, f.i > 0), f.m.b.wrap(f.m.b.atoms.slice(f.i, f.j + 1)))); });
+      const k = f.m.b.k; (f.m.b.partes || [k]).forEach(q => { onde[q] = onde[q] ? [onde[q][0], pi + 1] : [pi + 1, pi + 1]; });
+      P.corpo.append(faCaixa(f.m.b, el("div", { class: "fa-bl", "data-k": k }, faTit(f.m.b, f.i > 0), f.m.b.wrap(f.m.b.atoms.slice(f.i, f.j + 1))))); });
     return P; });
   // conferência: página em que o conteúdo passou da altura (pedaço maior que a folha) cresce, para nada sair cortado
   med.replaceChildren(...els.map(q => q.pag));
@@ -14044,6 +14084,7 @@ function faEditor(id){
   const temEd = !!(J.rx || (J.e && Object.keys(J.e).length));
   return el("article", { class: "fa-ed", "data-pid": id },
     el("div", { class: "fa-eh" }, el("b", { text: ptLabel(p) }), el("span", { class: "fa-st", text: "Calculando as folhas…" }),
+      ...(EF ? EF.botoes(id) : []),
       faBt(id, "prev", faPrevOn.has(id) ? "Fechar a prévia" : "Ver como vai imprimir", null, false, "btn"),
       el("button", { class: "btn", type: "button", "data-fdum": id, disabled: fdOcupado ? true : null, text: "Imprimir só este" })),
     el("div", { class: "fa-arr" }, el("span", { text: L.proprio ? "Arranjo próprio deste paciente." : "Arranjo padrão (" + faModRot(p) + ")." }),
@@ -14086,6 +14127,7 @@ function faConfere(){
       ...(r.notas || []).map(q => "o fim da folha " + q[0] + " virou " + q[1] + " linhas de “Anotações” (o bloco seguinte não coube inteiro; para aproveitar o espaço de outro jeito, mude a ordem ou o tamanho dos blocos)"),
       r.linhas ? "o fim da última folha foi completado com " + r.linhas + (r.linhas === 1 ? " linha" : " linhas") + " em “" + r.linhasEm + "”" : r.sobra >= 12 ? n1(r.sobra) + " mm em branco no fim da última folha" : "",
       r.encolheu ? "o último bloco de linhas ficou com " + r.encolheu + " linhas, para não abrir outra folha" : "",
+      EF ? EF.aviso(id) : "",
       r.estoura ? "um bloco é maior que uma folha e passa para a seguinte" : ""].filter(Boolean);
     st.textContent = partes.join(" · ") + "."; st.classList.toggle("av", !!(r.brancos.length || r.estoura));
     art.querySelectorAll("[data-fapgk]").forEach(s => { const o = r.onde[s.dataset.fapgk]; s.textContent = !o ? "vazio: não sai na folha" : o[0] === o[1] ? "folha " + o[0] : "folhas " + o[0] + " e " + o[1]; s.classList.toggle("vz", !o); });
