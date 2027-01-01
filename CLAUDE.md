@@ -1,3 +1,7 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
 # Anamnesia — contexto do projeto
 
 Prontuário eletrônico pessoal de um médico residente (CTI e enfermaria de clínica médica), em https://anamnesia.net.br. Este arquivo é lido em toda sessão: **manter curto (até cerca de 20 KB)**. O detalhe de cada tela, regra, decisão e teste está em **`docs/HISTORICO.md`** (300 KB): não ler inteiro; procurar com `grep -n` pelo nome da função, da chave ou da tela antes de mexer nela.
@@ -25,8 +29,22 @@ Prontuário eletrônico pessoal de um médico residente (CTI e enfermaria de cl�
 - Impressão de prescrição nunca pode parecer prescrição válida: manter "CÓPIA – NÃO VÁLIDA" e "não vale como prescrição", sem logotipo do hospital ou do MV.
 - Widget do Android mostra só leito, iniciais e contagens.
 
+## Comandos
+Site estático: não há build, lint, `package.json` nem suíte de testes no repositório.
+- **Sintaxe do script** (rodar depois de toda edição do `index.html`):
+  ```bash
+  node -e 'const h=require("fs").readFileSync("index.html","utf8");let n=0;for(const m of h.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)){new Function(m[1]);n++}console.log("scripts ok",n)'
+  ```
+- **Listar os blocos do script** com a linha atual: `grep -n -A1 "^/\* =====" index.html`
+- **Servir local:** `python3 -m http.server 8000` (o service worker só registra em `localhost` ou `https`); também abre direto do disco.
+- **Funções do Supabase:** `deno check supabase/functions/<nome>/index.ts` (o Deno pode não estar instalado).
+- **App Android:** `gradle -p android assembleRelease`; na prática quem compila é o GitHub Actions, a cada push que muda `android/`, e no `main` publica o `.apk` em Releases.
+- **Banco de medicações:** ver `med` no mapa das telas.
+
 ## Arquitetura
 - **`index.html`** único (HTML + CSS + JS inline, sem dependências nem CDN) e `medicacoes-cti.js` (com `defer`). Precisa funcionar offline e aberto do disco (`file://`). Publicado no GitHub Pages (`main`, raiz).
+- **Ordem do `index.html`** (cerca de 15 mil linhas; ler só o bloco necessário): CSS, HTML, `medicacoes-cti.js`, script principal. Blocos do script: configuração, modelo dos campos, armazenamento, utilitários, cálculos, formulário, texto gerado, ações, sincronização e QR code, telas (lista, prontuário, checklist), escores, medicações, prescrição, Colar do MV, Importar do MV, folha geral, Biomega, IA, extração, passômetro, folha diária, folha de avaliação, admissão, alta, interconsultas e, por último, INICIALIZAÇÃO.
+- **Fluxo principal:** o esquema em `TPL` gera o formulário (`renderForm`, `fillForm`) → cada edição vai para `patients[id].data` e chama `changed(id)` → `saveNow` grava no aparelho e `syncNow` envia para a conta. O ISBAR do CTI sai do mesmo esquema (`buildText`); o texto da enfermaria (`enfText`) e o de admissão do CTI (`admCtiText`) são montados à mão, então um campo novo no esquema precisa ser acrescentado também neles.
 - **Navegadores antigos (Chromium 86):** não usar `inset`, `:is()`/`:where()`, `color-mix()` sem reserva em `@supports not`, `contenteditable`, lookbehind em regex, `Array.prototype.at`, `structuredClone`.
 - **PWA:** `manifest.webmanifest`, `icons/`, `sw.js` (página e banco de medicações em rede primeiro). `versaoConfere` avisa quando há versão nova.
 - **App Android** (`android/`, Kotlin): WebView do site + widget do checklist; expõe `window.AnamnesiaApp` (`updateWidget`, `copy`, `saveFile`, `print`, `scanQr`); botão voltar chama `anamnesiaBack()`. Compilado pelo GitHub Actions.
@@ -64,6 +82,7 @@ Porte dos `.py` do autor com diferenças intencionais (tabelas `REGRAS`, `ORDEM`
 Desligada (`IA_ATIVA = false`). Não apagar o código nem a função `ia`. Para religar: chave nova em `ANTHROPIC_API_KEY`, `IA_ATIVA = true` e `APP_VERSAO`.
 
 ## Testes
+- Os roteiros são scripts avulsos de Playwright, escritos no scratchpad para cada mudança e rodados um a um (`node roteiro.mjs`). Não ficam no repositório e somem com o contêiner. O Playwright e o Chromium atual já vêm instalados; o Chromium 86 precisa ser baixado.
 - Playwright, no navegador atual e no Chromium 86 quando houver mudança de CSS ou de sintaxe. Passar por `#homeGo`, `#homeNoLogin` e um cartão (`[data-hm="all"]`) antes de interagir.
 - As funções de topo não estão em `window`: inserir um gancho antes de "INICIALIZAÇÃO" numa cópia da página.
 - Para a importação: importar duas vezes (nada muda, botão desabilitado) e conferir que o texto do médico ficou.
